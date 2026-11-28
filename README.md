@@ -29,6 +29,8 @@ shadows, see-through cards and the console.
   is not on screen, stays still for people who ask their device for less motion, and draws less on a phone.
 - **Fonts**: a text font and a heading font from free fonts that ship with the plugin, or a font you upload.
 - **Shapes & console** (with Simplify): corners, spacing, shadows, lines, console colours and console font.
+- **Server cards** (with Simplify): Picture lets each server's background picture fill its card on the overview's grid,
+  with status, players and CPU/RAM on frosted glass. A server's picture is set on its page (the pencil on its icon).
 - **Let people pick**: when you turn it on, everyone can choose one of the themes for themselves under **My theme** in
   their account menu. It is off by default.
 - **Status page** (with a Simplify that offers add-on API 11): the public status page (/status and its own address) wears

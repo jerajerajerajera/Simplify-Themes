@@ -64,7 +64,7 @@ final class Css
             $css .= ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:'.Fonts::stack($t['head'], $names).'}';
         }
 
-        return $css.self::background($t, $images).self::card($t).self::halo($t).Effects::css($t);
+        return $css.self::background($t, $images).self::card($t).self::halo($t).self::cards($t).Effects::css($t);
     }
 
     /**
@@ -86,6 +86,30 @@ final class Css
         }
 
         return $css;
+    }
+
+    /**
+     * Picture server cards (Shapes › Server cards): on the overview's card grid (not the list or compact view) the
+     * background picture a server has in Simplify fills its card, sharp and full size; an offline server keeps its
+     * picture, greyed. Text gets a shadow and the badges and CPU/RAM sit on frosted glass. Cards without a picture
+     * stay as the core draws them.
+     */
+    private static function cards(array $t): string
+    {
+        if ($t['cards'] !== 'picture') {
+            return '';
+        }
+        $grid = '.ps-server-grid:not(.is-list):not(.is-compact)';
+        $pic = '.ps-card-background[src]:not([src=""])';
+        $card = $grid.' .ps-server-card:has(> '.$pic.')';
+
+        return $grid.' '.$pic.'{display:block !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover;object-position:center !important;opacity:1 !important;filter:none !important;-webkit-mask-image:none !important;mask-image:none !important}'
+            .$card.':has(.ps-status.offline) .ps-card-background{filter:grayscale(.7) brightness(.6) !important}'
+            .$card.' .ps-offline-artwork{display:none !important}'
+            .$card.' .ps-server-open{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / .75);box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / .45),inset 0 -130px 80px -50px rgb(0 0 0 / .55)}'
+            .$card.' :is(.ps-card-title-row h3, .ps-card-bottom, .ps-card-usage-label, .ps-card-usage-label strong){color:#fff}'
+            .$card.' :is(.ps-card-mini-metric, .ps-badge){background:rgb(0 0 0 / .42) !important;border-color:rgb(255 255 255 / .16) !important;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}'
+            .$card.' .ps-card-graph{color:rgb(255 255 255 / .75)}';
     }
 
     /** Text that lies straight on the page's background: the menu, the logo, the filter and the footer. */

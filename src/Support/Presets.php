@@ -15,7 +15,7 @@ final class Presets
         'dark' => ['accent' => '#3b82f6', 'bg' => '#101012', 'surface' => '#1a1a1f', 'raised' => '#25252c', 'ink' => '#ededf2', 'muted' => '#b0b0bb', 'line' => '#33333c', 'ok' => '#86cf9d', 'warn' => '#f3be78', 'danger' => '#f3a6ae'],
         'gray' => '#71717a', 'bg' => 'plain', 'bg_dark' => 'plain', 'image' => null, 'image_dark' => null, 'dim' => 10, 'blur' => 0, 'fit' => 'fill', 'glass' => 0,
         'font' => 'inter', 'head' => 'inter', 'mono' => 'inter',
-        'radius' => 14, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black',
+        'radius' => 14, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
         'effect' => 'none', 'fx_amount' => 100, 'fx_speed' => 100, 'fx_size' => 100, 'fx_strength' => 75, 'fx_glow' => 0, 'fx_dir' => 180, 'fx_colour' => null,
     ];
 

@@ -23,6 +23,8 @@ final class Theme
         'shadow' => ['none', 'soft', 'strong'],
         'lines' => ['subtle', 'normal', 'strong'],
         'console' => ['black', 'follow'],
+        // Server cards on Simplify's overview: as the core draws them, or each server's picture filling its card.
+        'cards' => ['standard', 'picture'],
         'effect' => ['none', 'stars', 'snow', 'fireflies', 'rain', 'aurora', 'bubbles'],
     ];
 
