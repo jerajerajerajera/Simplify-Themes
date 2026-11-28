@@ -314,6 +314,16 @@
                                     </div>
                                 </div>
                             @endforeach
+                            <div class="st-field"><span>{{ $t('cards') }}</span>
+                                <div>
+                                    <div class="st-seg">
+                                        @foreach (['standard', 'picture'] as $option)
+                                            <button type="button" x-on:click="data.theme.cards = '{{ $option }}'" :aria-pressed="data.theme.cards === '{{ $option }}'">{{ $t('cards_'.$option) }}</button>
+                                        @endforeach
+                                    </div>
+                                    <p class="st-hint">{{ $t('cards_help') }}</p>
+                                </div>
+                            </div>
                         </div>
                         <div class="st-sec">
                             <h3>{{ $t('console') }}</h3>

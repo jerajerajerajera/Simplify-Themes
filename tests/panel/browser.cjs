@@ -254,6 +254,35 @@ async function run(browser, viewport, scheme, saves) {
         say('the effect moves behind the status page', await drawn('#simplify-themes-fx'));
         await shot('status-page');
       } else say('the Status page switch shows with the status page hook', false, { error: 'no switch' });
+      // Picture server cards: the default theme picks Picture under Shapes, Save, then a card on the overview's grid.
+      await goto('/admin/simplify-themes');
+      await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
+      await sleep(300);
+      const pictureChoice = page.locator('button[x-on\\:click*="data.theme.cards = \'picture\'"]');
+      if (await pictureChoice.getAttribute('aria-pressed') !== 'true') {
+        await pictureChoice.click();
+        await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+        await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+      }
+      await goto('/');
+      // The test panel has no servers: one card in the core's own markup, with a picture, one running and one offline.
+      const cards = await page.evaluate(() => {
+        const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#16325c"/><stop offset=".5" stop-color="#3a6fb0"/><stop offset="1" stop-color="#d98b3a"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/></svg>');
+        const card = (name, status) => `<div class="ps-server-entry"><article class="ps-server-card"><span class="ps-offline-artwork" style="${status === 'offline' ? '' : 'display: none;'}"><svg></svg></span><img class="ps-card-background" src="${pic}" alt="" style="${status === 'offline' ? 'display: none;' : ''}"><button class="ps-server-open"><div class="ps-card-head"></div><div class="ps-card-title"><div class="ps-card-title-row"><h3>${name}</h3></div></div><div class="ps-card-usage"><div class="ps-card-mini-metric"><span class="ps-card-usage-label"><span>CPU</span><strong>12%</strong></span></div><div class="ps-card-mini-metric"><span class="ps-card-usage-label"><span>RAM</span><strong>2 GB</strong></span></div></div><div class="ps-card-badges"><span class="ps-badge ps-status ${status}"><i></i><span>${status}</span></span></div><div class="ps-card-bottom"><span>3 / 10</span></div></button></article></div>`;
+        const host = document.querySelector('.ps') || document.body;
+        const grid = document.createElement('div');
+        grid.className = 'ps-server-grid st-test-grid';
+        grid.innerHTML = card('Picture card', 'running') + card('Offline card', 'offline');
+        host.prepend(grid);
+        const [on, off] = grid.querySelectorAll('.ps-server-card');
+        const look = (c) => { const img = c.querySelector('.ps-card-background'), cs = getComputedStyle(img); return { shown: cs.display !== 'none', opacity: cs.opacity, filter: cs.filter, fill: Math.round(img.getBoundingClientRect().width / c.getBoundingClientRect().width * 100), glass: getComputedStyle(c.querySelector('.ps-card-mini-metric')).backdropFilter, artwork: getComputedStyle(c.querySelector('.ps-offline-artwork')).display }; };
+        grid.scrollIntoView();
+        return { on: look(on), off: look(off) };
+      });
+      say('a picture fills its server card, sharp', cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards.on);
+      say('an offline server keeps its picture, greyed', cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
+      await sleep(300);
+      await shot('picture-cards');
     }
     if (core && phone) {
       // The admin menu's group headings, its health bar and the bottom bar wear the theme's heading font.

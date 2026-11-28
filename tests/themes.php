@@ -176,6 +176,12 @@ check(str_contains($js, 'prefers-reduced-motion') && str_contains($js, 'visibili
 $heads = Css::build($clean(['head' => 'outfit']), $url, [], []);
 check(str_contains($heads, ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:"Simplify Outfit"'), 'menu group headings, health bar and bottom bar wear the heading font');
 
+// Picture server cards: only on the overview's card grid, only for cards with a picture, and nothing by default.
+check(! str_contains(Css::build($clean([]), $url, [], []), 'ps-card-background') && $clean(['cards' => 'art'])['cards'] === 'standard', 'cards stay standard unless Picture is picked');
+$cardsCss = Css::build($clean(['cards' => 'picture']), $url, [], []);
+check(str_contains($cardsCss, '.ps-server-grid:not(.is-list):not(.is-compact) .ps-card-background[src]:not([src=""]){display:block !important')
+    && str_contains($cardsCss, ':has(.ps-status.offline) .ps-card-background{filter:grayscale(') && str_contains($cardsCss, 'backdrop-filter:blur(10px)'), 'Picture fills grid cards with their picture, greys an offline one and frosts the badges');
+
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;
 // the list (embed.js) reads --simplify-embed-*.
 $ocean = $clean(Presets::ready()['Ocean night']);

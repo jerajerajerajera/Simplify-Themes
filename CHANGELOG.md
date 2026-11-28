@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Server cards: Picture** (Shapes, with Simplify): each server's background picture fills its card on the overview's
+  grid, sharp and full size, with frosted badges and CPU/RAM; an offline server keeps its picture, greyed.
+
 ## 2.0.0-beta.2
 
 - The admin menu's group headings, the health bar under it and the phone's bottom bar use the theme's heading font.
