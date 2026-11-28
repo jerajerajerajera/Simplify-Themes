@@ -28,7 +28,7 @@ Bij verschil tussen dit bestand, de chat en `docs/regels.md` geldt `docs/regels.
 
 - Een root admin maakt eigen thema's (kleuren licht/donker, achtergrond met eigen plaatje, lettertypen incl. upload,
   vormen en consolekleuren) met een live voorbeeld; één thema is de standaard, en met "Let people pick" kiest iedereen
-  zelf onder My theme. Ontwerp: `plannen/rapporten/simplify-themes/2026-11-22-ontwerpvoorstel.md` (V64).
+  zelf onder My theme. Ontwerp: `plannen/rapporten/simplify-themes/2026-11-22-ontwerpvoorstel.md` (V66).
 - Werkt zonder kern (Pelican-look: Filament-kleuren en lettertypen); vormen, ruimte, schaduwen, doorzichtige kaarten
   en consolekleuren alleen met kern (de `--ps-*`-tokens).
 - Veiligheid: nooit vrije CSS; elke waarde door `Theme::clean`. Lettertypen alleen WOFF2/TTF, herkend op hun bytes;
