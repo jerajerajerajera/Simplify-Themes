@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+## 2.0.0-beta.3
+
 - **Server cards: Picture** (Shapes, with Simplify): each server's background picture fills its card on the overview's
   grid, sharp and full size, with frosted badges and CPU/RAM; an offline server keeps its picture, greyed.
+- Thanks to belzebub58 for the idea behind the Picture server cards.
 
 ## 2.0.0-beta.2
 
