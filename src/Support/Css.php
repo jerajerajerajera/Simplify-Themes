@@ -27,8 +27,10 @@ final class Css
      * @param  array<int, string>  $images  addresses of uploaded backgrounds by id
      * @param  bool  $core  Simplify is installed: without it corners per part and the button settings stay off, like the
      *                      other shapes (they would reach Pelican's own buttons and fields)
+     * @param  bool  $tokens  the core has the tokens per part (Addon::API 13): its own classes follow those, so only
+     *                        Filament's classes get a corner written on them
      */
-    public static function build(array $t, callable $bundledUrl, array $uploaded, array $images, bool $core = true): string
+    public static function build(array $t, callable $bundledUrl, array $uploaded, array $images, bool $core = true, bool $tokens = false): string
     {
         $names = array_map(fn (array $f) => $f['name'], $uploaded);
         $css = self::faces($t, $bundledUrl, $uploaded);
@@ -66,7 +68,7 @@ final class Css
             $css .= ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:'.Fonts::stack($t['head'], $names).'}';
         }
 
-        return $css.($core ? self::parts($t).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
+        return $css.($core ? self::parts($t, $tokens).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
     }
 
     /**
@@ -74,11 +76,11 @@ final class Css
      * a server page and Pelican's admin pages. Menu rows inside a pop-up keep the core's small corner.
      */
     private const PART = [
-        'card' => '.ps-card,.ps-server-card,.ps-panel,.fi-section,.fi-ta-ctn',
-        'btn' => '.ps-btn,.fi-btn,.fi-icon-btn',
-        'field' => '.ps-input,.ps-field :is(input:not([type="checkbox"],[type="radio"],[type="color"]),select,textarea),.fi-input-wrp,.fi-select-input',
-        'badge' => '.ps-badge,.ps-chip,.fi-badge',
-        'popup' => '.ps-dropdown,.ps-incoming,.fi-dropdown-panel,.fi-modal-window',
+        'card' => ['.ps-card,.ps-server-card,.ps-panel', '.fi-section,.fi-ta-ctn'],
+        'btn' => ['.ps-btn', '.fi-btn,.fi-icon-btn'],
+        'field' => ['.ps-input,.ps-field :is(input:not([type="checkbox"],[type="radio"],[type="color"]),select,textarea)', '.fi-input-wrp,.fi-select-input'],
+        'badge' => ['.ps-badge,.ps-chip', '.fi-badge'],
+        'popup' => ['.ps-dropdown,.ps-incoming', '.fi-dropdown-panel,.fi-modal-window'],
     ];
 
     /** Button heights (normal, small) on a screen with a mouse; touch screens keep the core's 44px targets. */
@@ -88,8 +90,10 @@ final class Css
      * Corners per part (Shapes). Only a part with corners of its own gets anything here; a linked part keeps following
      * the core's tokens, as before. Each part gets the core's token for it (--ps-radius-card, -btn, -field, -badge,
      * -popup: a core that has them) and the same value on the part's classes (a core that does not, and Filament).
+     * On a core with the tokens its own classes are left alone: sizes that differ within a part, such as a sheet on a
+     * phone, scale with the token there, and a fixed corner on the class would flatten them.
      */
-    private static function parts(array $t): string
+    private static function parts(array $t, bool $hasTokens = false): string
     {
         $css = '';
         $tokens = [];
@@ -99,8 +103,9 @@ final class Css
             }
             $px = self::px($t['radius_'.$part]);
             $tokens['--ps-radius-'.$part] = $px;
-            $css .= ':root :is('.self::PART[$part].'){border-radius:'.$px.'}';
-            if ($part === 'btn') {
+            [$own, $filament] = self::PART[$part];
+            $css .= ':root :is('.($hasTokens ? $filament : $own.','.$filament).'){border-radius:'.$px.'}';
+            if ($part === 'btn' && ! $hasTokens) {
                 // Small buttons a step tighter, as in the core; a pill stays a pill.
                 $small = $t['radius_btn'] >= Theme::ROUND ? $px : round($t['radius_btn'] * .7).'px';
                 $tokens['--ps-radius-btn-sm'] = $small;
@@ -110,7 +115,7 @@ final class Css
                 // A text box of several lines never becomes a pill.
                 $css .= ':root :is(textarea.ps-input,.ps-field textarea,.fi-input-wrp:has(textarea)){border-radius:18px}';
             }
-            if ($part === 'popup') {
+            if ($part === 'popup' && ! $hasTokens) {
                 // Simplify's own pop-up: on a phone it is a sheet from the bottom, which keeps the core's shape.
                 $css .= '@media (min-width:601px){:root .ps-modal{border-radius:'.$px.'}}';
             }

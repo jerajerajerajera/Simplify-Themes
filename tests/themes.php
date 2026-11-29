@@ -232,6 +232,8 @@ $ownCss = Css::build($own, $url, [], []);
 check(str_contains($ownCss, '--ps-radius-btn:999px') && str_contains($ownCss, '--ps-radius-card:22px') && str_contains($ownCss, '--ps-radius-field:4px') && ! str_contains($ownCss, '--ps-radius-badge'), 'only unlinked parts get a token, Round as a pill');
 check(str_contains($ownCss, ':root :is(.ps-btn,.fi-btn,.fi-icon-btn){border-radius:999px}') && str_contains($ownCss, '--ps-radius-lg:10px'), 'an unlinked part is set on its own classes; Corners still drives the rest');
 check(str_contains($ownCss, '@media (min-width:601px){:root .ps-modal{border-radius:0px}}'), 'the phone sheet keeps the core\'s shape');
+$tokenCss = Css::build($own, $url, [], [], true, true);
+check(str_contains($tokenCss, '--ps-radius-btn:999px') && str_contains($tokenCss, ':root :is(.fi-btn,.fi-icon-btn){border-radius:999px}') && ! str_contains($tokenCss, '.ps-btn,') && ! str_contains($tokenCss, '.ps-modal') && ! str_contains($tokenCss, '.ps-btn.is-sm'), 'on a core with the tokens per part only Filament\'s classes get a corner: the core\'s own sizes keep scaling');
 check(str_contains(Css::build($clean(['radius_field' => 23]), $url, [], []), 'textarea)){border-radius:18px}') && ! str_contains($ownCss, 'textarea)){border-radius:18px}'), 'a text box of several lines never becomes a pill');
 $btn = $clean(['btn_style' => 'outline', 'btn_size' => 'large', 'btn_colour' => '#FDE047', 'btn_colour_dark' => 'red']);
 check($btn['btn_colour'] === '#fde047' && $btn['btn_colour_dark'] === null && $clean(['btn_style' => 'x', 'btn_size' => 'huge'])['btn_style'] === 'solid', 'button choices and colours are checked like every other value');

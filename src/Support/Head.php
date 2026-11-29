@@ -7,6 +7,7 @@ namespace Simplify\Themes\Support;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\HtmlString;
+use ReflectionClass;
 use Throwable;
 
 /**
@@ -60,6 +61,19 @@ final class Head
         return new HtmlString($theme === null ? '' : Effects::tag($theme['data'], Effects::scriptUrl()));
     }
 
+    /** The core has the tokens per part (--ps-radius-card and the others): add-on API 13. */
+    private static function partTokens(): bool
+    {
+        $addon = 'Simplify\\Core\\Addons\\Addon';
+        if (! class_exists($addon)) {
+            return false;
+        }
+        // Read at run time: the number belongs to the core that is installed, not to the one this was written against.
+        $api = (new ReflectionClass($addon))->getConstant('API');
+
+        return is_int($api) && $api >= 13;
+    }
+
     /** @param array<string, mixed> $data a clean theme; $status: the core's public status page instead of the panel */
     public static function css(array $data, bool $status = false): string
     {
@@ -75,6 +89,6 @@ final class Head
 
         $font = fn (string $file) => url('/simplify-themes/font/'.$file);
 
-        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\SimplifyPlugin'));
+        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\SimplifyPlugin'), self::partTokens());
     }
 }
