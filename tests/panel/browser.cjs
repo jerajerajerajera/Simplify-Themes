@@ -184,6 +184,9 @@ async function run(browser, viewport, scheme, saves) {
         await editor();
         const panel = await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '');
         say('Save puts the part\'s corners and the button style on the panel', panel.includes('--ps-radius-btn:999px') && panel.includes('.ps-btn.is-primary{background:transparent'), { has: panel.includes('--ps-radius-btn') });
+        // A button of the core itself: by the core's token where it has one (add-on API 13), by the add-on's own rule on an older core.
+        const real = await page.evaluate(() => { const b = document.querySelector('.ps-btn:not(.is-sm)'); return b ? getComputedStyle(b).borderTopLeftRadius : null; });
+        say('a button of the core gets the part\'s corners', real === null || parseFloat(real) >= 100, { real });
         await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
         await sleep(300);
         await chain.click();
