@@ -22,6 +22,53 @@ jobs:
           php-version: '8.3'
           tools: pint
       - run: pint --test -v
+  # The update path: the last version on the Hub with every setting filled in, then this version over it, as the Hub
+  # installs it. Every theme, setting, pick and file must still be there.
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    name: upgrade (2.0.0-beta.3 to this version)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: plugin
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, gd, intl, mbstring, pdo_sqlite, sqlite3, zip
+          tools: composer
+      - name: Install Pelican 1.0.0-rc.4 and Simplify main
+        run: |
+          git clone --quiet --depth 1 --branch v1.0.0-rc.4 https://github.com/pelican-dev/panel.git panel
+          cd panel
+          composer install --no-interaction --no-progress --prefer-dist
+          cp .env.example .env
+          sed -i 's/^APP_INSTALLED=.*/APP_INSTALLED=true/; s/^APP_DEBUG=.*/APP_DEBUG=true/' .env
+          printf 'DB_CONNECTION=sqlite\nQUEUE_CONNECTION=database\nCACHE_STORE=file\nSESSION_DRIVER=file\nMAIL_MAILER=log\n' >> .env
+          touch database/database.sqlite
+          php artisan key:generate --force
+          php artisan migrate --force
+          git clone --quiet --depth 1 --branch main https://github.com/jerajerajerajera/simplify.git plugins/simplify
+          rm -rf plugins/simplify/.git
+          php artisan p:plugin:install simplify
+      - name: Install Simplify Themes 2.0.0-beta.3 and fill in every setting
+        working-directory: panel
+        run: |
+          curl -fsSL -o old.zip https://github.com/jerajerajerajera/Simplify-Themes/releases/download/v2.0.0-beta.3/simplify-themes-v2.0.0-beta.3.zip
+          unzip -q old.zip -d plugins
+          php artisan p:plugin:install simplify-themes
+          php ../plugin/tests/panel/upgrade.php fill ../state.json
+          rm -rf plugins/simplify-themes
+      - name: Install this version over it, as the Hub does
+        working-directory: panel
+        run: |
+          mkdir -p plugins/simplify-themes
+          tar -C ../plugin --exclude=.git -cf - . | tar -C plugins/simplify-themes -xf -
+          php artisan tinker --execute="App\Jobs\Plugin\InstallPlugin::dispatch(App\Models\User::factory()->create(), 'simplify-themes');"
+          php artisan queue:work --stop-when-empty
+          php artisan p:plugin:list | grep -E 'Simplify Themes .*\| enabled' || { echo 'Simplify Themes did not install over the old version'; exit 1; }
+          php ../plugin/tests/panel/upgrade.php check ../state.json | tee upgrade.txt
+          grep -q '^All steps passed$' upgrade.txt
   # Installs the add-on in a real Pelican panel, with and without Simplify, and goes through what it does.
   panel-smoke:
     runs-on: ubuntu-latest
