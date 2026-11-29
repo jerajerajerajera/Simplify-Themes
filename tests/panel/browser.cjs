@@ -106,6 +106,7 @@ async function run(browser, viewport, scheme, saves) {
     say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Belzebub58') && !overview.notInUse, overview);
     say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
     say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
+    if (core && phone) { const at = await insets(); say('on a phone the theme cards line up with the page text (TH-B19)', at.text !== null && Math.abs(at.content - at.text) <= 2, at); }
     await shot('overview-themes');
     // ⋯ on a card: its words, on top of everything (z-index), and Delete held back while the theme is in use.
     const dots = page.locator('.st-card:has(.st-tag.is-everyone) .st-card-dots').first();
@@ -122,6 +123,7 @@ async function run(browser, viewport, scheme, saves) {
     await openTheme();
     // TH-B3: the editor opens on Colours, the tab most people come for.
     say('the editor opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
+    if (core && phone) { const at = await insets(); say('on a phone the editor lines up with the page text (TH-B19)', at.text !== null && Math.abs(at.content - at.text) <= 2, at); }
     // Use for… in the title bar: Me, Admins and Everyone.
     await page.locator('.fi-header .fi-dropdown-trigger').first().click().catch(() => {});
     await page.locator('.fi-dropdown-list-item').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
@@ -412,6 +414,13 @@ async function belzebubShots(browser) {
     await context.close();
   }
 }
+
+// TH-B19: on a phone the theme cards and the editor's settings start where the page's own text starts, not further in.
+const insets = () => page.evaluate(() => {
+  const text = [...document.querySelectorAll('body *')].find((e) => e.children.length === 0 && e.textContent.trim().startsWith('Your own look'));
+  const shown = [document.querySelector('.st-overview:not([hidden]) .st-cards'), [...document.querySelectorAll('.st-edit > section')].find((s) => s.offsetParent !== null)].find(Boolean);
+  return { text: text ? Math.round(text.getBoundingClientRect().left) : null, content: shown ? Math.round(shown.getBoundingClientRect().left) : null };
+});
 
 (async () => {
   const browser = await chromium.launch();
