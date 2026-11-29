@@ -126,13 +126,15 @@ final class Css
             default => $grid.' .ps-server-card:has(> '.$pic.')',
         };
 
+        $offline = match (true) {
+            $own !== null => $card.$off.'{background:url("'.addcslashes($own, '"\\').'") center/cover no-repeat}'.$card.$off.' > .ps-card-background{display:none !important}',
+            $t['card_offline'] === 'dark' => $card.$off.' > .ps-card-background{filter:brightness(.45) !important}',
+            $t['card_offline'] === 'grey' => $card.$off.' > .ps-card-background{filter:grayscale(.7) brightness(.6) !important}',
+            default => '',
+        };
+
         return $css.$card.' > '.$pic.'{display:block !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover;object-position:center;opacity:1 !important;filter:none !important;-webkit-mask-image:none !important;mask-image:none !important}'
-            .match (true) {
-                $own !== null => $card.$off.'{background:url("'.addcslashes($own, '"\\').'") center/cover no-repeat}'.$card.$off.' > .ps-card-background{display:none !important}',
-                $t['card_offline'] === 'dark' => $card.$off.' > .ps-card-background{filter:brightness(.45) !important}',
-                $t['card_offline'] === 'grey' => $card.$off.' > .ps-card-background{filter:grayscale(.7) brightness(.6) !important}',
-                default => '',
-            }
+            .$offline
             .$card.' .ps-offline-artwork{display:none !important}'
             .$card.' .ps-server-open{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / .75);box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / .45),inset 0 -130px 80px -50px rgb(0 0 0 / .55)}'
             .$card.' :is(.ps-card-title-row h3, .ps-card-bottom, .ps-card-usage-label, .ps-card-usage-label strong){color:#fff}'
