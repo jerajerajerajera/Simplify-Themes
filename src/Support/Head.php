@@ -75,6 +75,6 @@ final class Head
 
         $font = fn (string $file) => url('/simplify-themes/font/'.$file);
 
-        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images);
+        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\SimplifyPlugin'));
     }
 }

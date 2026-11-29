@@ -25,8 +25,10 @@ final class Css
      * @param  callable(string): string  $bundledUrl  address of a bundled font file
      * @param  array<int, array{name: string, url: string, format: string}>  $uploaded  uploaded fonts by id
      * @param  array<int, string>  $images  addresses of uploaded backgrounds by id
+     * @param  bool  $core  Simplify is installed: without it corners per part and the button settings stay off, like the
+     *                      other shapes (they would reach Pelican's own buttons and fields)
      */
-    public static function build(array $t, callable $bundledUrl, array $uploaded, array $images): string
+    public static function build(array $t, callable $bundledUrl, array $uploaded, array $images, bool $core = true): string
     {
         $names = array_map(fn (array $f) => $f['name'], $uploaded);
         $css = self::faces($t, $bundledUrl, $uploaded);
@@ -64,7 +66,99 @@ final class Css
             $css .= ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:'.Fonts::stack($t['head'], $names).'}';
         }
 
-        return $css.self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
+        return $css.($core ? self::parts($t).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
+    }
+
+    /**
+     * What each part is on a page: Simplify's own classes and Filament's, so a part looks the same on the overview,
+     * a server page and Pelican's admin pages. Menu rows inside a pop-up keep the core's small corner.
+     */
+    private const PART = [
+        'card' => '.ps-card,.ps-server-card,.ps-panel,.fi-section,.fi-ta-ctn',
+        'btn' => '.ps-btn,.fi-btn,.fi-icon-btn',
+        'field' => '.ps-input,.ps-field :is(input:not([type="checkbox"],[type="radio"],[type="color"]),select,textarea),.fi-input-wrp,.fi-select-input',
+        'badge' => '.ps-badge,.ps-chip,.fi-badge',
+        'popup' => '.ps-dropdown,.ps-incoming,.fi-dropdown-panel,.fi-modal-window',
+    ];
+
+    /** Button heights (normal, small) on a screen with a mouse; touch screens keep the core's 44px targets. */
+    private const BTN_SIZE = ['compact' => [32, 26], 'large' => [44, 34]];
+
+    /**
+     * Corners per part (Shapes). Only a part with corners of its own gets anything here; a linked part keeps following
+     * the core's tokens, as before. Each part gets the core's token for it (--ps-radius-card, -btn, -field, -badge,
+     * -popup: a core that has them) and the same value on the part's classes (a core that does not, and Filament).
+     */
+    private static function parts(array $t): string
+    {
+        $css = '';
+        $tokens = [];
+        foreach (Theme::PARTS as $part => $_) {
+            if ($t['radius_'.$part] === null) {
+                continue;
+            }
+            $px = self::px($t['radius_'.$part]);
+            $tokens['--ps-radius-'.$part] = $px;
+            $css .= ':root :is('.self::PART[$part].'){border-radius:'.$px.'}';
+            if ($part === 'btn') {
+                // Small buttons a step tighter, as in the core; a pill stays a pill.
+                $small = $t['radius_btn'] >= Theme::ROUND ? $px : round($t['radius_btn'] * .7).'px';
+                $tokens['--ps-radius-btn-sm'] = $small;
+                $css .= ':root .ps-btn.is-sm{border-radius:'.$small.'}';
+            }
+            if ($part === 'field' && $t['radius_field'] > 18) {
+                // A text box of several lines never becomes a pill.
+                $css .= ':root :is(textarea.ps-input,.ps-field textarea,.fi-input-wrp:has(textarea)){border-radius:18px}';
+            }
+            if ($part === 'popup') {
+                // Simplify's own pop-up: on a phone it is a sheet from the bottom, which keeps the core's shape.
+                $css .= '@media (min-width:601px){:root .ps-modal{border-radius:'.$px.'}}';
+            }
+        }
+
+        return $tokens === [] ? $css : self::rule(':root:root:root, :root:root :is(.ps, .ps-ui)', $tokens).$css;
+    }
+
+    /** Pixels of a corner value; ROUND is a full pill. */
+    private static function px(int $value): string
+    {
+        return $value >= Theme::ROUND ? '999px' : $value.'px';
+    }
+
+    /**
+     * Buttons (Shapes): the size of every button, and the fill and colour of the main one (Save, Create server,
+     * Start). Solid in the accent at normal size is the core's own button: nothing is written then.
+     */
+    private static function buttons(array $t): string
+    {
+        $css = '';
+        if (isset(self::BTN_SIZE[$t['btn_size']])) {
+            [$h, $sm] = self::BTN_SIZE[$t['btn_size']];
+            $css .= '@media (pointer:fine){'.self::rule(':root:root:root, :root:root :is(.ps, .ps-ui)', ['--ps-btn-h' => $h.'px', '--ps-btn-h-sm' => $sm.'px'])
+                .':root .ps-btn{min-height:'.$h.'px}:root .ps-btn.is-sm{min-height:'.$sm.'px}'
+                .':root .ps-btn.is-icon{width:'.$h.'px}:root .ps-btn.is-icon.is-sm{width:'.$sm.'px}}';
+        }
+        foreach (['light' => ':not(.dark)', 'dark' => '.dark'] as $mode => $is) {
+            $own = $t[$mode === 'dark' ? 'btn_colour_dark' : 'btn_colour'];
+            if ($own === null && $t['btn_style'] === 'solid') {
+                continue;
+            }
+            // Its own colour, or the colour the page gives it: Simplify's accent of that page, Filament's primary.
+            // Simplify's button has a border to colour; Filament's has none, so its outline is drawn inside it.
+            $buttons = [
+                '.ps-btn.is-primary' => [$own ?? 'var(--ps-accent)', 'border-color:%s !important'],
+                '.fi-btn.fi-color-primary:not(.fi-outlined)' => [$own ?? $t[$mode]['accent'], 'box-shadow:inset 0 0 0 1px %s !important'],
+            ];
+            foreach ($buttons as $button => [$colour, $edge]) {
+                $css .= 'html'.$is.' '.$button.'{'.match ($t['btn_style']) {
+                    'soft' => 'background:color-mix(in srgb,'.$colour.' 16%,var(--ps-surface,transparent)) !important;'.sprintf($edge, 'transparent').';color:'.$colour.' !important',
+                    'outline' => 'background:transparent !important;'.sprintf($edge, $colour).';color:'.$colour.' !important',
+                    default => 'background:'.$colour.' !important;'.sprintf($edge, $colour).';color:'.Colour::on((string) $own).' !important',
+                }.'}';
+            }
+        }
+
+        return $css;
     }
 
     /**
@@ -80,7 +174,7 @@ final class Css
                 continue;
             }
             $blur = $t['glass'] > 0 ? ';backdrop-filter:blur(14px)' : '';
-            $css .= 'html.ps-shell'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn{background:var(--ps-surface) !important;border:1px solid var(--ps-line);border-radius:var(--ps-radius-lg)}'
+            $css .= 'html.ps-shell'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn{background:var(--ps-surface) !important;border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))}'
                 .'html.ps-shell-menu'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn::before,html.ps-shell-menu'.$is.':not(.ps-frame) .fi-main .fi-header{background:var(--ps-surface) !important'.$blur.'}'
                 .'html'.$is.'{--st-band:var(--ps-surface)}';
         }
@@ -281,7 +375,7 @@ final class Css
                 '--simplify-embed-bg' => $p['bg'], '--simplify-embed-card' => $palette['--ps-surface'], '--simplify-embed-ink' => $p['ink'],
                 '--simplify-embed-muted' => $p['muted'], '--simplify-embed-line' => $palette['--ps-line'], '--simplify-embed-soft' => $p['raised'],
                 '--simplify-embed-ok' => $p['ok'], '--simplify-embed-warn' => $p['warn'], '--simplify-embed-bad' => $p['danger'],
-                '--simplify-embed-accent' => $p['accent'], '--simplify-embed-radius' => $t['radius'].'px',
+                '--simplify-embed-accent' => $p['accent'], '--simplify-embed-radius' => min(22, Theme::corner($t, 'card')).'px',
             ] + ($font === null ? [] : ['--simplify-embed-font' => $font]);
             $paint = self::paint($t, $images, $mode, ':root:root', ':root:root');
             $css .= $media.'{'.self::rule(':root:root', $tokens)

@@ -16,6 +16,8 @@ final class Presets
         'gray' => '#71717a', 'bg' => 'plain', 'bg_dark' => 'plain', 'image' => null, 'image_dark' => null, 'dim' => 10, 'blur' => 0, 'fit' => 'fill', 'glass' => 0,
         'font' => 'inter', 'head' => 'inter', 'mono' => 'inter',
         'radius' => 14, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
+        'radius_card' => null, 'radius_btn' => null, 'radius_field' => null, 'radius_badge' => null, 'radius_popup' => null,
+        'btn_style' => 'solid', 'btn_size' => 'normal', 'btn_colour' => null, 'btn_colour_dark' => null,
         'card_title' => 'left', 'card_offline' => 'grey', 'card_offline_image' => null, 'layout_full' => 'off', 'layout_columns' => 'auto', 'layout_card' => 'normal',
         'effect' => 'none', 'fx_amount' => 100, 'fx_speed' => 100, 'fx_size' => 100, 'fx_strength' => 75, 'fx_glow' => 0, 'fx_dir' => 180, 'fx_colour' => null,
     ];

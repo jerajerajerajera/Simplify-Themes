@@ -122,7 +122,8 @@ step('a change saves only with Save, checked value by value', function () use ($
     $id = collect(Store::themes())->firstWhere('builtin', null)['id'];
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id);
     must($page->get('editing') === true && $page->get('themeId') === $id, 'a card does not open its theme');
-    $page->set('data.theme.light.accent', '#ff0000')->set('data.theme.dark.bg', 'red;}body{display:none')->set('data.theme.radius', 99);
+    $page->set('data.theme.light.accent', '#ff0000')->set('data.theme.dark.bg', 'red;}body{display:none')->set('data.theme.radius', 99)
+        ->set('data.theme.radius_btn', 99)->set('data.theme.radius_card', 'x;}')->set('data.theme.btn_style', 'outline')->set('data.theme.btn_colour', 'red');
     Store::flush();
     must(Store::find($id)['data']['light']['accent'] !== '#ff0000', 'the change was stored before Save');
     $page->call('save')->assertHasNoErrors();
@@ -130,6 +131,9 @@ step('a change saves only with Save, checked value by value', function () use ($
     $theme = Store::find($id)['data'];
     must($theme['light']['accent'] === '#ff0000', 'Save did not store the accent');
     must($theme['dark']['bg'] === '#101012' && $theme['radius'] === 22, 'an unchecked value was stored: '.json_encode([$theme['dark']['bg'], $theme['radius']]));
+    // Corners per part and the button: kept inside their range, anything else links the part or follows the accent.
+    must($theme['radius_btn'] === 23 && $theme['radius_card'] === null && $theme['btn_style'] === 'outline' && $theme['btn_colour'] === null, 'a part or button value was stored unchecked: '.json_encode([$theme['radius_btn'], $theme['radius_card'], $theme['btn_style'], $theme['btn_colour']]));
+    $page->set('data.theme.radius_btn', null)->set('data.theme.btn_style', 'solid')->call('save')->assertHasNoErrors();
     $page->set('data.name', '')->call('save')->assertHasErrors(['data.name']);
 });
 
