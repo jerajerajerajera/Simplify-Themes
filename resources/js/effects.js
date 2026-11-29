@@ -19,6 +19,35 @@
     };
     const halo = (c, k, r) => { c.shadowColor = k.col; c.shadowBlur = k.glow > 0 ? r * 6 * k.glow : 0; };
 
+    /* Snowflakes: three six-armed shapes, each the same arm drawn six times. A shape is drawn once per colour on a
+       small canvas of its own and stamped from there, so a flake costs one drawImage, as a dot costs one arc. */
+    const FLAKE_R = 32;
+    const FLAKE_EDGE = 4;
+    const FLAKE_FROM = 1.9;
+    const FLAKES = [
+        [[0, 0, 0, 1], [0, .58, .26, .84], [0, .58, -.26, .84]],
+        [[0, 0, 0, 1], [0, .36, .2, .54], [0, .36, -.2, .54], [0, .7, .2, .9], [0, .7, -.2, .9]],
+        [[0, .34, 0, 1], [0, .34, .295, .17], [-.16, .8, .16, .8]],
+    ];
+    const stamps = new Map();
+    const flake = (shape, col) => {
+        const key = shape + col;
+        if (!stamps.has(key)) {
+            if (stamps.size > 24) stamps.clear();
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = (FLAKE_R + FLAKE_EDGE) * 2;
+            const c = cv.getContext('2d');
+            c.translate(FLAKE_R + FLAKE_EDGE, FLAKE_R + FLAKE_EDGE); c.strokeStyle = col; c.lineWidth = FLAKE_R * .13; c.lineCap = 'round'; c.beginPath();
+            for (let arm = 0; arm < 6; arm++) {
+                c.rotate(Math.PI / 3);
+                for (const [x1, y1, x2, y2] of FLAKES[shape]) { c.moveTo(x1 * FLAKE_R, -y1 * FLAKE_R); c.lineTo(x2 * FLAKE_R, -y2 * FLAKE_R); }
+            }
+            c.stroke();
+            stamps.set(key, cv);
+        }
+        return stamps.get(key);
+    };
+
     /* Every effect: make(w, h, amount) gives its pieces, step(context, pieces, w, h, seconds, k) moves and draws them.
        k holds amount, speed, size and glow as factors, dx/dy (where pieces travel), col and bands (aurora). */
     const FX = {
@@ -44,13 +73,17 @@
             },
         },
         snow: {
-            make: (w, h, a) => Array.from({ length: area(w, h, 16, a) }, () => ({ x: rand(0, w), y: rand(0, h), r: rand(1, 3.2), v: rand(18, 46), p: rand(0, 6) })),
+            // The larger pieces are flakes that turn slowly, the small ones stay dots, like snow further away.
+            make: (w, h, a) => Array.from({ length: area(w, h, 16, a) }, () => ({ x: rand(0, w), y: rand(0, h), r: rand(1, 3.2), v: rand(18, 46), p: rand(0, 6), a: rand(0, 6), spin: rand(-.5, .5), shape: Math.floor(rand(0, FLAKES.length)) })),
             step(c, s, w, h, dt, k) {
                 c.fillStyle = k.col; halo(c, k, 3 * k.size);
                 for (const f of s) {
-                    f.p += dt; const sway = Math.sin(f.p) * 12;
-                    f.x += (k.dx * f.v - k.dy * sway) * dt * k.speed; f.y += (k.dy * f.v + k.dx * sway) * dt * k.speed; wrap(f, w, h, 6);
-                    c.globalAlpha = .55 + f.r / 8; c.beginPath(); c.arc(f.x, f.y, f.r * k.size, 0, 7); c.fill();
+                    f.p += dt; f.a += f.spin * dt * k.speed; const sway = Math.sin(f.p) * 12;
+                    f.x += (k.dx * f.v - k.dy * sway) * dt * k.speed; f.y += (k.dy * f.v + k.dx * sway) * dt * k.speed; wrap(f, w, h, Math.max(6, 9 * k.size));
+                    c.globalAlpha = .55 + f.r / 8;
+                    if (f.r < FLAKE_FROM) { c.beginPath(); c.arc(f.x, f.y, f.r * .8 * k.size, 0, 7); c.fill(); continue; }
+                    const r = f.r * 2.5 * k.size * (1 + FLAKE_EDGE / FLAKE_R);
+                    c.save(); c.translate(f.x, f.y); c.rotate(f.a); c.drawImage(flake(f.shape, k.col), -r, -r, r * 2, r * 2); c.restore();
                 }
             },
         },
