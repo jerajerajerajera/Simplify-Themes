@@ -109,7 +109,7 @@
                     </button>
                 @endforeach
             </div>
-            <button type="button" class="st-btn st-peek" x-on:click="sheet = true"><x-filament::icon icon="tabler-eye" class="st-i" />{{ $t('preview') }}</button>
+            <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
         </div>
 
         <div class="st-split">

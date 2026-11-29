@@ -145,6 +145,12 @@ async function run(browser, viewport, scheme, saves) {
       await page.locator('.st-peek').click();
       await sleep(400);
       say('the preview opens as a sheet', await page.locator('.st-side.is-open').count() === 1);
+      // TH-B19: the sheet shows the preview itself, not only its title. Safari gives a share (flex-basis 0) of a sheet
+      // without a fixed height 0px, so the preview takes its own height there.
+      const pv = await page.evaluate(() => { const el = document.querySelector('.st-pv'); const box = el.getBoundingClientRect(); return { height: Math.round(box.height), basis: getComputedStyle(el).flexBasis, bottom: Math.round(box.bottom), window: innerHeight }; });
+      say('the open sheet shows the preview, at its own height', pv.height >= 150 && pv.basis === 'auto' && pv.bottom <= pv.window, pv);
+      const peek = await page.evaluate(() => { const el = document.querySelector('.st-peek'); const text = el.querySelector('span'); return { width: Math.round(el.getBoundingClientRect().width), text: text ? getComputedStyle(text).display : null, label: el.getAttribute('aria-label') }; });
+      say('on a phone Live preview is an icon with a name for screen readers', peek.text === 'none' && peek.width <= 48 && !!peek.label, peek);
       await shot('editor-preview');
       await page.locator('.st-close').click();
       await sleep(300);
