@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-beta.5
+
 - **Snow**: the larger pieces are real snowflakes in three shapes that turn slowly; the small ones stay soft dots,
   like snow further away. Nothing to set: a theme with Snow simply shows it.
 - **Themes overview**: Simplify, the standard look, is the first card; your own themes follow.
