@@ -20,6 +20,8 @@
     .st-sec h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
     .st-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .st-hint { margin: 0 0 10px; color: var(--st-muted); font-size: 13px; }
+    .st-tab-hint { margin: 16px 20px 0 0; }
+    .st-pelican .st-tab-hint { margin: 0 0 12px; }
     .st-empty { color: var(--st-muted); font-size: 13px; margin: 6px 0; }
     .st-error { color: var(--ps-danger, #dc2626); font-size: 12px; margin: 4px 0 0; }
     .st-colhead, .st-row { display: grid; grid-template-columns: 160px 1fr 1fr; gap: 10px; align-items: center; }

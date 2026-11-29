@@ -60,6 +60,14 @@ final class Head
         return new HtmlString($theme === null ? '' : Effects::tag($theme['data'], Effects::scriptUrl()));
     }
 
+    /** The core has the tokens per part (--ps-radius-card and the others): add-on API 13. */
+    private static function partTokens(): bool
+    {
+        $addon = 'Simplify\\Core\\Addons\\Addon';
+
+        return class_exists($addon) && defined($addon.'::API') && constant($addon.'::API') >= 13;
+    }
+
     /** @param array<string, mixed> $data a clean theme; $status: the core's public status page instead of the panel */
     public static function css(array $data, bool $status = false): string
     {
@@ -75,6 +83,6 @@ final class Head
 
         $font = fn (string $file) => url('/simplify-themes/font/'.$file);
 
-        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\SimplifyPlugin'));
+        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\SimplifyPlugin'), self::partTokens());
     }
 }

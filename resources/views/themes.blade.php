@@ -334,10 +334,12 @@
 
                 {{-- Fonts --}}
                 <section x-show="tab === 'fonts'" x-cloak>
+                    {{-- True for text, headings and the console font alike, so it stands above all three. --}}
+                    <p class="st-hint st-tab-hint">{{ $t('font_text_help') }}</p>
                     @foreach (['font' => 'text', 'head' => 'headings'] as $slot => $label)
                         <div class="st-sec">
                             <h3>{{ $t('font_'.$label) }}</h3>
-                            <p class="st-hint">{{ $t('font_'.$label.'_help') }}</p>
+                            @if ($label !== 'text')<p class="st-hint">{{ $t('font_'.$label.'_help') }}</p>@endif
                             <div class="st-choices">
                                 <template x-for="font in [...lib.fonts, ...lib.uploaded]" :key="font.key">
                                     <button type="button" class="st-choice" x-on:click="data.theme.{{ $slot }} = font.key" :aria-pressed="data.theme.{{ $slot }} === font.key">
