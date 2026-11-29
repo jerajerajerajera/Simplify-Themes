@@ -120,9 +120,9 @@ final class Themes extends Page
     /** Whether the theme in the editor can be changed: not Simplify's own look, not a built-in theme. */
     public function editable(?int $id = null): bool
     {
-        $id ??= $this->themeId;
+        $theme = Store::find($id ?? $this->themeId);
 
-        return $id !== null && $id !== 0 && (Store::find($id)['builtin'] ?? 'gone') === null;
+        return $theme !== null && $theme['builtin'] === null;
     }
 
     public function save(): void
@@ -276,22 +276,20 @@ final class Themes extends Page
         // Save last, as on every Simplify page (ADDONS.md, "Page head").
         $save = Action::make('save')->label(__(self::T.'save'))->icon('tabler-device-floppy')->action('save')->keyBindings(['mod+s']);
 
-        if (! $this->editing) {
-            return [
-                Action::make('newTheme')->label(__(self::T.'new'))->icon('tabler-plus')->color('gray')
-                    ->action(fn () => $this->saveFirst() || $this->edit(Store::save(null, __(self::T.'new_name'), Presets::simplify()))),
-                $menu([
-                    Action::make('import')->label(__(self::T.'import'))->icon('tabler-upload')
-                        ->schema([FileUpload::make('file')->label(__(self::T.'import_file'))->acceptedFileTypes(['application/json', 'text/plain'])->maxSize(64)->storeFiles(false)->required()])
-                        ->action(fn (array $data) => $this->saveFirst() || $this->import($data['file'] ?? null)),
-                ], __(self::T.'more'), 'tabler-dots')->iconButton(),
-                $save,
-            ];
-        }
+        // Every action is always there; which show depends on the overview or the editor, checked when drawn.
+        $overview = fn () => ! $this->editing;
+        $editor = fn () => $this->editing;
 
         return [
-            Action::make('back')->label(__(self::T.'all_themes'))->icon('tabler-arrow-left')->color('gray')->action(fn () => $this->back()),
-            $menu([$use('me', 'you'), $use('admins', 'admins'), $use('everyone', 'everyone')], __(self::T.'use_for'), 'tabler-users')->button(),
+            Action::make('newTheme')->label(__(self::T.'new'))->icon('tabler-plus')->color('gray')->visible($overview)
+                ->action(fn () => $this->saveFirst() || $this->edit(Store::save(null, __(self::T.'new_name'), Presets::simplify()))),
+            $menu([
+                Action::make('import')->label(__(self::T.'import'))->icon('tabler-upload')
+                    ->schema([FileUpload::make('file')->label(__(self::T.'import_file'))->acceptedFileTypes(['application/json', 'text/plain'])->maxSize(64)->storeFiles(false)->required()])
+                    ->action(fn (array $data) => $this->saveFirst() || $this->import($data['file'] ?? null)),
+            ], __(self::T.'more'), 'tabler-dots')->iconButton()->visible($overview),
+            Action::make('back')->label(__(self::T.'all_themes'))->icon('tabler-arrow-left')->color('gray')->visible($editor)->action(fn () => $this->back()),
+            $menu([$use('me', 'you'), $use('admins', 'admins'), $use('everyone', 'everyone')], __(self::T.'use_for'), 'tabler-users')->button()->visible($editor),
             $menu([
                 Action::make('duplicate')->label(__(self::T.'duplicate'))->icon('tabler-copy')->action(fn () => $this->duplicate((int) $this->themeId)),
                 Action::make('renameThis')->label(__(self::T.'rename'))->icon('tabler-pencil')->visible(fn () => $this->editable())
@@ -301,7 +299,7 @@ final class Themes extends Page
                     ->action(fn () => $this->data['theme'] = Presets::simplify()),
                 Action::make('deleteThis')->label(__(self::T.'delete'))->icon('tabler-trash')->color('danger')->visible(fn () => $this->editable())
                     ->action(fn () => $this->replaceMountedAction('deleteTheme', ['id' => $this->themeId])),
-            ], __(self::T.'more'), 'tabler-dots')->iconButton(),
+            ], __(self::T.'more'), 'tabler-dots')->iconButton()->visible($editor),
             $save,
         ];
     }

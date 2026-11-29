@@ -305,7 +305,7 @@ step('people can pick a theme only while the admin lets them', function () use (
     Store::flush();
     must(Store::choice($member->id) === null, 'an unknown theme was stored as a pick');
     Store::saveSettings(Store::settings()['default'], false);
-    must(Store::active($member)['id'] === Store::settings()['default'], 'a pick still counts after the admin closed picking');
+    must((Store::active($member)['id'] ?? null) === Store::settings()['default'], 'a pick still counts after the admin closed picking');
 });
 
 step('the add-on is tagged and offers My theme while people may pick', function () use ($member) {
