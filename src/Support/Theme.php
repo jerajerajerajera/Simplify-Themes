@@ -56,6 +56,9 @@ final class Theme
 
     public const FONT_SLOTS = ['font', 'head', 'mono'];
 
+    /** The keys that hold the id of an uploaded picture: the backgrounds, and the picture of an offline server's card. */
+    public const UPLOADS = ['image', 'image_dark', 'card_offline_image'];
+
     public const NAME_MAX = 40;
 
     /**
@@ -104,7 +107,7 @@ final class Theme
         foreach (self::FONT_SLOTS as $slot) {
             $out[$slot] = in_array($in[$slot] ?? null, $fonts, true) ? $in[$slot] : $base[$slot];
         }
-        foreach (['image', 'image_dark', 'card_offline_image'] as $key) {
+        foreach (self::UPLOADS as $key) {
             $id = is_numeric($in[$key] ?? null) ? (int) $in[$key] : null;
             $out[$key] = $id !== null && in_array($id, $images, true) ? $id : null;
         }
