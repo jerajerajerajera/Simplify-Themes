@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-beta.4
+
 - **Phone**: Live preview opened with only its title on an iPhone; it shows the preview again. The Live preview button
   is an icon on a phone, so the tabs have more room.
 - **Themes overview**: every theme is a card with its light and dark look, its font, background and effect, and who
@@ -33,6 +35,7 @@
   the console's colours are on Colours and its font on Fonts, and the tab is called Shapes. On Shapes the live
   preview shows the parts themselves, and pointing at a part's row marks it in the preview.
 - Built-in themes always look as the installed version draws them, also before an admin opens Themes after an update.
+- Thanks to belzebub58 for the ideas behind the Belzebub58 theme, the player count at the top left and the Server cards options (hiding the title, the full-width overview).
 
 ## 2.0.0-beta.3
 
