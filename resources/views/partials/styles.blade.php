@@ -8,6 +8,14 @@
     .dark .st { --st-surface: var(--ps-surface, #18181b); --st-raised: var(--ps-raised, #27272a); --st-field: var(--ps-field, #18181b); --st-ink: var(--ps-ink, #fafafa);
         --st-muted: var(--ps-muted, #a1a1aa); --st-line: var(--ps-line, #ffffff1a); --st-warn: var(--ps-warn, #fbbf24); --st-ok: var(--ps-ok, #4ade80); --st-primary: var(--primary-500, #3b82f6); }
     [x-cloak] { display: none !important; }
+    /* Text fits its box in every language (TH-B21), the same rule as Simplify's tokens.css so it also holds without
+       Simplify: a word too long for its box breaks instead of sticking out, a row or grid may make a cell narrower than
+       its longest word, and the label of a control or a heading breaks with a hyphen where the browser knows the
+       language. Short words never get one. tests/panel/text-fit.cjs checks it with the longest translations. */
+    :where(.st, .st-mine) { overflow-wrap: anywhere; }
+    :where(.st, .st-mine) :where(button, [role="tab"], label, summary, h3, b, strong, .st-lbl, .st-field > span) { -webkit-hyphens: auto; hyphens: auto;
+        hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
+    :where(.st, .st-mine) :where(button, [role="tab"], label, summary) :where(small, p) { -webkit-hyphens: manual; hyphens: manual; }
     .st-i { width: 16px; height: 16px; flex: none; }
     .st-namebar { display: flex; align-items: center; gap: 12px; padding: 4px 0 12px; }
     .st-namebar label { color: var(--st-muted); font-size: 13px; font-weight: 600; }
@@ -74,21 +82,21 @@
     .st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
     .st-card { position: relative; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); }
     .st-card[data-mine] { border-color: var(--st-primary); box-shadow: 0 0 0 1px var(--st-primary); }
-    .st-card-open { display: grid; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+    .st-card-open { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
     .st-card-pv { display: grid; grid-template-columns: 1fr 1fr; height: 84px; overflow: hidden; border-radius: calc(var(--st-r) - 1px) calc(var(--st-r) - 1px) 0 0; }
     .st-card-half { display: grid; align-content: end; padding: 10px; }
     .st-card-half > span { display: grid; gap: 4px; width: 80%; padding: 7px; border: 1px solid; box-shadow: 0 2px 6px rgb(0 0 0 / .15); }
     .st-card-half i { display: block; height: 4px; width: 70%; border-radius: 2px; opacity: .75; }
     .st-card-half i + i { width: 45%; }
     .st-card-half b { display: block; width: 28px; height: 7px; margin-top: 2px; border-radius: 4px; }
-    .st-card-info { display: grid; gap: 5px; padding: 9px 12px 10px; border-top: 1px solid var(--st-line); }
+    .st-card-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 9px 12px 10px; border-top: 1px solid var(--st-line); }
     .st-card-top { display: flex; align-items: center; gap: 6px; min-height: 22px; padding-right: 28px; }
     .st-card-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
     .st-card-meta { color: var(--st-muted); font-size: 12px; }
     .st-card-used { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-top: 7px; border-top: 1px solid var(--st-line); }
     .st-card-lbl { color: var(--st-muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
     .st-card-none { color: var(--st-muted); font-size: 12px; }
-    .st-tag { display: inline-flex; padding: 1px 7px; border: 1px solid var(--st-line); border-radius: 99px; color: var(--st-muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .st-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border: 1px solid var(--st-line); border-radius: 99px; color: var(--st-muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
     .st-tag.is-everyone { background: var(--st-primary); border-color: var(--st-primary); color: #fff; }
     .st-tag.is-admins { color: #b45309; border-color: rgb(217 119 6 / .45); }
     .st-tag.is-you { color: #0369a1; border-color: rgb(14 165 233 / .45); }
@@ -116,8 +124,9 @@
     .st-switch input:focus-visible + i { outline: 2px solid var(--st-primary); outline-offset: 2px; }
     .st-switch .st-hint { margin: 0; }
     .st-range { display: flex; align-items: center; gap: 10px; max-width: 420px; }
-    .st-range input { flex: 1; accent-color: var(--st-primary); }
-    .st-range output { width: 44px; text-align: right; color: var(--st-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .st-range input { flex: 1; min-width: 0; accent-color: var(--st-primary); }
+    /* A value in words ("Round", "Στρογγυλό") takes the room it needs; a number keeps its 44 px. */
+    .st-range output { flex: none; min-width: 44px; white-space: nowrap; text-align: right; color: var(--st-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .st-seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--st-r); background: var(--st-raised); justify-self: start; }
     .st-seg button { display: inline-flex; align-items: center; padding: 5px 11px; border: 0; border-radius: 6px; background: none; color: var(--st-muted); font-size: 13px; font-weight: 600; cursor: pointer; }
     .st-seg button[aria-pressed="true"] { background: var(--st-surface); color: var(--st-ink); box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
@@ -138,7 +147,8 @@
     .st-unsaved > .st-i { color: var(--st-warn); }
 
     /* Preview */
-    .st-pv { position: relative; flex: 1; min-height: 0; overflow: hidden; border: 1px solid var(--st-line); border-radius: 12px; background: var(--pv-bg); color: var(--pv-ink); font-family: var(--pv-font); font-size: 13px; }
+    /* In a low window the example is longer than its box: it scrolls, nothing of it is cut off for good. */
+    .st-pv { position: relative; flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; border: 1px solid var(--st-line); border-radius: 12px; background: var(--pv-bg); color: var(--pv-ink); font-family: var(--pv-font); font-size: 13px; }
     .st-pv-bg { position: absolute; inset: -20px; background-position: center; pointer-events: none; }
     .st-pv-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: block; }
     .st-pv-pel { position: relative; }

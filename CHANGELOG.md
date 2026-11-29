@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fixed: a long word in another language, such as "Sternschnuppen" under Background › Effect in German, no longer
+  sticks out of its tile. Text in the whole add-on now breaks inside its box, with a hyphen where the browser knows the
+  language. Found with every text set to its longest translation out of the 32 languages; that check now runs on every
+  change.
+
 ## 2.0.0-beta.5
 
 - **Snow**: the larger pieces are real snowflakes in three shapes that turn slowly; the small ones stay soft dots,

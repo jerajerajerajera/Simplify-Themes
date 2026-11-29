@@ -169,6 +169,18 @@ jobs:
           npx playwright install --with-deps chromium > /dev/null
           node tests/panel/browser.cjs --base http://127.0.0.1:8001 --out ../result ${{ matrix.simplify && '--core' || '' }} | tee ../result/browser.txt
           tail -n 1 ../result/browser.txt | grep -qx 'All steps passed'
+      # TH-B21: every text as long as its longest translation (first the longest word of each, then the longest whole
+      # text); no text of the add-on may stick out of its box. After the click-through, because it replaces the English texts.
+      - name: Text fits its box in every language
+        if: matrix.browser
+        working-directory: plugin
+        run: |
+          for texts in word text; do
+            for file in lang/en/*.php; do php tests/lib/longest-lang.php "$texts" . "$(basename "$file")" > "../panel/plugins/simplify-themes/lang/en/$(basename "$file")"; done
+            (cd ../panel && php artisan optimize:clear > /dev/null)
+            node tests/panel/text-fit.cjs --base http://127.0.0.1:8001 --out ../result --texts "$texts" | tee "../result/text-fit-$texts.txt"
+            tail -n 1 "../result/text-fit-$texts.txt" | grep -qx 'All steps passed'
+          done
       - if: always() && matrix.browser
         uses: actions/upload-artifact@v4
         with:
