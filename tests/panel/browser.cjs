@@ -1,6 +1,6 @@
-// Browser check of the Themes editor in a real panel (checks.yml, job panel-smoke on Pelican rc.4): logs in, opens
-// admin › Themes, clicks every tab, makes a change and saves it with Save, and opens the overview and My theme with a
-// ready-made theme as the default. On a desktop (1440) and a phone (390), light and dark. Writes a screenshot per
+// Browser check of the Themes page in a real panel (checks.yml, job panel-smoke on Pelican rc.4): logs in, opens
+// admin › Themes (the theme cards and a card's ⋯), opens the default theme, clicks every tab, makes a change and saves
+// it with Save, and opens the overview and My theme with a ready-made theme as the default. On a desktop (1440) and a phone (390), light and dark. Writes a screenshot per
 // screen to --out. The last line says "All steps passed" or lists the failures.
 // node tests/panel/browser.cjs --base http://127.0.0.1:8001 --out result [--core]
 const fs = require('fs'), path = require('path');
@@ -9,7 +9,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
-const TABS = core ? ['themes', 'colours', 'background', 'fonts', 'shapes'] : ['themes', 'colours', 'background', 'fonts'];
+const TABS = core ? ['name', 'colours', 'background', 'fonts', 'shapes'] : ['name', 'colours', 'background', 'fonts'];
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -45,6 +45,21 @@ const behind = (selector) => page.evaluate((sel) => {
   }
   return null;
 }, selector).catch(() => null);
+// A theme card opens its theme in the editor; without a name, the one everyone sees.
+const openTheme = async (name) => {
+  const card = name ? page.locator(`.st-card[data-theme-card="${name}"]`) : page.locator('.st-card:has(.st-tag.is-everyone)');
+  await card.first().locator('.st-card-open').click();
+  await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
+  await settle(300);
+};
+const editor = async () => { await goto('/admin/simplify-themes'); await openTheme(); };
+// Use for… › Me, Admins or Everyone on an opened theme: it applies at once.
+const useFor = async (who) => {
+  await page.locator('.fi-header .fi-dropdown-trigger').first().click();
+  await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${who}")`).first().click();
+  await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+  await settle(300);
+};
 const stops = () => page.evaluate(() => [...document.querySelectorAll('.st-gstop')].map((el) => parseFloat(el.style.left)));
 
 async function login() {
@@ -78,17 +93,43 @@ async function run(browser, viewport, scheme, saves) {
   try {
     await login();
     await goto('/admin/simplify-themes');
-    say('the editor opens', await page.locator('form.st').count() === 1, { url: page.url() });
+    say('the Themes page opens', await page.locator('form.st').count() === 1, { url: page.url() });
     if (core && !phone) say('the page never scrolls (P-7)', await scrolls() <= 1, { overflow: await scrolls() });
-    // TH-B3: the editor opens on the Themes tab, where a theme is picked.
-    say('the editor opens on the Themes tab', (await page.locator('.st-tab').first().getAttribute('aria-selected').catch(() => null)) === 'true');
-    // TH-B1: every tile shows its mini preview across the whole tile, not as a strip on its left.
-    await page.waitForSelector('.st-tile', { timeout: 10000 }).catch(() => {});
-    const tile = await page.evaluate(() => { const el = document.querySelector('.st-tile'); const mini = el && [...el.querySelectorAll('.st-mini')].find((m) => m.offsetParent !== null); return el && mini ? [el.getBoundingClientRect().width, mini.getBoundingClientRect().width] : [0, 0]; }).catch((e) => [0, 0, String(e.message).slice(0, 160)]);
-    say('a theme tile shows its preview across the tile', tile[0] > 0 && tile[1] >= tile[0] - 4, { tile: tile[0], preview: tile[1], error: tile[2] });
-    // TH-B10: the tiles show the theme in the panel's own mode: dark tiles in dark mode.
-    const mini = await page.evaluate(() => { const m = [...document.querySelectorAll('.st-tile .st-mini')].find((el) => el.offsetParent !== null); const c = m ? getComputedStyle(m).backgroundColor.match(/\d+/g).map(Number) : [255, 255, 255]; return (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255; });
-    say('a theme tile shows the theme in the panel\'s mode', scheme === 'dark' ? mini < .5 : mini >= .5, { lightness: Math.round(mini * 100) / 100 });
+    // The overview: a card per theme (Simplify and Belzebub58 among them), light and dark side by side, who uses it,
+    // and the theme this admin sees outlined.
+    await page.waitForSelector('.st-card', { timeout: 10000 }).catch(() => {});
+    const overview = await page.evaluate(() => {
+      const cards = [...document.querySelectorAll('.st-card')];
+      const halves = cards[0] ? [...cards[0].querySelectorAll('.st-card-half')].map((h) => Math.round(h.getBoundingClientRect().width)) : [];
+      return { names: cards.map((c) => c.dataset.themeCard), halves, mine: document.querySelectorAll('.st-card[data-mine]').length, everyone: document.querySelectorAll('.st-tag.is-everyone').length, notInUse: document.body.innerText.includes('Not in use') };
+    });
+    say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Belzebub58') && !overview.notInUse, overview);
+    say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
+    say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
+    await shot('overview-themes');
+    // ⋯ on a card: its words, on top of everything (z-index), and Delete held back while the theme is in use.
+    const dots = page.locator('.st-card:has(.st-tag.is-everyone) .st-card-dots').first();
+    await dots.click();
+    const menu = page.locator('.st-card:has(.st-tag.is-everyone) .st-menu').first();
+    await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+    const items = await menu.locator('button').allInnerTexts().catch(() => []);
+    say('a card\'s ⋯ menu opens on top', await menu.isVisible() && await onTop(menu.locator('button').first()), { items });
+    say('a theme in use cannot be deleted', await menu.locator('button:disabled:has-text("Delete")').count() === 1, { items });
+    await shot('overview-card-menu');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(5, 5);
+    await sleep(200);
+    await openTheme();
+    // TH-B3: the editor opens on Colours, the tab most people come for.
+    say('the editor opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
+    // Use for… in the title bar: Me, Admins and Everyone.
+    await page.locator('.fi-header .fi-dropdown-trigger').first().click().catch(() => {});
+    await page.locator('.fi-dropdown-list-item').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+    const uses = await page.evaluate(() => [...document.querySelectorAll('.fi-dropdown-panel .fi-dropdown-list-item')].filter((el) => el.getClientRects().length > 0).map((el) => el.innerText.trim()));
+    say('Use for… offers me, admins and everyone', ['Me', 'Admins', 'Everyone'].every((w) => uses.includes(w)), { uses });
+    await shot('editor-use-for');
+    await page.keyboard.press('Escape');
+    await sleep(200);
     // TH-B2: on a phone the preview is a sheet that stays out of sight until Live preview opens it.
     if (phone) say('the preview sheet is hidden until opened', !(await page.locator('.st-side').isVisible()));
     for (const tab of TABS) {
@@ -120,7 +161,7 @@ async function run(browser, viewport, scheme, saves) {
       await shot('editor-changed');
       await save.click();
       await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
-      await goto('/admin/simplify-themes');
+      await editor();
       say('Save keeps the change', (await page.inputValue('#st-name').catch(() => '')) === name);
       // The moving background: picking an effect moves the live preview, counts as a change and reaches the panel after Save.
       await page.locator('.st-tab').nth(TABS.indexOf('background')).click();
@@ -187,7 +228,7 @@ async function run(browser, viewport, scheme, saves) {
       await shot('editor-picture');
     }
     // TH-B8: the ⋯ menu in the title bar says what each item does, not only an icon.
-    const more = page.locator('.fi-header .fi-dropdown-trigger').first();
+    const more = page.locator('.fi-header .fi-dropdown-trigger').last();
     if (await more.count()) {
       // After Save, Livewire draws the page again; open the menu once that has settled.
       await settle();
@@ -205,11 +246,11 @@ async function run(browser, viewport, scheme, saves) {
     } else say('the ⋯ menu shows its words', false, { error: 'no ⋯ menu' });
     if (core && !phone) {
       // With the saved gradient behind the panel (the default theme), the editor stays readable and in reach.
-      await goto('/admin/simplify-themes');
+      await editor();
       await page.locator('.st-tab').nth(TABS.indexOf('background')).click();
       await sleep(300);
       // TH-B6: the editor's text sits on the page's card, not straight on the gradient or picture.
-      const under = await behind('.st-sec h3');
+      const under = await behind('.st-editor .st-sec h3');
       say('the editor sits on a card over a gradient', !!under && !['HTML', 'BODY'].includes(under.tag) && !under.image, { under });
       // TH-B7: the title bar over the card is the card's own colour, not a block of the page's plain background.
       const band = await behind('.fi-main .fi-header .fi-header-actions-ctn');
@@ -254,35 +295,6 @@ async function run(browser, viewport, scheme, saves) {
         say('the effect moves behind the status page', await drawn('#simplify-themes-fx'));
         await shot('status-page');
       } else say('the Status page switch shows with the status page hook', false, { error: 'no switch' });
-      // Picture server cards: the default theme picks Picture under Shapes, Save, then a card on the overview's grid.
-      await goto('/admin/simplify-themes');
-      await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
-      await sleep(300);
-      const pictureChoice = page.locator('button[x-on\\:click*="data.theme.cards = \'picture\'"]');
-      if (await pictureChoice.getAttribute('aria-pressed') !== 'true') {
-        await pictureChoice.click();
-        await page.getByRole('button', { name: 'Save', exact: true }).first().click();
-        await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
-      }
-      await goto('/');
-      // The test panel has no servers: one card in the core's own markup, with a picture, one running and one offline.
-      const cards = await page.evaluate(() => {
-        const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#16325c"/><stop offset=".5" stop-color="#3a6fb0"/><stop offset="1" stop-color="#d98b3a"/></linearGradient></defs><rect width="640" height="360" fill="url(#g)"/></svg>');
-        const card = (name, status) => `<div class="ps-server-entry"><article class="ps-server-card"><span class="ps-offline-artwork" style="${status === 'offline' ? '' : 'display: none;'}"><svg></svg></span><img class="ps-card-background" src="${pic}" alt="" style="${status === 'offline' ? 'display: none;' : ''}"><button class="ps-server-open"><div class="ps-card-head"></div><div class="ps-card-title"><div class="ps-card-title-row"><h3>${name}</h3></div></div><div class="ps-card-usage"><div class="ps-card-mini-metric"><span class="ps-card-usage-label"><span>CPU</span><strong>12%</strong></span></div><div class="ps-card-mini-metric"><span class="ps-card-usage-label"><span>RAM</span><strong>2 GB</strong></span></div></div><div class="ps-card-badges"><span class="ps-badge ps-status ${status}"><i></i><span>${status}</span></span></div><div class="ps-card-bottom"><span>3 / 10</span></div></button></article></div>`;
-        const host = document.querySelector('.ps') || document.body;
-        const grid = document.createElement('div');
-        grid.className = 'ps-server-grid st-test-grid';
-        grid.innerHTML = card('Picture card', 'running') + card('Offline card', 'offline');
-        host.prepend(grid);
-        const [on, off] = grid.querySelectorAll('.ps-server-card');
-        const look = (c) => { const img = c.querySelector('.ps-card-background'), cs = getComputedStyle(img); return { shown: cs.display !== 'none', opacity: cs.opacity, filter: cs.filter, fill: Math.round(img.getBoundingClientRect().width / c.getBoundingClientRect().width * 100), glass: getComputedStyle(c.querySelector('.ps-card-mini-metric')).backdropFilter, artwork: getComputedStyle(c.querySelector('.ps-offline-artwork')).display }; };
-        grid.scrollIntoView();
-        return { on: look(on), off: look(off) };
-      });
-      say('a picture fills its server card, sharp', cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards.on);
-      say('an offline server keeps its picture, greyed', cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
-      await sleep(300);
-      await shot('picture-cards');
     }
     if (core && phone) {
       // The admin menu's group headings, its health bar and the bottom bar wear the theme's heading font.
@@ -319,10 +331,10 @@ async function run(browser, viewport, scheme, saves) {
   await context.close();
 }
 
-// Screenshots for the Hub listing (artifact screens-simplify, hub-*.png): the real editor at twice the pixels, on the
+// Screenshots for the Hub listing (artifact screens-simplify, hub-*.png): the real page at twice the pixels, on the
 // ready-made default theme, before any step below changes it. Only with Simplify, the way the plugin works best.
 async function hubShots(browser) {
-  for (const [scheme, tabs] of [['dark', ['themes', 'background']], ['light', ['colours']]]) {
+  for (const [scheme, tabs] of [['dark', ['overview', 'background']], ['light', ['colours']]]) {
     stand = `hub-${scheme}`;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
     await context.addInitScript((mode) => { try { localStorage.setItem('theme', mode); } catch (e) {} }, scheme);
@@ -331,7 +343,10 @@ async function hubShots(browser) {
       await login();
       await goto('/admin/simplify-themes');
       for (const tab of tabs) {
-        await page.locator('.st-tab').nth(TABS.indexOf(tab)).click();
+        if (tab !== 'overview') {
+          if (await page.locator('.st-editor[hidden]').count()) await openTheme();
+          await page.locator('.st-tab').nth(TABS.indexOf(tab)).click();
+        }
         await sleep(900);
         await page.screenshot({ path: path.join(out, `hub-${scheme}-${tab}.png`) });
       }
@@ -342,9 +357,60 @@ async function hubShots(browser) {
   }
 }
 
+// Belzebub58, the built-in theme after a beta tester's overview: used for everyone, then the overview with five
+// servers that have their own pictures (the test panel has none: cards in the core's own markup, art drawn here). At
+// twice the pixels (belzebub58-*.png); afterwards the theme everyone had before comes back.
+const SERVERS = [
+  ['Enshrouded', 'running', '0 / 2', '130.9%', '2.4 GB', ['#0b1a3d', '#2f5fae', '#e39a4b'], '#c9dcff'],
+  ['Palworld', 'offline', '', '0.0%', '0 MB', ['#103a6b', '#4d9be0', '#bfe3ff'], '#ffffff'],
+  ['RuneScape Dragonwilds', 'starting', '–', '0.4%', '26 MB', ['#2b0d08', '#a3321f', '#f5a640'], '#ffd38a'],
+  ['Soulmask', 'offline', '', '0.0%', '0 MB', ['#123a4a', '#3f8c7a', '#d9c27a'], '#fff2c2'],
+  ['V Rising', 'offline', '', '0.0%', '0 MB', ['#070b1f', '#2a2160', '#9b1c3a'], '#e8f0ff'],
+];
+const art = ([a, b, c], glow, i) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450"><defs><linearGradient id="s" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".6" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="${glow}" stop-opacity=".9"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs><rect width="800" height="450" fill="url(#s)"/><circle cx="${560 - i * 70}" cy="120" r="140" fill="url(#g)"/><circle cx="${560 - i * 70}" cy="120" r="38" fill="${glow}" opacity=".85"/><path d="M0 330 L120 220 L210 290 L330 170 L450 300 L560 210 L680 280 L800 200 V450 H0Z" fill="${a}" opacity=".75"/><path d="M0 390 L90 330 L200 370 L310 300 L430 380 L540 320 L660 370 L800 330 V450 H0Z" fill="#05070c" opacity=".85"/></svg>`);
+async function belzebubShots(browser) {
+  for (const scheme of ['dark', 'light']) {
+    stand = `belzebub58-${scheme}`;
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
+    await context.addInitScript((mode) => { try { localStorage.setItem('theme', mode); } catch (e) {} }, scheme);
+    page = await context.newPage();
+    page.on('pageerror', (e) => say('page error', false, { message: String(e.message).slice(0, 200) }));
+    try {
+      await login();
+      await goto('/admin/simplify-themes');
+      const before = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
+      await openTheme('Belzebub58');
+      say('a built-in theme opens read-only', await page.locator('fieldset.st-edit[disabled]').count() === 1);
+      await useFor('Everyone');
+      await goto('/');
+      const cards = await page.evaluate(([servers, pictures]) => {
+        const grid = document.querySelector('.ps-server-grid');
+        if (!grid) return { error: 'no server grid' };
+        document.querySelectorAll('.ps-empty').forEach((el) => { el.style.display = 'none'; });
+        const metric = (name, value) => `<div class="ps-card-mini-metric"><span class="ps-card-usage-label"><span class="ps-card-metric-name"><span>${name}</span></span><strong>${value}</strong></span><svg class="ps-card-graph" viewBox="0 0 100 30" preserveAspectRatio="none"><path class="ps-card-graph-axis" d="M0 28.5H100"/></svg></div>`;
+        grid.insertAdjacentHTML('beforeend', servers.map(([name, status, players, cpu, ram], i) => `<div class="ps-server-entry st-test-entry"><article class="ps-server-card"><span class="ps-offline-artwork" style="${status === 'offline' ? '' : 'display: none;'}"><svg></svg></span><img class="ps-card-background" src="${pictures[i]}" alt="" style="${status === 'offline' ? 'display: none;' : ''}"><button class="ps-server-open"><div class="ps-card-head"></div><div class="ps-card-title"><div class="ps-card-title-row"><h3>${name}</h3></div></div><div class="ps-card-usage">${metric('CPU', cpu)}${metric('RAM', ram)}</div><div class="ps-card-badges ps-identity-badges">${players ? `<span class="ps-badge">${players}</span>` : ''}<span class="ps-badge ps-status ${status}"><i></i><span>${status[0].toUpperCase() + status.slice(1)}</span></span></div></button></article></div>`).join(''));
+        const [on, off] = [grid.querySelector('.st-test-entry .ps-server-card'), [...grid.querySelectorAll('.st-test-entry')][1].querySelector('.ps-server-card')];
+        const look = (c) => { const img = c.querySelector('.ps-card-background'), cs = getComputedStyle(img); return { shown: cs.display !== 'none', opacity: cs.opacity, filter: cs.filter, fill: Math.round(img.getBoundingClientRect().width / c.getBoundingClientRect().width * 100), glass: getComputedStyle(c.querySelector('.ps-card-mini-metric')).backdropFilter, artwork: getComputedStyle(c.querySelector('.ps-offline-artwork')).display }; };
+        return { on: look(on), off: look(off), bg: getComputedStyle(document.body).backgroundColor };
+      }, [SERVERS, SERVERS.map((sv, i) => art(sv[5], sv[6], i))]);
+      say('Belzebub58: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
+      say('Belzebub58: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
+      await sleep(800);
+      await page.screenshot({ path: path.join(out, `belzebub58-${scheme}.png`) });
+      await goto('/admin/simplify-themes');
+      await openTheme(before);
+      await useFor('Everyone');
+    } catch (e) {
+      say('run', false, { message: String(e.message).slice(0, 300) });
+    }
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
   if (core) await hubShots(browser);
+  if (core) await belzebubShots(browser);
   let first = true;
   for (const viewport of [{ name: 'd1440', width: 1440, height: 900 }, { name: 'phone390', width: 390, height: 844 }]) {
     for (const scheme of ['dark', 'light']) {

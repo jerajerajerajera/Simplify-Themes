@@ -11,13 +11,19 @@ shadows, see-through cards and the console.
 ## Setup
 
 1. Install the plugin from the Pelican Hub.
-2. Open **Themes** under **Simplify** in the admin menu. Four ready-made themes are there to start from.
-3. Pick a theme, change it in the tabs and press **Save**. Nothing changes for anyone until you save.
-4. In the **⋯** menu, choose **Make default for everyone**.
+2. Open **Themes** under **Simplify** in the admin menu. Every theme is a card: Simplify's own look, four ready-made
+   themes and Belzebub58. Each card shows the theme in light and dark and who uses it.
+3. Click a card, change the theme in the tabs and press **Save**. Nothing changes for anyone until you save.
+4. Choose **Use for…** › **Everyone** in the title bar. It applies right away.
 
 ## What it adds
 
-- **Themes**: as many as you like. New, duplicate, export as a file, import, reset to Simplify's look, delete.
+- **Themes**: as many as you like. New, duplicate, rename, export as a file, import, reset to Simplify's look, delete. A
+  theme someone uses cannot be deleted until another theme takes its place.
+- **Use for…**: a theme for yourself, for admins and for everyone; one theme can serve several. Who sees what: your own
+  pick first, then the admins' theme (for admins), then the theme for everyone.
+- **Built-in themes**: Simplify's own look, and Belzebub58 (dark slate, each server's picture filling its card, frosted
+  glass and a red accent, after a beta tester's own overview). Use them as they are or duplicate them to change them.
 - **Colours**: with Simplify ten roles (accent, background, cards, raised, text, muted text, lines, running, warning,
   danger), each with a light and a dark value, and a readability check against WCAG AA (4.5:1). Without Simplify five
   colours (accent, grey tint, running, warning, danger), from which Pelican makes its full palette. A warning never
@@ -31,7 +37,7 @@ shadows, see-through cards and the console.
 - **Shapes & console** (with Simplify): corners, spacing, shadows, lines, console colours and console font.
 - **Server cards** (with Simplify): Picture lets each server's background picture fill its card on the overview's grid,
   with status, players and CPU/RAM on frosted glass. A server's picture is set on its page (the pencil on its icon).
-- **Let people pick**: when you turn it on, everyone can choose one of the themes for themselves under **My theme** in
+- **For everyone**, on the overview: **Let people pick**: when you turn it on, everyone can choose one of the themes for themselves under **My theme** in
   their account menu. It is off by default.
 - **Status page** (with a Simplify that offers add-on API 11): the public status page (/status and its own address) wears
   the default theme: colours, background, fonts and effect, light or dark as the visitor's device prefers. Title, logo,

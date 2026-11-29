@@ -17,6 +17,7 @@ final class ResetTheme extends Command
     public function handle(): int
     {
         Store::saveSettings(null, false, false);
+        Store::saveAdmins(null);
         $this->info("Everyone sees Simplify's own look again. Your themes are kept.");
 
         return self::SUCCESS;

@@ -11,7 +11,6 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Support\HtmlString;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use RuntimeException;
@@ -24,9 +23,11 @@ use Simplify\Themes\Support\Theme;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Admin › Simplify › Themes: pick a theme, change it in tabs (Themes, Colours, Background, Fonts, Shapes & console)
- * with a live preview, and Save. Nothing saves by itself (P-38): the page carries data-simplify-unsaved on `data`.
- * Root admins only. With Simplify it opens inside Simplify's Admin page; without it, it is a normal Pelican page.
+ * Admin › Simplify › Themes. The overview shows every theme as a card (light and dark, font, background, effect, and
+ * who uses it); a click opens it in the editor: tabs (Name, Colours, Background, Fonts, Shapes & console) with a live
+ * preview, "Use for…" (me, admins, everyone) and Save. Nothing in a theme saves by itself (P-38): the page carries
+ * data-simplify-unsaved on `data`. Simplify's own look (id 0) and the themes in Presets::BUILT_IN are built in: used
+ * and copied, never changed. Root admins only. With Simplify it opens inside Simplify's Admin page.
  */
 final class Themes extends Page
 {
@@ -40,7 +41,10 @@ final class Themes extends Page
 
     protected string $view = 'simplify-themes::themes';
 
+    /** The theme in the editor: 0 is Simplify's own look; null on the overview. */
     public ?int $themeId = null;
+
+    public bool $editing = false;
 
     /** @var array<string, mixed> what the editor holds (name, theme, pick); the browser can send anything here, compared for "Changes made" */
     public array $data = ['name' => '', 'theme' => [], 'pick' => false, 'status' => false];
@@ -63,75 +67,92 @@ final class Themes extends Page
 
     public function getTitle(): string
     {
-        return __(self::T.'title');
+        return $this->editing ? (string) $this->data['name'] : __(self::T.'title');
     }
 
-    /** What the page is for, or, while the theme being edited is not the one people see, which one they do see. */
-    public function getSubheading(): string|HtmlString
+    public function getSubheading(): string
     {
-        $default = Store::settings()['default'];
-        if ($this->themeId === null || $default === $this->themeId) {
-            return __(self::T.'subtitle');
-        }
-        $seen = $default === null ? 'Simplify' : (Store::find($default)['name'] ?? 'Simplify');
-
-        return new HtmlString(e(__(self::T.'not_in_use', ['name' => $seen])).' <button type="button" class="st-link" wire:click="mountAction(\'makeDefault\')">'.e(__(self::T.'make_default')).'</button>');
+        return $this->editing && ! $this->editable() ? __(self::T.'builtin_help') : __(self::T.'subtitle');
     }
 
     public function mount(): void
     {
         Store::addReadyMade();
-        $this->open(Store::settings()['default'] ?? (Store::themes()[0]['id'] ?? 0));
+        Store::addBuiltIn();
+        $this->overview();
     }
 
-    /** Opens a theme in the editor; the page asks Save or Discard first when there are changes (unsaved.js). */
-    public function open(int $id): bool
+    /** The overview: the editor keeps the look people see, so its live preview has a whole theme to draw. */
+    private function overview(): void
     {
-        $theme = Store::find($id) ?? Store::themes()[0] ?? null;
-        if ($theme === null) {
-            $id = Store::save(null, __(self::T.'new_name'), Presets::simplify());
-            $theme = Store::find($id);
-        }
-        $this->themeId = $theme['id'];
-        $this->data = ['name' => $theme['name'], 'theme' => $theme['data'], 'pick' => Store::settings()['pick'], 'status' => Store::settings()['status']];
+        $this->editing = false;
+        $this->load(Store::activeId(user()));
+        $this->themeId = null;
+    }
+
+    private function load(int $id): void
+    {
+        $theme = $id === 0 ? null : Store::find($id);
+        $this->themeId = $theme['id'] ?? 0;
+        $this->data = ['name' => $theme['name'] ?? 'Simplify', 'theme' => $theme['data'] ?? Presets::simplify(), 'pick' => Store::settings()['pick'], 'status' => Store::settings()['status']];
         $this->resetErrorBag();
         // The editor compares against what was opened, for its own "Changes made" bar without Simplify.
         $this->dispatch('simplify-themes-opened');
-
-        return true;
     }
 
-    /** A theme tile: opens it, unless there are changes to save or discard first. */
-    public function pick(int $id): void
+    /** A theme card: opens it in the editor, unless there are changes to save or discard first. */
+    public function edit(int $id): void
     {
-        if ($id !== $this->themeId && ! $this->saveFirst()) {
-            $this->open($id);
+        if (! $this->saveFirst()) {
+            $this->load($id);
+            $this->editing = true;
         }
+    }
+
+    /** "All themes": back to the overview, unless there are changes to save or discard first. */
+    public function back(): void
+    {
+        if (! $this->saveFirst()) {
+            $this->overview();
+        }
+    }
+
+    /** Whether the theme in the editor can be changed: not Simplify's own look, not a built-in theme. */
+    public function editable(?int $id = null): bool
+    {
+        $id ??= $this->themeId;
+
+        return $id !== null && $id !== 0 && (Store::find($id)['builtin'] ?? 'gone') === null;
     }
 
     public function save(): void
     {
-        $name = Theme::name($this->data['name'] ?? null);
-        if ($name === null) {
-            $this->addError('data.name', __(self::T.'name_invalid', ['max' => Theme::NAME_MAX]));
+        if ($this->editing && $this->editable()) {
+            $name = Theme::name($this->data['name'] ?? null);
+            if ($name === null) {
+                $this->addError('data.name', __(self::T.'name_invalid', ['max' => Theme::NAME_MAX]));
 
-            return;
+                return;
+            }
+            Store::save($this->themeId, $name, (array) ($this->data['theme'] ?? []));
         }
-        $this->themeId = Store::save($this->themeId, $name, (array) ($this->data['theme'] ?? []));
         Store::saveSettings(Store::settings()['default'], (bool) ($this->data['pick'] ?? false), StatusPage::supported() ? (bool) ($this->data['status'] ?? false) : null);
-        $this->open($this->themeId);
+        $this->editing ? $this->load((int) $this->themeId) : $this->overview();
         Notification::make()->title(__(self::T.'saved'))->success()->send();
     }
 
-    /** Whether the editor holds something Save has not stored yet. */
+    /** Whether the page holds something Save has not stored yet. */
     private function changed(): bool
     {
+        $settings = Store::settings()['pick'] !== (bool) ($this->data['pick'] ?? false)
+            || (StatusPage::supported() && Store::settings()['status'] !== (bool) ($this->data['status'] ?? false));
+        if (! $this->editing || ! $this->editable()) {
+            return $settings;
+        }
         $stored = Store::find($this->themeId);
         $theme = Theme::clean((array) ($this->data['theme'] ?? []), Theme::fontKeys(Store::uploadedFonts()), array_column(Files::all('image'), 'id'));
 
-        return $stored === null || $stored['name'] !== trim((string) ($this->data['name'] ?? ''))
-            || $stored['data'] !== $theme || Store::settings()['pick'] !== (bool) ($this->data['pick'] ?? false)
-            || (StatusPage::supported() && Store::settings()['status'] !== (bool) ($this->data['status'] ?? false));
+        return $settings || $stored === null || $stored['name'] !== trim((string) ($this->data['name'] ?? '')) || $stored['data'] !== $theme;
     }
 
     /** Actions that leave this theme run only without unsaved changes: nothing is lost without asking (P-38). */
@@ -145,12 +166,80 @@ final class Themes extends Page
         return true;
     }
 
-    /** @return list<array{id: int, name: string, data: array<string, mixed>, default: bool}> */
-    public function themes(): array
+    /**
+     * The cards of the overview: the panel's own themes, then the built-in ones (Simplify first). `used` lists who uses
+     * a theme (everyone, admins, you, status), `mine` marks the one this admin sees.
+     *
+     * @return list<array{id: int, name: string, data: array<string, mixed>, builtin: bool, used: list<string>, mine: bool}>
+     */
+    public function cards(): array
     {
-        $default = Store::settings()['default'];
+        $own = $builtIn = [];
+        $mine = Store::activeId(user());
+        foreach (Store::themes() as $theme) {
+            $card = ['id' => $theme['id'], 'name' => $theme['name'], 'data' => $theme['data'], 'builtin' => $theme['builtin'] !== null];
+            $card['builtin'] ? $builtIn[] = $card : $own[] = $card;
+        }
+        $all = [...$own, ['id' => 0, 'name' => 'Simplify', 'data' => Presets::simplify(), 'builtin' => true], ...$builtIn];
 
-        return array_map(fn (array $t) => $t + ['default' => $t['id'] === $default], Store::themes());
+        return array_map(fn (array $card) => $card + ['used' => $this->usedBy($card['id']), 'mine' => $card['id'] === $mine], $all);
+    }
+
+    /** @return list<string> who uses this theme: everyone, admins, you, status */
+    private function usedBy(int $id): array
+    {
+        $settings = Store::settings();
+        $everyone = ($settings['default'] ?? 0) === $id;
+
+        return array_keys(array_filter([
+            'everyone' => $everyone,
+            'admins' => $settings['admins'] === $id,
+            'you' => Store::choice((int) user()?->id) === $id,
+            'status' => $everyone && $settings['status'] && StatusPage::supported(),
+        ]));
+    }
+
+    /** Font, background and effect of a card, in a few words. @param array<string, mixed> $theme */
+    public function meta(array $theme): string
+    {
+        $font = Fonts::BUNDLED[$theme['font']][0] ?? (Store::uploadedFonts()[Fonts::uploadedId((string) $theme['font']) ?? 0] ?? 'Inter');
+        $look = $theme['effect'] !== 'none' ? __(self::T.'fx_'.$theme['effect']) : ($theme['cards'] === 'picture' ? __(self::T.'picture_cards') : __(self::T.'no_effect'));
+
+        return $font.' · '.__(self::T.'bg_'.$theme['bg']).' · '.$look;
+    }
+
+    /** Why a theme cannot be deleted now (who still uses it), or null. */
+    public function inUse(int $id): ?string
+    {
+        $who = array_values(array_intersect(['everyone', 'admins', 'you'], $this->usedBy($id)));
+
+        return $who === [] ? null : __(self::T.'delete_in_use', ['who' => __(self::T.'tag_'.$who[0])]);
+    }
+
+    /** A copy of any theme (built in or not), opened in the editor. */
+    public function duplicate(int $id): void
+    {
+        if ($this->saveFirst()) {
+            return;
+        }
+        $theme = $id === 0 ? ['name' => 'Simplify', 'data' => Presets::simplify()] : Store::find($id);
+        if ($theme !== null) {
+            $this->edit(Store::save(null, Str::limit(__(self::T.'copy_of', ['name' => $theme['name']]), Theme::NAME_MAX, ''), $theme['data']));
+        }
+    }
+
+    /** Use for…: me, admins or everyone; on or off. It changes no theme, so it applies right away. */
+    public function useFor(string $who): void
+    {
+        $id = (int) $this->themeId;
+        $on = in_array($who === 'me' ? 'you' : $who, $this->usedBy($id), true);
+        match ($who) {
+            'me' => Store::saveChoice((int) user()->id, $on ? null : $id),
+            'admins' => Store::saveAdmins($on ? null : $id),
+            // Off for everyone is Simplify's own look again.
+            default => Store::saveSettings($on || $id === 0 ? null : $id, Store::settings()['pick']),
+        };
+        Notification::make()->title(__(self::T.'saved'))->success()->send();
     }
 
     /** What the editor needs to draw fonts and pictures. @return array<string, mixed> */
@@ -177,47 +266,84 @@ final class Themes extends Page
 
     protected function getHeaderActions(): array
     {
+        // Pelican makes every action an icon button when people keep its default button style; in a menu each item keeps
+        // its words (TH-B8).
+        $menu = fn (array $actions, string $label, string $icon) => ActionGroup::make(array_map(fn (Action $action) => $action->grouped(), $actions))
+            ->label($label)->icon($icon)->color('gray');
+        $use = fn (string $who, string $used) => Action::make('use_'.$who)->label(__(self::T.'use_'.$who))
+            ->icon(fn () => in_array($used, $this->usedBy((int) $this->themeId), true) ? 'tabler-circle-check' : 'tabler-circle')
+            ->action(fn () => $this->useFor($who));
+        // Save last, as on every Simplify page (ADDONS.md, "Page head").
+        $save = Action::make('save')->label(__(self::T.'save'))->icon('tabler-device-floppy')->action('save')->keyBindings(['mod+s']);
+
+        if (! $this->editing) {
+            return [
+                Action::make('newTheme')->label(__(self::T.'new'))->icon('tabler-plus')->color('gray')
+                    ->action(fn () => $this->saveFirst() || $this->edit(Store::save(null, __(self::T.'new_name'), Presets::simplify()))),
+                $menu([
+                    Action::make('import')->label(__(self::T.'import'))->icon('tabler-upload')
+                        ->schema([FileUpload::make('file')->label(__(self::T.'import_file'))->acceptedFileTypes(['application/json', 'text/plain'])->maxSize(64)->storeFiles(false)->required()])
+                        ->action(fn (array $data) => $this->saveFirst() || $this->import($data['file'] ?? null)),
+                ], __(self::T.'more'), 'tabler-dots')->iconButton(),
+                $save,
+            ];
+        }
+
         return [
-            // Pelican makes every action an icon button when people keep its default button style; in the ⋯ menu each
-            // item keeps its words (TH-B8).
-            ActionGroup::make(array_map(fn (Action $action) => $action->grouped(), [
-                Action::make('newTheme')->label(__(self::T.'new'))->icon('tabler-plus')
-                    ->action(fn () => $this->saveFirst() || $this->open(Store::save(null, __(self::T.'new_name'), Presets::simplify()))),
-                Action::make('duplicate')->label(__(self::T.'duplicate'))->icon('tabler-copy')
-                    ->action(fn () => $this->saveFirst() || $this->open(Store::save(null, Str::limit(__(self::T.'copy_of', ['name' => $this->data['name']]), Theme::NAME_MAX, ''), (array) $this->data['theme']))),
-                Action::make('makeDefault')->label(__(self::T.'make_default'))->icon('tabler-star')
-                    ->hidden(fn () => Store::settings()['default'] === $this->themeId)
-                    ->action(function () {
-                        if ($this->saveFirst()) {
-                            return;
-                        }
-                        Store::saveSettings($this->themeId, Store::settings()['pick']);
-                        Notification::make()->title(__(self::T.'default_set', ['name' => $this->data['name']]))->success()->send();
-                    }),
-                Action::make('useSimplify')->label(__(self::T.'use_simplify'))->icon('tabler-sparkles')
-                    ->hidden(fn () => Store::settings()['default'] === null)
-                    ->action(function () {
-                        Store::saveSettings(null, Store::settings()['pick']);
-                        Notification::make()->title(__(self::T.'simplify_set'))->success()->send();
-                    }),
-                Action::make('export')->label(__(self::T.'export'))->icon('tabler-download')
-                    ->action(fn () => $this->export()),
-                Action::make('import')->label(__(self::T.'import'))->icon('tabler-upload')
-                    ->schema([FileUpload::make('file')->label(__(self::T.'import_file'))->acceptedFileTypes(['application/json', 'text/plain'])->maxSize(64)->storeFiles(false)->required()])
-                    ->action(fn (array $data) => $this->saveFirst() || $this->import($data['file'] ?? null)),
-                Action::make('reset')->label(__(self::T.'reset'))->icon('tabler-restore')
+            Action::make('back')->label(__(self::T.'all_themes'))->icon('tabler-arrow-left')->color('gray')->action(fn () => $this->back()),
+            $menu([$use('me', 'you'), $use('admins', 'admins'), $use('everyone', 'everyone')], __(self::T.'use_for'), 'tabler-users')->button(),
+            $menu([
+                Action::make('duplicate')->label(__(self::T.'duplicate'))->icon('tabler-copy')->action(fn () => $this->duplicate((int) $this->themeId)),
+                Action::make('renameThis')->label(__(self::T.'rename'))->icon('tabler-pencil')->visible(fn () => $this->editable())
+                    ->action(fn () => $this->replaceMountedAction('rename', ['id' => $this->themeId])),
+                Action::make('export')->label(__(self::T.'export'))->icon('tabler-download')->action(fn () => $this->exportTheme((int) $this->themeId)),
+                Action::make('reset')->label(__(self::T.'reset'))->icon('tabler-restore')->visible(fn () => $this->editable())
                     ->action(fn () => $this->data['theme'] = Presets::simplify()),
-                Action::make('delete')->label(__(self::T.'delete'))->icon('tabler-trash')->color('danger')
-                    ->requiresConfirmation()->modalHeading(fn () => __(self::T.'delete_heading', ['name' => $this->data['name']]))
-                    ->modalDescription(__(self::T.'delete_help'))
-                    ->action(function () {
-                        Store::delete((int) $this->themeId);
-                        $this->open(Store::settings()['default'] ?? (Store::themes()[0]['id'] ?? 0));
-                    }),
-            ]))->label(__(self::T.'more'))->icon('tabler-dots')->iconButton()->color('gray'),
-            // Save last, as on every Simplify page (ADDONS.md, "Page head").
-            Action::make('save')->label(__(self::T.'save'))->icon('tabler-device-floppy')->action('save')->keyBindings(['mod+s']),
+                Action::make('deleteThis')->label(__(self::T.'delete'))->icon('tabler-trash')->color('danger')->visible(fn () => $this->editable())
+                    ->action(fn () => $this->replaceMountedAction('deleteTheme', ['id' => $this->themeId])),
+            ], __(self::T.'more'), 'tabler-dots')->iconButton(),
+            $save,
         ];
+    }
+
+    /** Rename, from a card's ⋯ or the editor's: the name only, saved at once. */
+    public function renameAction(): Action
+    {
+        return Action::make('rename')->label(__(self::T.'rename'))->modalHeading(__(self::T.'rename'))
+            ->fillForm(fn (array $arguments) => ['name' => Store::find((int) ($arguments['id'] ?? 0))['name'] ?? ''])
+            ->schema([TextInput::make('name')->label(__(self::T.'name'))->required()->maxLength(Theme::NAME_MAX)])
+            ->action(function (array $data, array $arguments) {
+                $id = (int) ($arguments['id'] ?? 0);
+                $name = Theme::name($data['name'] ?? null);
+                if (! $this->editable($id) || $name === null || ($this->editing && $this->saveFirst())) {
+                    return;
+                }
+                Store::save($id, $name, Store::find($id)['data'] ?? []);
+                if ($this->editing) {
+                    $this->load($id);
+                }
+                Notification::make()->title(__(self::T.'saved'))->success()->send();
+            });
+    }
+
+    /** Delete, from a card's ⋯ or the editor's: never a built-in theme, and not while someone uses it. */
+    public function deleteThemeAction(): Action
+    {
+        return Action::make('deleteTheme')->label(__(self::T.'delete'))->color('danger')->requiresConfirmation()
+            ->modalHeading(fn (array $arguments) => __(self::T.'delete_heading', ['name' => Store::find((int) ($arguments['id'] ?? 0))['name'] ?? '']))
+            ->modalDescription(__(self::T.'delete_help'))
+            ->action(function (array $arguments) {
+                $id = (int) ($arguments['id'] ?? 0);
+                if (! $this->editable($id) || ($why = $this->inUse($id)) !== null) {
+                    Notification::make()->title($why ?? __(self::T.'builtin_help'))->warning()->send();
+
+                    return;
+                }
+                Store::delete($id);
+                if ($this->themeId === $id || ! $this->editing) {
+                    $this->overview();
+                }
+            });
     }
 
     public function uploadFontAction(): Action
@@ -272,13 +398,18 @@ final class Themes extends Page
             });
     }
 
-    private function export(): StreamedResponse
+    /** A theme as it is stored (Simplify's own look as it ships), as a file to import on another panel. */
+    public function exportTheme(int $id): ?StreamedResponse
     {
-        $json = json_encode(['simplify-theme' => 1, 'name' => $this->data['name'], 'theme' => $this->data['theme']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $theme = $id === 0 ? ['name' => 'Simplify', 'data' => Presets::simplify()] : Store::find($id);
+        if ($theme === null) {
+            return null;
+        }
+        $json = json_encode(['simplify-theme' => 1, 'name' => $theme['name'], 'theme' => $theme['data']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
         return response()->streamDownload(function () use ($json) {
             echo $json;
-        }, (Str::slug((string) $this->data['name']) ?: 'theme').'.json', ['Content-Type' => 'application/json']);
+        }, (Str::slug($theme['name']) ?: 'theme').'.json', ['Content-Type' => 'application/json']);
     }
 
     /** A theme from an exported file: checked like any other (Theme::clean), uploads it points at are dropped. */
@@ -298,7 +429,7 @@ final class Themes extends Page
                 unset($theme[$slot]);
             }
         }
-        $this->open(Store::save(null, $name, $theme));
+        $this->edit(Store::save(null, $name, $theme));
         Notification::make()->title(__(self::T.'imported', ['name' => $name]))->success()->send();
 
         return true;
