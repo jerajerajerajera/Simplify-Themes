@@ -63,6 +63,12 @@ check(array_keys($clean([])) === array_keys($clean($c)), 'a clean theme always h
 foreach (Presets::ready() as $name => $theme) {
     check($clean($theme) == $theme, "ready-made theme $name is clean as it is");
 }
+foreach (Presets::builtIn() as $key => [$name, $theme]) {
+    check($clean($theme) == $theme && Theme::name($name) === $name, "built-in theme $name is clean as it is");
+}
+// Belzebub58 follows the beta tester's overview: dark slate, pictures filling the server cards, a red accent.
+$belzebub = Presets::builtIn()['belzebub58'][1];
+check($belzebub['cards'] === 'picture' && $belzebub['dark']['bg'] === '#21252b' && Colour::contrast($belzebub['dark']['ink'], $belzebub['dark']['surface']) >= 7, 'Belzebub58 is dark slate with picture cards and readable text');
 check(Theme::name('  Ocean   night ') === 'Ocean night' && Theme::name('') === null && Theme::name(str_repeat('a', 41)) === null, 'names are trimmed and limited');
 
 // Css

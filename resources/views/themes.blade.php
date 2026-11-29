@@ -1,13 +1,14 @@
 <x-filament-panels::page>
     @php
         $lib = $this->library();
-        $themes = $this->themes();
+        $cards = $this->cards();
+        $editable = $editing && $this->editable();
         $core = class_exists('Simplify\Core\SimplifyPlugin');
         $t = fn (string $key, array $replace = []) => __('simplify-themes::themes.'.$key, $replace);
         $roles = \Simplify\Themes\Support\Theme::ROLES;
         $pelican = ['accent' => 'light', 'gray' => null, 'ok' => 'light', 'warn' => 'light', 'danger' => 'light'];
         $effects = \Simplify\Themes\Support\Theme::CHOICES['effect'];
-        $tabs = ['themes' => 'tabler-stack-2', 'colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded'] : []);
+        $tabs = ['name' => 'tabler-forms', 'colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded'] : []);
     @endphp
 
     <style>
@@ -23,6 +24,78 @@
     <form wire:submit="save" data-simplify-unsaved="data" class="st s-fit {{ $core ? 'st-core' : 'st-pelican' }}"
         x-data="simplifyThemes(@js($core))" x-on:simplify-themes-opened.window="$nextTick(() => remember())" x-on:simplify-themes-uploaded.window="uploaded($event.detail)">
         <script type="application/json" class="st-lib">@json($lib)</script>
+        {{-- The overview: every theme as a card, and the settings that belong to no one theme. --}}
+        <div class="st-overview" @if ($editing) hidden @endif>
+            <div class="st-sec">
+                <div class="st-cards">
+                    @foreach ($cards as $card)
+                        @php($c = $card['data'])
+                        <article class="st-card" wire:key="card-{{ $card['id'] }}" data-theme-card="{{ $card['name'] }}" @if ($card['mine']) data-mine @endif>
+                            <button type="button" class="st-card-open" wire:click="edit({{ $card['id'] }})" aria-label="{{ $t('open') }}: {{ $card['name'] }}">
+                                <span class="st-card-pv">
+                                    @foreach (['light', 'dark'] as $cardMode)
+                                        @php($p = $c[$cardMode])
+                                        <span class="st-card-half" style="background: {{ $c[$cardMode === 'dark' ? 'bg_dark' : 'bg'] === 'gradient' ? 'linear-gradient(160deg, '.$p['bg'].', '.$p['raised'].')' : $p['bg'] }}">
+                                            <span style="background: {{ $p['surface'] }}; border-color: {{ $p['line'] }}; border-radius: {{ min(10, $c['radius']) }}px">
+                                                <i style="background: {{ $p['ink'] }}"></i><i style="background: {{ $p['muted'] }}"></i><b style="background: {{ $p['accent'] }}"></b>
+                                            </span>
+                                        </span>
+                                    @endforeach
+                                </span>
+                                <span class="st-card-info">
+                                    <span class="st-card-top"><b>{{ $card['name'] }}</b>@if ($card['builtin'])<span class="st-tag">{{ $t('built_in') }}</span>@endif</span>
+                                    <span class="st-card-meta">{{ $this->meta($c) }}</span>
+                                    <span class="st-card-used">
+                                        <span class="st-card-lbl">{{ $t('used_by') }}</span>
+                                        @forelse ($card['used'] as $who)
+                                            <span class="st-tag is-{{ $who }}">{{ $t('tag_'.$who) }}</span>
+                                        @empty
+                                            <span class="st-card-none">{{ $t('not_used') }}</span>
+                                        @endforelse
+                                    </span>
+                                </span>
+                            </button>
+                            {{-- ⋯ on a card; above everything else on the page (z-index 30, P-rules: ≥ 20). --}}
+                            <div class="st-card-more" x-data="{ open: false }" x-on:keydown.escape="open = false">
+                                <button type="button" class="st-card-dots" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $t('more') }}"><x-filament::icon icon="tabler-dots" class="st-i" /></button>
+                                <div class="st-menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
+                                    <button type="button" wire:click="edit({{ $card['id'] }})"><x-filament::icon icon="tabler-pencil" class="st-i" />{{ $t('open') }}</button>
+                                    <button type="button" wire:click="duplicate({{ $card['id'] }})"><x-filament::icon icon="tabler-copy" class="st-i" />{{ $t('duplicate') }}</button>
+                                    @unless ($card['builtin'])
+                                        <button type="button" wire:click="mountAction('rename', { id: {{ $card['id'] }} })"><x-filament::icon icon="tabler-forms" class="st-i" />{{ $t('rename') }}</button>
+                                    @endunless
+                                    <button type="button" wire:click="exportTheme({{ $card['id'] }})"><x-filament::icon icon="tabler-download" class="st-i" />{{ $t('export') }}</button>
+                                    @unless ($card['builtin'])
+                                        <hr>
+                                        @if ($why = $this->inUse($card['id']))
+                                            <button type="button" disabled><x-filament::icon icon="tabler-trash" class="st-i" /><span>{{ $t('delete') }}<small>{{ $why }}</small></span></button>
+                                        @else
+                                            <button type="button" class="is-danger" wire:click="mountAction('deleteTheme', { id: {{ $card['id'] }} })"><x-filament::icon icon="tabler-trash" class="st-i" />{{ $t('delete') }}</button>
+                                        @endif
+                                    @endunless
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+            <div class="st-sec">
+                <h3>{{ $t('for_everyone') }}</h3>
+                <div class="st-field">
+                    <span>{{ $t('let_people_pick') }}</span>
+                    <label class="st-switch"><input type="checkbox" x-model="data.pick"><i></i><span class="st-hint">{{ $t('let_people_pick_help') }}</span></label>
+                </div>
+                @if (\Simplify\Themes\Support\StatusPage::supported())
+                    <div class="st-field">
+                        <span>{{ $t('status_page') }}</span>
+                        <label class="st-switch"><input type="checkbox" x-model="data.status"><i></i><span class="st-hint">{{ $t('status_page_help') }}</span></label>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- One theme opened: built-in themes are shown, not changed (a disabled fieldset). --}}
+        <div class="st-editor" @unless ($editing) hidden @endunless>
         <div class="st-bar">
             <div class="st-tabs" role="tablist">
                 @foreach ($tabs as $key => $icon)
@@ -35,30 +108,11 @@
         </div>
 
         <div class="st-split">
-            <div class="st-edit">
-                {{-- Themes --}}
-                <section x-show="tab === 'themes'" x-cloak>
+            <fieldset class="st-edit" @unless ($editable) disabled @endunless>
+                {{-- Name --}}
+                <section x-show="tab === 'name'" x-cloak>
                     <div class="st-sec">
-                        <h3>{{ $t('themes') }}</h3>
-                        <p class="st-hint">{{ $t('themes_help') }}</p>
-                        <div class="st-tiles">
-                            @foreach ($themes as $theme)
-                                <button type="button" class="st-tile" wire:key="tile-{{ $theme['id'] }}" wire:click="pick({{ $theme['id'] }})" aria-pressed="{{ $theme['id'] === $themeId ? 'true' : 'false' }}">
-                                    {{-- The panel's own mode: light tiles in light mode, dark tiles in dark mode. --}}
-                                    @foreach (['light', 'dark'] as $tileMode)
-                                        @php($p = $theme['data'][$tileMode])
-                                        <span class="st-mini is-{{ $tileMode }}" style="background: {{ $p['bg'] }}">
-                                            <i style="background: {{ $p['surface'] }}; border-color: {{ $p['line'] }}"></i>
-                                            <i style="background: {{ $p['surface'] }}; border-color: {{ $p['line'] }}"><b style="background: {{ $p['accent'] }}"></b></i>
-                                        </span>
-                                    @endforeach
-                                    <span class="st-tile-info"><b>{{ $theme['name'] }}</b><small>{{ $theme['default'] ? $t('default_for_everyone') : '' }}</small></span>
-                                </button>
-                            @endforeach
-                        </div>
-                    </div>
-                    <div class="st-sec">
-                        <h3>{{ $t('this_theme') }}</h3>
+                        <h3>{{ $t('tab_name') }}</h3>
                         <div class="st-field">
                             <label for="st-name">{{ $t('name') }}</label>
                             <div>
@@ -66,16 +120,6 @@
                                 @error('data.name')<p class="st-error">{{ $message }}</p>@enderror
                             </div>
                         </div>
-                        <div class="st-field">
-                            <span>{{ $t('let_people_pick') }}</span>
-                            <label class="st-switch"><input type="checkbox" x-model="data.pick"><i></i><span class="st-hint">{{ $t('let_people_pick_help') }}</span></label>
-                        </div>
-                        @if (\Simplify\Themes\Support\StatusPage::supported())
-                            <div class="st-field">
-                                <span>{{ $t('status_page') }}</span>
-                                <label class="st-switch"><input type="checkbox" x-model="data.status"><i></i><span class="st-hint">{{ $t('status_page_help') }}</span></label>
-                            </div>
-                        @endif
                     </div>
                 </section>
 
@@ -348,7 +392,7 @@
                 @else
                     <p class="st-note"><x-filament::icon icon="tabler-info-circle" class="st-i" />{{ $t('needs_simplify') }}</p>
                 @endif
-            </div>
+            </fieldset>
 
             {{-- Live preview: only this box wears the theme until Save --}}
             <div class="st-scrim" x-show="sheet" x-cloak x-on:click="sheet = false"></div>
@@ -395,6 +439,7 @@
                 </div>
             </aside>
         </div>
+        </div>
 
         {{-- Without Simplify, the same "Changes made" bar as Simplify's own (Simplify draws it itself). --}}
         <div class="st-unsaved" x-show="!window.SimplifyUnsaved && changed()" x-cloak>
@@ -408,8 +453,8 @@
     <script>
         // Which tab and mode the editor shows, and what was last saved, kept outside the component: when Livewire draws
         // the form again after an upload, the editor stays where it was and still knows what changed (TH-B13). A new
-        // visit to the page starts on Themes again.
-        if (window.simplifyThemesView?.id !== $wire.$id) window.simplifyThemesView = { id: $wire.$id, tab: 'themes', mode: null, base: '' };
+        // visit to the page starts on Colours again.
+        if (window.simplifyThemesView?.id !== $wire.$id) window.simplifyThemesView = { id: $wire.$id, tab: 'colours', mode: null, base: '' };
         const stView = window.simplifyThemesView;
         Alpine.data('simplifyThemes', (core) => ({
             // The fonts and pictures come from a JSON block that Livewire updates after an upload. They are not an

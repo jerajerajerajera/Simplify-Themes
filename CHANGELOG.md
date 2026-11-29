@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Themes overview**: every theme is a card with its light and dark look, its font, background and effect, and who
+  uses it (Everyone, Admins, You, Status page). The theme you see has an outline. A click opens it; ⋯ on a card opens,
+  duplicates, renames, exports or deletes it. A theme in use cannot be deleted.
+- **Use for…** on an opened theme: for you, for admins or for everyone, at once. Your own pick comes first, then the
+  admins' theme, then the theme for everyone.
+- Simplify's own look is a theme card, and **Belzebub58** is a new built-in theme: dark slate, picture server cards and
+  a red accent, after belzebub58's own overview. Built-in themes can be used and duplicated, not changed.
+- Let people pick and Status page are now on the overview, under **For everyone**.
+
 ## 2.0.0-beta.3
 
 - **Server cards: Picture** (Shapes, with Simplify): each server's background picture fills its card on the overview's

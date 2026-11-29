@@ -20,13 +20,13 @@ final class Store
 
     public const CHOICES = 'simplify_theme_users';
 
-    /** @var list<array{id: int, name: string, data: array<string, mixed>}>|null */
+    /** @var list<array{id: int, name: string, data: array<string, mixed>, builtin: ?string}>|null */
     private static ?array $themes = null;
 
-    /** @var array{default: ?int, pick: bool, status: bool}|null */
+    /** @var array{default: ?int, admins: ?int, pick: bool, status: bool}|null */
     private static ?array $settings = null;
 
-    /** @return list<array{id: int, name: string, data: array<string, mixed>}> */
+    /** @return list<array{id: int, name: string, data: array<string, mixed>, builtin: ?string}> */
     public static function themes(): array
     {
         if (self::$themes !== null) {
@@ -39,10 +39,11 @@ final class Store
             'id' => (int) $row->id,
             'name' => (string) $row->name,
             'data' => Theme::clean((array) json_decode((string) $row->data, true), $fonts, $images),
+            'builtin' => isset($row->builtin) ? (string) $row->builtin : null,
         ])->all();
     }
 
-    /** @return array{id: int, name: string, data: array<string, mixed>}|null */
+    /** @return array{id: int, name: string, data: array<string, mixed>, builtin: ?string}|null */
     public static function find(?int $id): ?array
     {
         foreach ($id === null ? [] : self::themes() as $theme) {
@@ -70,25 +71,47 @@ final class Store
         return $id;
     }
 
+    /** Deletes a theme of this panel; a built-in theme stays. Whoever used it goes back to the theme for everyone. */
     public static function delete(int $id): void
     {
-        DB::table(self::THEMES)->where('id', $id)->delete();
+        if (DB::table(self::THEMES)->where('id', $id)->whereNull('builtin')->delete() === 0) {
+            return;
+        }
         DB::table(self::CHOICES)->where('theme_id', $id)->delete();
         if (self::settings()['default'] === $id) {
             self::saveSettings(null, self::settings()['pick']);
         }
+        if (self::settings()['admins'] === $id) {
+            self::saveAdmins(null);
+        }
         self::flush();
     }
 
-    /** @return array{default: ?int, pick: bool, status: bool} */
+    /**
+     * default: the theme for everyone (null is Simplify's own look). admins: the theme for admins (null follows the
+     * theme for everyone, 0 is Simplify's own look).
+     *
+     * @return array{default: ?int, admins: ?int, pick: bool, status: bool}
+     */
     public static function settings(): array
     {
         if (self::$settings === null) {
             $row = DB::table(self::SETTINGS)->where('id', 1)->first();
-            self::$settings = ['default' => $row?->default_theme_id !== null ? (int) $row->default_theme_id : null, 'pick' => (bool) ($row->let_people_pick ?? false), 'status' => (bool) ($row->status_page ?? false)];
+            self::$settings = [
+                'default' => $row?->default_theme_id !== null ? (int) $row->default_theme_id : null,
+                'admins' => isset($row->admin_theme_id) ? (int) $row->admin_theme_id : null,
+                'pick' => (bool) ($row->let_people_pick ?? false),
+                'status' => (bool) ($row->status_page ?? false),
+            ];
         }
 
         return self::$settings;
+    }
+
+    public static function saveAdmins(?int $id): void
+    {
+        DB::table(self::SETTINGS)->updateOrInsert(['id' => 1], ['admin_theme_id' => $id, 'updated_at' => now()]);
+        self::flush();
     }
 
     /** $default null is Simplify's own look. $status null keeps whether the status page wears the default theme. */
@@ -121,23 +144,43 @@ final class Store
     }
 
     /**
-     * The theme this person sees: their own pick while people may pick, otherwise the panel's. Null is Simplify's own
-     * look, so nothing is added to the page. Never fails: a missing table (a panel that is still installing) is no theme.
+     * The theme this person sees: their own pick (while people may pick, and always for a root admin, who picks on the
+     * Themes page), then the theme for admins (for admins), then the theme for everyone. Null is Simplify's own look, so
+     * nothing is added to the page. Never fails: a missing table (a panel that is still installing) is no theme.
      *
-     * @return array{id: int, name: string, data: array<string, mixed>}|null
+     * @return array{id: int, name: string, data: array<string, mixed>, builtin: ?string}|null
      */
     public static function active(?User $user): ?array
     {
         try {
-            $settings = self::settings();
-            if ($user !== null && $settings['pick'] && ($choice = self::choice((int) $user->id)) !== null) {
-                return $choice === 0 ? null : (self::find($choice) ?? self::find($settings['default']));
-            }
+            $id = self::activeId($user);
 
-            return self::find($settings['default']);
+            return $id === 0 ? null : self::find($id);
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /** The id of the theme this person sees, 0 for Simplify's own look; a theme that is gone counts as the next one. */
+    public static function activeId(?User $user): int
+    {
+        $settings = self::settings();
+        $steps = [];
+        if ($user !== null) {
+            if ($settings['pick'] || $user->isRootAdmin()) {
+                $steps[] = self::choice((int) $user->id);
+            }
+            if (method_exists($user, 'isAdmin') ? $user->isAdmin() : $user->isRootAdmin()) {
+                $steps[] = $settings['admins'];
+            }
+        }
+        foreach ($steps as $id) {
+            if ($id === 0 || ($id !== null && self::find($id) !== null)) {
+                return $id;
+            }
+        }
+
+        return $settings['default'] !== null && self::find($settings['default']) !== null ? $settings['default'] : 0;
     }
 
     /** The ready-made themes, once: on the first visit of the Themes page of a new panel. */
@@ -149,6 +192,19 @@ final class Store
         foreach (Presets::ready() as $name => $data) {
             self::save(null, $name, $data);
         }
+    }
+
+    /** The built-in themes: added when missing, and kept as the add-on ships them. */
+    public static function addBuiltIn(): void
+    {
+        $fonts = Theme::fontKeys(self::uploadedFonts());
+        foreach (Presets::builtIn() as $key => [$name, $data]) {
+            $row = ['name' => $name, 'data' => json_encode(Theme::clean($data, $fonts, []), JSON_THROW_ON_ERROR), 'updated_at' => now()];
+            if (DB::table(self::THEMES)->where('builtin', $key)->update($row) === 0 && ! DB::table(self::THEMES)->where('builtin', $key)->exists()) {
+                DB::table(self::THEMES)->insert($row + ['builtin' => $key, 'created_at' => now()]);
+            }
+        }
+        self::flush();
     }
 
     /** @return array<int, string> id => name of the uploaded fonts */
