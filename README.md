@@ -37,6 +37,10 @@ shadows, see-through cards and the console.
 - **Shapes & console** (with Simplify): corners, spacing, shadows, lines, console colours and console font.
 - **Server cards** (with Simplify): Picture lets each server's background picture fill its card on the overview's grid,
   with status, players and CPU/RAM on frosted glass. A server's picture is set on its page (the pencil on its icon).
+  The title on a card sits left, centred, as the server's logo or hidden (for banners that show the game's title).
+  An offline server's picture is greyed, darkened, replaced by one picture of your own, or drawn as Simplify draws it.
+  **Overview layout** (with a Simplify that asks add-ons for it): full width, columns and card width as the starting
+  point for everyone who sees the theme; each person can still change it under Customize on the overview.
 - **For everyone**, on the overview: **Let people pick**: when you turn it on, everyone can choose one of the themes for themselves under **My theme** in
   their account menu. It is off by default.
 - **Status page** (with a Simplify that offers add-on API 11): the public status page (/status and its own address) wears

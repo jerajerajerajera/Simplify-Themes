@@ -165,8 +165,8 @@ final class Files
     }
 
     /**
-     * Whether one theme shows this file: a font in one of its slots, a picture as the background of light or dark. A
-     * picture that stays in a theme whose background is now plain or a gradient is not in use (TH-B12).
+     * Whether one theme shows this file: a font in one of its slots, a picture as the background of light or dark or of
+     * offline server cards. A picture that stays in a theme whose background is now plain or a gradient is not in use (TH-B12).
      *
      * @param  array<string, mixed>  $d  a clean theme
      */
@@ -176,7 +176,8 @@ final class Files
             return in_array(Fonts::uploadedKey($id), [$d['font'], $d['head'], $d['mono']], true);
         }
 
-        return ($d['bg'] === 'image' && $d['image'] === $id) || ($d['bg_dark'] === 'image' && ($d['image_dark'] ?? $d['image']) === $id);
+        return ($d['bg'] === 'image' && $d['image'] === $id) || ($d['bg_dark'] === 'image' && ($d['image_dark'] ?? $d['image']) === $id)
+            || ($d['cards'] === 'picture' && $d['card_offline'] === 'picture' && $d['card_offline_image'] === $id);
     }
 
     private static function put(string $kind, string $name, string $type, string $bytes): int

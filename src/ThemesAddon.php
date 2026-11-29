@@ -10,6 +10,7 @@ use Simplify\Core\Addons\Button;
 use Simplify\Themes\Filament\Admin\Pages\Themes;
 use Simplify\Themes\Filament\App\Pages\MyTheme;
 use Simplify\Themes\Support\StatusPage;
+use Simplify\Themes\Support\Store;
 
 /**
  * How Themes shows up inside Simplify. Only loaded when Simplify asks for its add-ons, so Themes also works without
@@ -59,5 +60,22 @@ final class ThemesAddon extends Addon
     public function statusPageBody(): string
     {
         return StatusPage::body();
+    }
+
+    /**
+     * The overview's starting layout from the theme this person sees (Server cards tab); a choice of their own under
+     * Customize stays first. Nothing while they see Simplify's own look.
+     *
+     * @return array{fullWidth?: bool, columns?: string, cardWidth?: string}
+     */
+    public function overviewDefaults(?User $user): array
+    {
+        $theme = Store::active($user)['data'] ?? null;
+
+        return $theme === null ? [] : [
+            'fullWidth' => $theme['layout_full'] === 'on',
+            'columns' => $theme['layout_columns'],
+            'cardWidth' => $theme['layout_card'],
+        ];
     }
 }

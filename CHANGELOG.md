@@ -12,6 +12,15 @@
 - Let people pick and Status page are now on the overview, under **For everyone**.
 - **Server cards: Picture** shows the player count at the top left of each card, where the icon was; the picture
   already shows which server it is.
+- A new **Server cards** tab in the editor (with Simplify), with the card style moved there from Shapes:
+  - **Title**: left, centred, the server's logo, or hidden for banners that already show the game's title (screen
+    readers still read the name).
+  - **Offline servers** on Picture cards: grey picture, dark picture, one picture of your own, or Simplify's offline
+    drawing.
+  - **Overview layout**: full width, columns and card width as the starting point for everyone who sees the theme.
+    A choice of their own under Customize on the overview stays. Needs a Simplify that asks add-ons for it.
+- Belzebub58 hides the card title and starts the overview full width, with 4 wide columns.
+- Built-in themes always look as the installed version draws them, also before an admin opens Themes after an update.
 
 ## 2.0.0-beta.3
 

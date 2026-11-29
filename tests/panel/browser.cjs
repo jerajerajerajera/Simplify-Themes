@@ -9,7 +9,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
-const TABS = core ? ['name', 'colours', 'background', 'fonts', 'shapes'] : ['name', 'colours', 'background', 'fonts'];
+const TABS = core ? ['name', 'colours', 'background', 'fonts', 'shapes', 'cards'] : ['name', 'colours', 'background', 'fonts'];
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -394,11 +394,13 @@ async function belzebubShots(browser) {
         const look = (c) => { const img = c.querySelector('.ps-card-background'), cs = getComputedStyle(img); return { shown: cs.display !== 'none', opacity: cs.opacity, filter: cs.filter, fill: Math.round(img.getBoundingClientRect().width / c.getBoundingClientRect().width * 100), glass: getComputedStyle(c.querySelector('.ps-card-mini-metric')).backdropFilter, artwork: getComputedStyle(c.querySelector('.ps-offline-artwork')).display }; };
         const count = on.querySelector('.ps-card-bottom > span'), cr = on.getBoundingClientRect(), pr = count.getBoundingClientRect();
         const players = { left: Math.round(pr.left - cr.left), top: Math.round(pr.top - cr.top), icon: getComputedStyle(on.querySelector('.ps-card-icons')).visibility };
-        return { on: look(on), off: look(off), players, bg: getComputedStyle(document.body).backgroundColor };
+        const h3 = on.querySelector('.ps-card-title-row h3').getBoundingClientRect();
+        return { on: look(on), off: look(off), players, title: { width: Math.round(h3.width), height: Math.round(h3.height), text: on.querySelector('h3').textContent }, bg: getComputedStyle(document.body).backgroundColor };
       }, [SERVERS, SERVERS.map((sv, i) => art(sv[5], sv[6], i))]);
       say('Belzebub58: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
       say('Belzebub58: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
       say('Belzebub58: the player count sits top left, where the icon was', !!cards.players && cards.players.left < 30 && cards.players.top < 30 && cards.players.icon === 'hidden', cards.players);
+      say('Belzebub58: no name on the card, the banner shows it (still there for screen readers)', !!cards.title && cards.title.width <= 1 && cards.title.height <= 1 && cards.title.text === 'Enshrouded', cards.title);
       await sleep(800);
       await page.screenshot({ path: path.join(out, `belzebub58-${scheme}.png`) });
       await goto('/admin/simplify-themes');

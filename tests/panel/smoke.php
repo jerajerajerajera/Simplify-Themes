@@ -320,6 +320,13 @@ step('the add-on is tagged and offers My theme while people may pick', function 
     Store::saveSettings(Store::settings()['default'], true);
     must(count($addon->accountPages($member)) === 1, 'My theme is not offered while people may pick');
     Store::saveSettings(Store::settings()['default'], false);
+    // The overview's starting layout comes from the theme a person sees; Simplify's own look sets none.
+    $before = Store::settings()['default'];
+    Store::saveSettings(null, false);
+    must($addon->overviewDefaults($member) === [], 'Simplify\'s own look sets an overview layout');
+    Store::saveSettings((int) DB::table(Store::THEMES)->where('builtin', 'belzebub58')->value('id'), false);
+    must($addon->overviewDefaults($member) === ['fullWidth' => true, 'columns' => '4', 'cardWidth' => 'wide'], 'Belzebub58 does not start the overview full width with 4 wide columns');
+    Store::saveSettings($before, false);
 });
 
 step('the status page wears the default theme only while Status page is on', function () use ($admin) {
