@@ -65,7 +65,7 @@ jobs:
           mkdir -p plugins/simplify-themes
           tar -C ../plugin --exclude=.git -cf - . | tar -C plugins/simplify-themes -xf -
           php artisan tinker --execute="App\Jobs\Plugin\InstallPlugin::dispatch(App\Models\User::factory()->create(), 'simplify-themes');"
-          php artisan queue:work --max-jobs=1 --stop-when-empty
+          php artisan queue:work --stop-when-empty
           php artisan p:plugin:list | grep -E 'Simplify Themes .*\| enabled' || { echo 'Simplify Themes did not install over the old version'; exit 1; }
           php ../plugin/tests/panel/upgrade.php check ../state.json | tee upgrade.txt
           grep -q '^All steps passed$' upgrade.txt
