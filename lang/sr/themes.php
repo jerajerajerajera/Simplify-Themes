@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Моја тема',
     'my_theme_help' => 'Изаберите како панел изгледа за вас.',
     'panel_default' => 'Подразумевана панела (:name)',
-    'tab_name' => 'Naziv',
     'open' => 'Otvori',
     'rename' => 'Preimenuj',
     'all_themes' => 'Sve teme',

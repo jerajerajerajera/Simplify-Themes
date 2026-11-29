@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Mit tema',
     'my_theme_help' => 'Vælg, hvordan panelet ser ud for dig.',
     'panel_default' => 'Panelets standard (:name)',
-    'tab_name' => 'Navn',
     'open' => 'Åbn',
     'rename' => 'Omdøb',
     'all_themes' => 'Alle temaer',

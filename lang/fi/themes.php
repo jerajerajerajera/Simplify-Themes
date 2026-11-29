@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Oma teema',
     'my_theme_help' => 'Valitse, miltä paneeli näyttää sinulle.',
     'panel_default' => 'Paneelin oletus (:name)',
-    'tab_name' => 'Nimi',
     'open' => 'Avaa',
     'rename' => 'Nimeä uudelleen',
     'all_themes' => 'Kaikki teemat',

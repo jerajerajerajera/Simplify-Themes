@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Tema saya',
     'my_theme_help' => 'Pilih tampilan panel untuk Anda.',
     'panel_default' => 'Bawaan panel (:name)',
-    'tab_name' => 'Nama',
     'open' => 'Buka',
     'rename' => 'Ganti nama',
     'all_themes' => 'Semua tema',

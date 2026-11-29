@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Mitt tema',
     'my_theme_help' => 'Välj hur panelen ser ut för dig.',
     'panel_default' => 'Panelens standard (:name)',
-    'tab_name' => 'Namn',
     'open' => 'Öppna',
     'rename' => 'Byt namn',
     'all_themes' => 'Alla teman',

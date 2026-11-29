@@ -9,7 +9,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
-const TABS = core ? ['name', 'colours', 'background', 'fonts', 'shapes', 'cards'] : ['name', 'colours', 'background', 'fonts'];
+const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards'] : ['colours', 'background', 'fonts'];
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -103,6 +103,12 @@ async function run(browser, viewport, scheme, saves) {
       const halves = cards[0] ? [...cards[0].querySelectorAll('.st-card-half')].map((h) => Math.round(h.getBoundingClientRect().width)) : [];
       return { names: cards.map((c) => c.dataset.themeCard), halves, mine: document.querySelectorAll('.st-card[data-mine]').length, everyone: document.querySelectorAll('.st-tag.is-everyone').length, notInUse: document.body.innerText.includes('Not in use') };
     });
+    say('Simplify, the standard look, is the first card', overview.names[0] === 'Simplify', { first: overview.names[0] });
+    if (phone && core) {
+      // TH-B20: on a phone the cards stand in the middle of the page's box, clear of its scroll bar on the right.
+      const room = await page.evaluate(() => { const form = document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
+      say('on a phone the theme cards are centred, with room for the scroll bar', Math.abs(room.left - room.right) <= 2 && room.right >= 12, room);
+    }
     say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Belzebub58') && !overview.notInUse, overview);
     say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
     say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
@@ -122,6 +128,9 @@ async function run(browser, viewport, scheme, saves) {
     await openTheme();
     // TH-B3: the editor opens on Colours, the tab most people come for.
     say('the editor opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
+    // The name belongs to the whole theme: one field above the tabs, no tab of its own.
+    const named = await page.evaluate(() => { const field = document.querySelector('#st-name'), bar = document.querySelector('.st-bar'); return { above: !!field && !!bar && field.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1, tabs: [...document.querySelectorAll('.st-tab')].map((t) => t.innerText.trim()) }; });
+    say('the name is above the tabs, not a tab', named.above && !named.tabs.includes('Name') && named.tabs[0] === 'Colours', named);
     // Use for… in the title bar: Me, Admins and Everyone.
     await page.locator('.fi-header .fi-dropdown-trigger').first().click().catch(() => {});
     await page.locator('.fi-dropdown-list-item').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
@@ -139,6 +148,11 @@ async function run(browser, viewport, scheme, saves) {
       await button.click();
       await sleep(300);
       say(`tab ${tab} opens`, (await button.getAttribute('aria-selected')) === 'true');
+      if (tab === 'background') {
+        // A background and its own settings first, the effect that lies over any of them last.
+        const order = await page.evaluate(() => [...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null) ? [...[...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null).querySelectorAll('h3')].map((h) => h.innerText.trim()) : []);
+        say('Background ends with the effect, after the pictures', order.indexOf('Effect') > order.indexOf('Your pictures') && order.indexOf('Your pictures') > -1 && order.indexOf('Effect') === order.length - 1, { order });
+      }
       await shot(`editor-${tab}`);
     }
     if (phone) {
@@ -159,7 +173,6 @@ async function run(browser, viewport, scheme, saves) {
     say('Save is in the title bar and clickable', await save.count() === 1 && await onTop(save));
     if (saves) {
       // Nothing saves by itself (V57): a change shows "Changes made", Save keeps it, a reload shows it.
-      await page.locator('.st-tab').first().click();
       const name = `Harbour ${Date.now() % 10000}`;
       await page.fill('#st-name', name);
       await sleep(400);

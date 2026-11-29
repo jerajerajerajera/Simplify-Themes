@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Můj motiv',
     'my_theme_help' => 'Vyberte, jak panel vypadá pro vás.',
     'panel_default' => 'Výchozí panelu (:name)',
-    'tab_name' => 'Název',
     'open' => 'Otevřít',
     'rename' => 'Přejmenovat',
     'all_themes' => 'Všechny motivy',

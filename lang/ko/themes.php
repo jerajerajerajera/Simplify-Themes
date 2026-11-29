@@ -222,7 +222,6 @@ return [
     'my_theme' => '내 테마',
     'my_theme_help' => '나에게 보이는 패널 모습을 고르세요.',
     'panel_default' => '패널 기본값 (:name)',
-    'tab_name' => '이름',
     'open' => '열기',
     'rename' => '이름 바꾸기',
     'all_themes' => '모든 테마',

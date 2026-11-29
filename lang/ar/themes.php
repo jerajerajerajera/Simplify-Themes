@@ -222,7 +222,6 @@ return [
     'my_theme' => 'سمتي',
     'my_theme_help' => 'اختر كيف تبدو اللوحة لك.',
     'panel_default' => 'افتراضي اللوحة (:name)',
-    'tab_name' => 'الاسم',
     'open' => 'فتح',
     'rename' => 'إعادة تسمية',
     'all_themes' => 'كل السمات',

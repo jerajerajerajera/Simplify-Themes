@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Mano tema',
     'my_theme_help' => 'Pasirinkite, kaip skydelis atrodo jums.',
     'panel_default' => 'Skydelio numatytoji (:name)',
-    'tab_name' => 'Pavadinimas',
     'open' => 'Atidaryti',
     'rename' => 'Pervadinti',
     'all_themes' => 'Visos temos',
