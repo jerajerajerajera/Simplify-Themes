@@ -33,7 +33,19 @@ final class Theme
         'layout_columns' => ['auto', '2', '3', '4', '5', '6'],
         'layout_card' => ['narrow', 'normal', 'wide'],
         'effect' => ['none', 'stars', 'snow', 'fireflies', 'rain', 'aurora', 'bubbles'],
+        // Buttons (Shapes): how the main button is filled, and how tall every button is.
+        'btn_style' => ['solid', 'soft', 'outline'],
+        'btn_size' => ['compact', 'normal', 'large'],
     ];
+
+    /**
+     * The parts that can have corners of their own (Shapes › Corners per part), each with the highest value of its
+     * slider. A part without a value of its own follows Corners (radius), exactly as before parts existed. ROUND, one
+     * step past the largest corner, is a full pill; cards and pop-ups have no such step.
+     */
+    public const PARTS = ['card' => 22, 'btn' => self::ROUND, 'field' => self::ROUND, 'badge' => self::ROUND, 'popup' => 22];
+
+    public const ROUND = 23;
 
     /** min, max */
     public const RANGES = [
@@ -79,6 +91,16 @@ final class Theme
         // The effect's own colour, or null: then it follows the theme (Effects::colours).
         $fx = is_string($in['fx_colour'] ?? null) ? strtolower(trim($in['fx_colour'])) : null;
         $out['fx_colour'] = Colour::valid($fx) ? $fx : null;
+        // Corners of one part, or null: then the part follows Corners (linked).
+        foreach (self::PARTS as $part => $max) {
+            $value = $in['radius_'.$part] ?? null;
+            $out['radius_'.$part] = is_numeric($value) ? max(0, min($max, (int) $value)) : null;
+        }
+        // The main button's own colour per mode, or null: then it follows the accent.
+        foreach (['btn_colour', 'btn_colour_dark'] as $key) {
+            $value = is_string($in[$key] ?? null) ? strtolower(trim($in[$key])) : null;
+            $out[$key] = Colour::valid($value) ? $value : null;
+        }
         foreach (self::FONT_SLOTS as $slot) {
             $out[$slot] = in_array($in[$slot] ?? null, $fonts, true) ? $in[$slot] : $base[$slot];
         }
@@ -101,6 +123,28 @@ final class Theme
         }
 
         return $out;
+    }
+
+    /**
+     * The corners of one part in pixels (ROUND for a pill): its own value, or what it gets from Corners while linked.
+     * The linked values are the core's own steps (tokens.css): cards and pop-ups the full corner, buttons and fields
+     * the middle one, badges and chips a pill.
+     *
+     * @param  array<string, mixed>  $theme  a clean theme
+     */
+    public static function corner(array $theme, string $part): int
+    {
+        return $theme['radius_'.$part] ?? match ($part) {
+            'btn', 'field' => (int) round($theme['radius'] * .72),
+            'badge' => self::ROUND,
+            default => (int) $theme['radius'],
+        };
+    }
+
+    /** The main button's colour in one mode: its own, or the accent. @param array<string, mixed> $theme */
+    public static function button(array $theme, string $mode): string
+    {
+        return $theme[$mode === 'dark' ? 'btn_colour_dark' : 'btn_colour'] ?? $theme[$mode]['accent'];
     }
 
     /** A theme name: trimmed, at most NAME_MAX characters, never empty. */
@@ -130,7 +174,7 @@ final class Theme
         return [
             'text' => Colour::contrast($p['ink'], $p['surface']),
             'muted' => Colour::contrast($p['muted'], $p['surface']),
-            'button' => Colour::contrast(Colour::on($p['accent']), $p['accent']),
+            'button' => Colour::contrast(Colour::on(self::button($theme, $mode)), self::button($theme, $mode)),
         ];
     }
 }

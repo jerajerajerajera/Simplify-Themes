@@ -163,6 +163,38 @@ async function run(browser, viewport, scheme, saves) {
       await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
       await editor();
       say('Save keeps the change', (await page.inputValue('#st-name').catch(() => '')) === name);
+      if (core) {
+        // Corners per part: a part follows Corners until its chain is opened; then it has its own value, in the
+        // preview at once and on the panel after Save. Closing the chain links it again.
+        await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
+        await sleep(300);
+        const chain = page.locator('.st-part[data-part="btn"] .st-chain');
+        say('every part starts linked to Corners', await page.locator('.st-chain[aria-pressed="true"]').count() === 5 && await onTop(chain));
+        say('on Shapes the preview shows the parts', await page.locator('.st-pv-parts').isVisible().catch(() => false));
+        await chain.click();
+        await page.locator('.st-part[data-part="btn"] input[type="range"]').fill('23');
+        await page.locator('[x-on\\:click="data.theme.btn_style = \'outline\'"]').click();
+        await sleep(300);
+        const pv = await page.locator('.st-pv').getAttribute('style') || '';
+        say('an unlinked part gets its own corners in the preview', pv.includes('--pv-r-btn: 999px') && (await page.locator('.st-pv').getAttribute('data-btn')) === 'outline', { pv: pv.slice(0, 160) });
+        say('the other parts keep following Corners', await page.locator('.st-chain[aria-pressed="true"]').count() === 4);
+        await shot('editor-shapes');
+        await save.click();
+        await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+        await editor();
+        const panel = await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '');
+        say('Save puts the part\'s corners and the button style on the panel', panel.includes('--ps-radius-btn:999px') && panel.includes('.ps-btn.is-primary{background:transparent'), { has: panel.includes('--ps-radius-btn') });
+        await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
+        await sleep(300);
+        await chain.click();
+        await page.locator('[x-on\\:click="data.theme.btn_style = \'solid\'"]').click();
+        await sleep(200);
+        say('closing the chain links the part again', await page.locator('.st-chain[aria-pressed="true"]').count() === 5);
+        await save.click();
+        await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+        await editor();
+        say('a linked part writes nothing on the panel', !(await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '')).includes('--ps-radius-btn'));
+      }
       // The moving background: picking an effect moves the live preview, counts as a change and reaches the panel after Save.
       await page.locator('.st-tab').nth(TABS.indexOf('background')).click();
       // The gradient editor: a click on the bar adds a colour, Repeat makes stripes, the preview and the panel follow.

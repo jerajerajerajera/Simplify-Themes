@@ -33,8 +33,12 @@ shadows, see-through cards and the console.
 - **Effect**: a moving background behind every page: shooting stars, snow, fireflies, rain, aurora or bubbles, with
   amount, speed, size, strength, glow, a direction dial and the theme's colours or your own. It pauses while the panel
   is not on screen, stays still for people who ask their device for less motion, and draws less on a phone.
-- **Fonts**: a text font and a heading font from free fonts that ship with the plugin, or a font you upload.
-- **Shapes & console** (with Simplify): corners, spacing, shadows, lines, console colours and console font.
+- **Fonts**: a text font and a heading font from free fonts that ship with the plugin, or a font you upload; with
+  Simplify also the console's font.
+- **Shapes** (with Simplify): corners, spacing, shadows and lines. Every part (cards, buttons, fields, badges and
+  chips, pop-ups and menus) follows Corners until you open its chain and give it corners of its own. Buttons have
+  their own section: the main button solid, soft or outlined, the size, and a colour of its own. The console's
+  colours are on Colours.
 - **Server cards** (with Simplify): Picture lets each server's background picture fill its card on the overview's grid,
   with status, players and CPU/RAM on frosted glass. A server's picture is set on its page (the pencil on its icon).
   The title on a card sits left, centred, as the server's logo or hidden (for banners that show the game's title).

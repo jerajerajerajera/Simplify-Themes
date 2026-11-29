@@ -221,6 +221,29 @@ check(preg_match('/@media not all and \(prefers-color-scheme:dark\)\{[^@]*:root:
     && preg_match('/@media \(prefers-color-scheme:dark\)\{[^@]*:root:root::before\{[^}]*url\("'.preg_quote($img, '/').'"\)/', $statusGrad) === 1, 'the status page gets the gradient in light and the picture in dark');
 check(str_contains(Effects::tag($fx, '/e.js', true), '&quot;media&quot;:true') && ! str_contains(Effects::tag($fx, '/e.js'), 'media'), 'on the status page the effect follows the device, in the panel the dark class');
 
+// Corners per part and buttons (Shapes)
+$linked = $clean(['radius' => 10]);
+check($linked['radius_btn'] === null && $linked['btn_style'] === 'solid' && $linked['btn_colour'] === null, 'a theme from before parts has every part linked and the core\'s own button');
+check(Theme::corner($linked, 'card') === 10 && Theme::corner($linked, 'btn') === 7 && Theme::corner($linked, 'badge') === Theme::ROUND, 'a linked part follows Corners by the core\'s own steps');
+check(Css::build($linked, $url, [], []) === Css::build($clean(['radius' => 10, 'radius_btn' => null, 'btn_size' => 'normal']), $url, [], []) && ! str_contains($plain, '--ps-radius-btn') && ! str_contains($plain, '.ps-btn'), 'linked parts and the standard button write nothing: an existing theme looks as it did');
+$own = $clean(['radius' => 10, 'radius_btn' => 99, 'radius_card' => 99, 'radius_field' => 4, 'radius_popup' => -3, 'radius_badge' => 'x;}']);
+check($own['radius_btn'] === Theme::ROUND && $own['radius_card'] === 22 && $own['radius_popup'] === 0 && $own['radius_badge'] === null, 'a part\'s corners stay inside its slider; anything else links it again');
+$ownCss = Css::build($own, $url, [], []);
+check(str_contains($ownCss, '--ps-radius-btn:999px') && str_contains($ownCss, '--ps-radius-card:22px') && str_contains($ownCss, '--ps-radius-field:4px') && ! str_contains($ownCss, '--ps-radius-badge'), 'only unlinked parts get a token, Round as a pill');
+check(str_contains($ownCss, ':root :is(.ps-btn,.fi-btn,.fi-icon-btn){border-radius:999px}') && str_contains($ownCss, '--ps-radius-lg:10px'), 'an unlinked part is set on its own classes; Corners still drives the rest');
+check(str_contains($ownCss, '@media (min-width:601px){:root .ps-modal{border-radius:0px}}'), 'the phone sheet keeps the core\'s shape');
+check(str_contains(Css::build($clean(['radius_field' => 23]), $url, [], []), 'textarea)){border-radius:18px}') && ! str_contains($ownCss, 'textarea)){border-radius:18px}'), 'a text box of several lines never becomes a pill');
+$btn = $clean(['btn_style' => 'outline', 'btn_size' => 'large', 'btn_colour' => '#FDE047', 'btn_colour_dark' => 'red']);
+check($btn['btn_colour'] === '#fde047' && $btn['btn_colour_dark'] === null && $clean(['btn_style' => 'x', 'btn_size' => 'huge'])['btn_style'] === 'solid', 'button choices and colours are checked like every other value');
+$btnCss = Css::build($btn, $url, [], []);
+check(str_contains($btnCss, '@media (pointer:fine){') && str_contains($btnCss, '--ps-btn-h:44px') && str_contains($btnCss, ':root .ps-btn{min-height:44px}'), 'button size only where there is a mouse: touch keeps 44px targets');
+check(str_contains($btnCss, 'html:not(.dark) .ps-btn.is-primary{background:transparent !important;border-color:#fde047 !important;color:#fde047 !important}') && str_contains($btnCss, 'html.dark .ps-btn.is-primary{background:transparent !important;border-color:var(--ps-accent) !important;color:var(--ps-accent) !important}'), 'an outline button in its own colour in light, in the accent in dark');
+$solid = Css::build($clean(['btn_colour' => '#fde047']), $url, [], []);
+check(str_contains($solid, 'html:not(.dark) .ps-btn.is-primary{background:#fde047 !important;border-color:#fde047 !important;color:#111118 !important}') && ! str_contains($solid, 'html.dark .ps-btn.is-primary'), 'a solid button in its own colour gets readable text; dark keeps the accent');
+$bare = Css::build($own + [], $url, [], [], false);
+check(! str_contains($bare, '.fi-btn') && ! str_contains(Css::build($btn, $url, [], [], false), 'is-primary') && str_contains($bare, '--ps-radius-lg:10px'), 'without Simplify parts and buttons write nothing: Pelican keeps its own buttons and fields');
+check(Theme::contrast($clean(['btn_colour' => '#ffffff']), 'light')['button'] > 15 && abs(Theme::contrast($clean([]), 'light')['button'] - Colour::contrast('#ffffff', '#2563eb')) < .01, 'readability checks the button in its own colour');
+
 if ($failures) {
     echo count($failures)." checks failed\n";
     exit(1);

@@ -20,6 +20,16 @@
   - **Overview layout**: full width, columns and card width as the starting point for everyone who sees the theme.
     A choice of their own under Customize on the overview stays. Needs a Simplify that asks add-ons for it.
 - Belzebub58 hides the card title and starts the overview full width, with 4 wide columns.
+- **Corners per part** on Shapes (with Simplify): cards, buttons, fields, badges and chips, and pop-ups and menus
+  each have their own corners. A closed chain keeps a part following Corners, as before; open the chain to set that
+  part by itself, up to fully round for buttons, fields and badges. Existing themes keep every part linked and look
+  the same.
+- **Buttons** on Shapes: the main button solid, soft or outlined, the size of every button (on a screen with a mouse;
+  touch screens keep their 44px buttons), and a colour of its own for the main button, in light and in dark.
+- The editor is easier to find your way in: the colours are grouped (Brand, Backgrounds, Text and lines, Status),
+  "Make dark from light" and "Build from accent" are at the top of Colours, Readability shows light and dark at once,
+  the console's colours are on Colours and its font on Fonts, and the tab is called Shapes. On Shapes the live
+  preview shows the parts themselves, and pointing at a part's row marks it in the preview.
 - Built-in themes always look as the installed version draws them, also before an admin opens Themes after an update.
 
 ## 2.0.0-beta.3

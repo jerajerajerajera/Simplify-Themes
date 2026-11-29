@@ -8,6 +8,9 @@
         $roles = \Simplify\Themes\Support\Theme::ROLES;
         $pelican = ['accent' => 'light', 'gray' => null, 'ok' => 'light', 'warn' => 'light', 'danger' => 'light'];
         $effects = \Simplify\Themes\Support\Theme::CHOICES['effect'];
+        $groups = ['brand' => ['accent'], 'backgrounds' => ['bg', 'surface', 'raised'], 'text' => ['ink', 'muted', 'line'], 'status' => ['ok', 'warn', 'danger']];
+        $parts = \Simplify\Themes\Support\Theme::PARTS;
+        $round = \Simplify\Themes\Support\Theme::ROUND;
         $tabs = ['name' => 'tabler-forms', 'colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []);
         // The overview's starting layout needs a Simplify that asks add-ons for it.
         $layout = $core && method_exists('Simplify\Core\Addons\Addon', 'overviewDefaults');
@@ -131,17 +134,24 @@
                         <h3>{{ $t('tab_colours') }}</h3>
                         @if ($core)
                             <p class="st-hint">{{ $t('colours_help') }}</p>
+                            <div class="st-actions st-helpers">
+                                <button type="button" class="st-btn" x-on:click="darkFromLight()"><x-filament::icon icon="tabler-moon" class="st-i" />{{ $t('dark_from_light') }}</button>
+                                <button type="button" class="st-btn" x-on:click="fromAccent()"><x-filament::icon icon="tabler-color-swatch" class="st-i" />{{ $t('from_accent') }}</button>
+                            </div>
                             <div class="st-colhead"><span></span><span>{{ $t('light') }}</span><span>{{ $t('dark') }}</span></div>
-                            @foreach ($roles as $role)
-                                <div class="st-row">
-                                    <span class="st-lbl">{{ $t('role_'.$role) }}<small>{{ $t('role_'.$role.'_help') }}</small></span>
-                                    @foreach (['light', 'dark'] as $mode)
-                                        <label class="st-swatch" :class="{ 'is-dim': mode !== '{{ $mode }}' }">
-                                            <input type="color" x-model="data.theme.{{ $mode }}.{{ $role }}" aria-label="{{ $t('role_'.$role) }} {{ $t($mode) }}">
-                                            <input type="text" maxlength="7" x-model.lazy="data.theme.{{ $mode }}.{{ $role }}" aria-label="{{ $t('role_'.$role) }} {{ $t($mode) }}">
-                                        </label>
-                                    @endforeach
-                                </div>
+                            @foreach ($groups as $group => $groupRoles)
+                                <div class="st-group">{{ $t('group_'.$group) }}</div>
+                                @foreach ($groupRoles as $role)
+                                    <div class="st-row">
+                                        <span class="st-lbl">{{ $t('role_'.$role) }}<small>{{ $t('role_'.$role.'_help') }}</small></span>
+                                        @foreach (['light', 'dark'] as $mode)
+                                            <label class="st-swatch">
+                                                <input type="color" x-model="data.theme.{{ $mode }}.{{ $role }}" aria-label="{{ $t('role_'.$role) }} {{ $t($mode) }}">
+                                                <input type="text" maxlength="7" x-model.lazy="data.theme.{{ $mode }}.{{ $role }}" aria-label="{{ $t('role_'.$role) }} {{ $t($mode) }}">
+                                            </label>
+                                        @endforeach
+                                    </div>
+                                @endforeach
                             @endforeach
                         @else
                             <p class="st-hint">{{ $t('colours_help_pelican') }}</p>
@@ -157,20 +167,28 @@
                             @endforeach
                         @endif
                     </div>
+                    @if ($core)
+                        {{-- The console's colours belong with the other colours; its font is on Fonts. --}}
+                        <div class="st-sec">
+                            <h3>{{ $t('console') }}</h3>
+                            <div class="st-field"><span>{{ $t('console_colours') }}</span>
+                                <div class="st-seg">
+                                    @foreach (['black', 'follow'] as $option)
+                                        <button type="button" x-on:click="data.theme.console = '{{ $option }}'" :aria-pressed="data.theme.console === '{{ $option }}'">{{ $t('console_'.$option) }}</button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endif
                     <div class="st-sec">
                         <h3>{{ $t('readability') }}</h3>
                         <p class="st-hint">{{ $t('readability_help') }}</p>
+                        {{-- Light and dark both, whichever the preview shows. --}}
                         <div class="st-pills">
                             <template x-for="pair in readability()" :key="pair.key">
                                 <span class="st-pill" :class="pair.ratio >= 4.5 ? 'is-ok' : 'is-warn'" x-text="pair.label + ' ' + pair.ratio.toFixed(1) + ':1'"></span>
                             </template>
                         </div>
-                        @if ($core)
-                            <div class="st-actions">
-                                <button type="button" class="st-btn" x-on:click="darkFromLight()"><x-filament::icon icon="tabler-moon" class="st-i" />{{ $t('dark_from_light') }}</button>
-                                <button type="button" class="st-btn" x-on:click="fromAccent()"><x-filament::icon icon="tabler-color-swatch" class="st-i" />{{ $t('from_accent') }}</button>
-                            </div>
-                        @endif
                     </div>
                 </section>
 
@@ -329,6 +347,18 @@
                             </div>
                         </div>
                     @endforeach
+                    @if ($core)
+                        <div class="st-sec">
+                            <h3>{{ $t('console_font') }}</h3>
+                            <div class="st-choices">
+                                <template x-for="font in [...lib.fonts, ...lib.uploaded]" :key="font.key">
+                                    <button type="button" class="st-choice" x-on:click="data.theme.mono = font.key" :aria-pressed="data.theme.mono === font.key">
+                                        <b x-text="font.label"></b><span class="st-sample" :style="{ fontFamily: font.stack }">[INFO] Done</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    @endif
                     <div class="st-sec">
                         <div class="st-sec-head"><h3>{{ $t('font_own') }}</h3>{{ $this->uploadFontAction }}</div>
                         <p class="st-hint">{{ $t('font_upload_help') }}</p>
@@ -344,13 +374,13 @@
                     </div>
                 </section>
 
-                {{-- Shapes & console (with Simplify only: Pelican has no tokens for them) --}}
+                {{-- Shapes (with Simplify only: Pelican has no tokens for them) --}}
                 @if ($core)
                     <section x-show="tab === 'shapes'" x-cloak>
                         <div class="st-sec">
-                            <h3>{{ $t('tab_shapes') }}</h3>
+                            <h3>{{ $t('shapes_everything') }}</h3>
                             <p class="st-hint">{{ $t('shapes_help') }}</p>
-                            <div class="st-field"><span>{{ $t('corners') }}</span><div class="st-range"><input type="range" min="0" max="22" x-model.number="data.theme.radius"><output x-text="data.theme.radius + 'px'"></output></div></div>
+                            <div class="st-field"><span>{{ $t('corners') }}</span><div class="st-range"><input type="range" min="0" max="22" x-model.number="data.theme.radius" aria-label="{{ $t('corners') }}"><output x-text="data.theme.radius + 'px'"></output></div></div>
                             @foreach (['density' => ['compact', 'normal', 'roomy'], 'shadow' => ['none', 'soft', 'strong'], 'lines' => ['subtle', 'normal', 'strong']] as $key => $options)
                                 <div class="st-field"><span>{{ $t($key) }}</span>
                                     <div class="st-seg">
@@ -361,22 +391,44 @@
                                 </div>
                             @endforeach
                         </div>
+                        {{-- Corners per part: a closed chain follows Corners above, an open one has its own value. --}}
                         <div class="st-sec">
-                            <h3>{{ $t('console') }}</h3>
-                            <div class="st-field"><span>{{ $t('console_colours') }}</span>
+                            <h3>{{ $t('corners_parts') }}</h3>
+                            <p class="st-hint">{{ $t('corners_parts_help') }}</p>
+                            @foreach ($parts as $part => $max)
+                                <div class="st-part" data-part="{{ $part }}" :class="{ 'is-linked': linked('{{ $part }}') }" x-on:pointerenter="mark = '{{ $part }}'" x-on:pointerleave="mark = null" x-on:focusin="mark = '{{ $part }}'" x-on:focusout="mark = null">
+                                    <button type="button" class="st-chain" x-on:click="chain('{{ $part }}')" :aria-pressed="linked('{{ $part }}')"
+                                        :aria-label="(linked('{{ $part }}') ? @js($t('corners_unlink')) : @js($t('corners_link'))) + ': ' + @js($t('part_'.$part))" :title="linked('{{ $part }}') ? @js($t('corners_unlink')) : @js($t('corners_link'))">
+                                        <span x-show="linked('{{ $part }}')"><x-filament::icon icon="tabler-link" class="st-i" /></span>
+                                        <span x-show="!linked('{{ $part }}')" x-cloak><x-filament::icon icon="tabler-unlink" class="st-i" /></span>
+                                    </button>
+                                    <span class="st-lbl">{{ $t('part_'.$part) }}<small>{{ $t('part_'.$part.'_help') }}</small></span>
+                                    <div class="st-range"><input type="range" min="0" max="{{ $max }}" :value="corner('{{ $part }}')" x-on:input="data.theme.radius_{{ $part }} = +$event.target.value" aria-label="{{ $t('part_'.$part) }}"><output x-text="cornerText(corner('{{ $part }}'))"></output></div>
+                                </div>
+                            @endforeach
+                        </div>
+                        <div class="st-sec">
+                            <h3>{{ $t('part_btn') }}</h3>
+                            <div class="st-field"><span>{{ $t('btn_style') }}<small>{{ $t('btn_style_help') }}</small></span>
                                 <div class="st-seg">
-                                    @foreach (['black', 'follow'] as $option)
-                                        <button type="button" x-on:click="data.theme.console = '{{ $option }}'" :aria-pressed="data.theme.console === '{{ $option }}'">{{ $t('console_'.$option) }}</button>
+                                    @foreach (['solid', 'soft', 'outline'] as $option)
+                                        <button type="button" x-on:click="data.theme.btn_style = '{{ $option }}'" :aria-pressed="data.theme.btn_style === '{{ $option }}'">{{ $t('btn_style_'.$option) }}</button>
                                     @endforeach
                                 </div>
                             </div>
-                            <div class="st-field"><span>{{ $t('console_font') }}</span>
-                                <div class="st-choices">
-                                    <template x-for="font in [...lib.fonts, ...lib.uploaded]" :key="font.key">
-                                        <button type="button" class="st-choice" x-on:click="data.theme.mono = font.key" :aria-pressed="data.theme.mono === font.key">
-                                            <b x-text="font.label"></b><span class="st-sample" :style="{ fontFamily: font.stack }">[INFO] Done</span>
-                                        </button>
-                                    </template>
+                            <div class="st-field"><span>{{ $t('fx_size') }}</span>
+                                <div class="st-seg">
+                                    @foreach (['compact' => 'density_compact', 'normal' => 'density_normal', 'large' => 'btn_size_large'] as $option => $label)
+                                        <button type="button" x-on:click="data.theme.btn_size = '{{ $option }}'" :aria-pressed="data.theme.btn_size === '{{ $option }}'">{{ $t($label) }}</button>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div class="st-field"><span>{{ $t('fx_colour') }}</span>
+                                <div class="st-fx-colour st-btn-colour">
+                                    <label class="st-switch"><input type="checkbox" :checked="data.theme.btn_colour === null && data.theme.btn_colour_dark === null" x-on:change="buttonFollows($event.target.checked)"><i></i><span>{{ $t('btn_follow') }}</span></label>
+                                    @foreach (['light' => 'btn_colour', 'dark' => 'btn_colour_dark'] as $mode => $key)
+                                        <label class="st-btn-col"><span>{{ $t($mode) }}</span><input type="color" :value="data.theme.{{ $key }} || data.theme.{{ $mode }}.accent" x-on:input="data.theme.{{ $key }} = $event.target.value" :disabled="data.theme.btn_colour === null && data.theme.btn_colour_dark === null" aria-label="{{ $t('fx_colour') }} {{ $t($mode) }}"></label>
+                                    @endforeach
                                 </div>
                             </div>
                         </div>
@@ -471,11 +523,27 @@
                     </div>
                     <button type="button" class="st-btn st-close" x-on:click="sheet = false" aria-label="{{ $t('close') }}"><x-filament::icon icon="tabler-x" class="st-i" /></button>
                 </div>
-                <div class="st-pv" :style="vars()">
+                <div class="st-pv" :style="vars()" :data-mark="mark" :data-btn="core ? data.theme.btn_style : 'solid'">
                     <div class="st-pv-bg" x-show="data.theme[bgKey()] === 'image' && pictureUrl()" :style="{ backgroundImage: 'linear-gradient(' + veil() + ', ' + veil() + '), url(' + pictureUrl() + ')', filter: 'blur(' + data.theme.blur + 'px)', backgroundSize: data.theme.fit === 'fit' ? 'contain' : (data.theme.fit === 'tile' ? 'auto' : 'cover'), backgroundRepeat: data.theme.fit === 'tile' ? 'repeat' : 'no-repeat' }"></div>
                     <canvas class="st-pv-fx" aria-hidden="true"></canvas>
                     @if ($core)
-                        <div class="st-pv-in">
+                        {{-- On Shapes the preview shows the parts themselves; pointing at a part's row marks it here. --}}
+                        <div class="st-pv-in st-pv-parts" x-show="tab === 'shapes'" x-cloak>
+                            <span class="st-pv-cap">{{ $t('part_btn') }}</span>
+                            <div class="st-pv-row"><span class="st-pv-b is-main" data-part="btn">{{ $t('save') }}</span><span class="st-pv-b" data-part="btn">{{ $t('discard') }}</span><span class="st-pv-b is-danger" data-part="btn">{{ $t('remove') }}</span><span class="st-pv-b is-icon" data-part="btn"><x-filament::icon icon="tabler-dots" class="st-i" /></span></div>
+                            <span class="st-pv-cap">{{ $t('part_field') }}</span>
+                            <div class="st-pv-row"><span class="st-pv-f" data-part="field">{{ $t('name') }}</span><span class="st-pv-f" data-part="field">Minecraft<x-filament::icon icon="tabler-chevron-down" class="st-i" /></span></div>
+                            <span class="st-pv-cap">{{ $t('part_badge') }}</span>
+                            <div class="st-pv-row"><span class="st-pv-st is-ok" data-part="badge">{{ $t('pv_running') }}</span><span class="st-pv-st is-warn" data-part="badge">{{ $t('pv_starting') }}</span><span class="st-pv-st is-no" data-part="badge">{{ $t('pv_offline') }}</span><span class="st-pv-chips"><span class="is-on" data-part="badge">{{ $t('pv_all') }}</span><span data-part="badge">Minecraft</span></span></div>
+                            <span class="st-pv-cap">{{ $t('part_card') }}</span>
+                            <div class="st-pv-card" data-part="card">
+                                <div class="st-pv-r"><span class="st-pv-ico"></span><b>All the Mods 10</b><span class="st-pv-st is-ok" data-part="badge">{{ $t('pv_running') }}</span></div>
+                                <div class="st-pv-row st-pv-acts"><span class="st-pv-b is-main" data-part="btn">{{ $t('pv_create') }}</span><span class="st-pv-b" data-part="btn">{{ $t('open') }}</span></div>
+                            </div>
+                            <span class="st-pv-cap">{{ $t('part_popup') }}</span>
+                            <div class="st-pv-menu" data-part="popup"><span class="is-on">{{ $t('open') }}</span><span>{{ $t('duplicate') }}</span><span>{{ $t('rename') }}</span></div>
+                        </div>
+                        <div class="st-pv-in" x-show="tab !== 'shapes'">
                             <div class="st-pv-top"><span class="st-pv-name">{{ filament()->getBrandName() }}</span><span class="st-pv-icon"><x-filament::icon icon="tabler-bell" class="st-i" /></span><span class="st-pv-btn">{{ $t('pv_create') }}</span></div>
                             <div class="st-pv-chips"><span class="is-on">{{ $t('pv_all') }}</span><span>Minecraft</span><span>Valheim</span></div>
                             <div class="st-pv-card">
@@ -536,6 +604,7 @@
             tab: stView.tab,
             mode: stView.mode || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
             sheet: false,
+            mark: null,
             base: '',
             init() {
                 this.readLib();
@@ -649,22 +718,46 @@
             ratio(a, b) { const [x, y] = [this.lum(a), this.lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); },
             on(c) { return this.ratio(c, '#ffffff') >= this.ratio(c, '#111118') ? '#ffffff' : '#111118'; },
             font(key, generic) { const f = [...this.lib.fonts, ...this.lib.uploaded].find(x => x.key === key); return f ? f.stack : 'inherit'; },
-            palette() {
+            // The colours of one mode; without a mode, of the one the preview shows.
+            palette(mode) {
                 const t = this.data.theme;
-                if (core) return t[this.mode];
+                mode = mode || this.mode;
+                if (core) return t[mode];
                 // Pelican makes every grey from one colour, and a lighter accent for dark mode.
-                const g = this.hex(t.gray), L = this.mode === 'light', l = t.light;
+                const g = this.hex(t.gray), L = mode === 'light', l = t.light;
                 return L
                     ? { accent: l.accent, bg: this.mix(g, '#ffffff', .96), surface: '#ffffff', raised: this.mix(g, '#ffffff', .92), line: this.mix(g, '#ffffff', .82), ink: this.mix(g, '#000000', .8), muted: g, ok: l.ok, warn: l.warn, danger: l.danger }
                     : { accent: this.mix(l.accent, '#ffffff', .25), bg: this.mix(g, '#000000', .88), surface: this.mix(g, '#000000', .8), raised: this.mix(g, '#000000', .7), line: this.mix(g, '#000000', .62), ink: this.mix(g, '#ffffff', .96), muted: this.mix(g, '#ffffff', .45), ok: this.mix(l.ok, '#ffffff', .45), warn: this.mix(l.warn, '#ffffff', .45), danger: this.mix(l.danger, '#ffffff', .45) };
             },
+            // Light and dark both: a theme is used in both, whichever the preview shows.
             readability() {
-                const p = this.palette();
-                return [
-                    { key: 'text', label: @js(__('simplify-themes::themes.contrast_text')), ratio: this.ratio(p.ink, p.surface) },
-                    { key: 'muted', label: @js(__('simplify-themes::themes.contrast_muted')), ratio: this.ratio(p.muted, p.surface) },
-                    { key: 'button', label: @js(__('simplify-themes::themes.contrast_button')), ratio: this.ratio(this.on(p.accent), p.accent) },
-                ];
+                const names = @js(['light' => $t('light'), 'dark' => $t('dark')]);
+                return ['light', 'dark'].flatMap((mode) => {
+                    const p = this.palette(mode), b = this.buttonColour(mode);
+                    return [
+                        { key: mode + 'text', label: names[mode] + ' · ' + @js($t('contrast_text')), ratio: this.ratio(p.ink, p.surface) },
+                        { key: mode + 'muted', label: names[mode] + ' · ' + @js($t('contrast_muted')), ratio: this.ratio(p.muted, p.surface) },
+                        { key: mode + 'button', label: names[mode] + ' · ' + @js($t('contrast_button')), ratio: this.ratio(this.on(b), b) },
+                    ];
+                });
+            },
+            // Corners per part (Theme::corner does the same on the panel): a part without its own value follows Corners.
+            round: @js($round),
+            linked(part) { return this.data.theme['radius_' + part] === null || this.data.theme['radius_' + part] === undefined; },
+            corner(part) {
+                const t = this.data.theme;
+                if (!this.linked(part)) return t['radius_' + part];
+                return part === 'btn' || part === 'field' ? Math.round(t.radius * .72) : part === 'badge' ? this.round : t.radius;
+            },
+            // Unlinking starts from what the part has now, so nothing jumps.
+            chain(part) { this.data.theme['radius_' + part] = this.linked(part) ? this.corner(part) : null; },
+            cornerText(v) { return v >= this.round ? @js($t('round')) : v + 'px'; },
+            cornerPx(part) { const v = this.corner(part); return v >= this.round ? '999px' : v + 'px'; },
+            // The main button's colour in one mode: its own, or the accent.
+            buttonColour(mode) { const t = this.data.theme; return (core && t[mode === 'dark' ? 'btn_colour_dark' : 'btn_colour']) || this.palette(mode).accent; },
+            buttonFollows(on) {
+                const t = this.data.theme;
+                t.btn_colour = on ? null : t.light.accent; t.btn_colour_dark = on ? null : t.dark.accent;
             },
             // Fade: the light background colour over the picture in light mode, black in dark mode (as on the panel).
             veil() { const [r, g, b] = this.mode === 'light' ? this.rgb(this.data.theme.light.bg) : [0, 0, 0]; return 'rgb(' + r + ' ' + g + ' ' + b + ' / ' + (this.data.theme.dim / 100) + ')'; },
@@ -705,8 +798,10 @@
                 const glass = core && t[this.bgKey()] !== 'plain' ? t.glass : 0;
                 const shadow = { none: 'none', soft: '0 4px 14px rgb(0 0 0 / .12)', strong: '0 10px 28px rgb(0 0 0 / .28)' }[core ? t.shadow : 'soft'];
                 const line = !core ? p.line : t.lines === 'subtle' ? this.mix(p.line, p.surface, .45) : t.lines === 'strong' ? this.mix(p.line, p.ink, .18) : p.line;
-                const follow = core && t.console === 'follow';
+                const follow = core && t.console === 'follow', button = this.buttonColour(this.mode);
+                const parts = core ? Object.fromEntries(@js(array_keys($parts)).map((part) => ['--pv-r-' + part, this.cornerPx(part)])) : {};
                 return {
+                    ...parts, '--pv-btn': button, '--pv-btn-on': this.on(button), '--pv-bh': { compact: 26, normal: 30, large: 36 }[core ? t.btn_size : 'normal'] + 'px',
                     '--pv-bg': t[this.bgKey()] === 'gradient' ? this.gradCss(this.g(), false) : p.bg,
                     '--pv-surface': glass ? `color-mix(in srgb, ${p.surface} ${100 - glass}%, transparent)` : p.surface,
                     '--pv-raised': p.raised, '--pv-ink': p.ink, '--pv-muted': p.muted, '--pv-line': line,
