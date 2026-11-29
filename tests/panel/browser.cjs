@@ -103,6 +103,7 @@ async function run(browser, viewport, scheme, saves) {
       const halves = cards[0] ? [...cards[0].querySelectorAll('.st-card-half')].map((h) => Math.round(h.getBoundingClientRect().width)) : [];
       return { names: cards.map((c) => c.dataset.themeCard), halves, mine: document.querySelectorAll('.st-card[data-mine]').length, everyone: document.querySelectorAll('.st-tag.is-everyone').length, notInUse: document.body.innerText.includes('Not in use') };
     });
+    say('Simplify, the standard look, is the first card', overview.names[0] === 'Simplify', { first: overview.names[0] });
     say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Belzebub58') && !overview.notInUse, overview);
     say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
     say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);

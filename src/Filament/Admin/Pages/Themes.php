@@ -167,8 +167,8 @@ final class Themes extends Page
     }
 
     /**
-     * The cards of the overview: the panel's own themes, then the built-in ones (Simplify first). `used` lists who uses
-     * a theme (everyone, admins, you, status), `mine` marks the one this admin sees.
+     * The cards of the overview: Simplify's own look first (the standard), then the panel's own themes, then the other
+     * built-in ones. `used` lists who uses a theme (everyone, admins, you, status), `mine` marks the one this admin sees.
      *
      * @return list<array{id: int, name: string, data: array<string, mixed>, builtin: bool, used: list<string>, mine: bool}>
      */
@@ -180,7 +180,7 @@ final class Themes extends Page
             $card = ['id' => $theme['id'], 'name' => $theme['name'], 'data' => $theme['data'], 'builtin' => $theme['builtin'] !== null];
             $card['builtin'] ? $builtIn[] = $card : $own[] = $card;
         }
-        $all = [...$own, ['id' => 0, 'name' => 'Simplify', 'data' => Presets::simplify(), 'builtin' => true], ...$builtIn];
+        $all = [['id' => 0, 'name' => 'Simplify', 'data' => Presets::simplify(), 'builtin' => true], ...$own, ...$builtIn];
 
         return array_map(fn (array $card) => $card + ['used' => $this->usedBy($card['id']), 'mine' => $card['id'] === $mine], $all);
     }

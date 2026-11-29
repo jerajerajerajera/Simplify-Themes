@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Themes overview**: Simplify, the standard look, is the first card; your own themes follow.
+
 ## 2.0.0-beta.4
 
 - **Phone**: Live preview opened with only its title on an iPhone; it shows the preview again. The Live preview button
