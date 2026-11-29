@@ -11,7 +11,7 @@
         $groups = ['brand' => ['accent'], 'backgrounds' => ['bg', 'surface', 'raised'], 'text' => ['ink', 'muted', 'line'], 'status' => ['ok', 'warn', 'danger']];
         $parts = \Simplify\Themes\Support\Theme::PARTS;
         $round = \Simplify\Themes\Support\Theme::ROUND;
-        $tabs = ['name' => 'tabler-forms', 'colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []);
+        $tabs = ['colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []);
         // The overview's starting layout needs a Simplify that asks add-ons for it.
         $layout = $core && method_exists('Simplify\Core\Addons\Addon', 'overviewDefaults');
     @endphp
@@ -101,6 +101,14 @@
 
         {{-- One theme opened: built-in themes are shown, not changed (a disabled fieldset). --}}
         <div class="st-editor" @unless ($editing) hidden @endunless>
+        {{-- The name belongs to the whole theme, so it stands above the tabs. --}}
+        <div class="st-namebar">
+            <label for="st-name">{{ $t('name') }}</label>
+            <div>
+                <input id="st-name" type="text" class="st-input" maxlength="40" x-model="data.name" @disabled(! $editable)>
+                @error('data.name')<p class="st-error">{{ $message }}</p>@enderror
+            </div>
+        </div>
         <div class="st-bar">
             <div class="st-tabs" role="tablist">
                 @foreach ($tabs as $key => $icon)
@@ -114,20 +122,6 @@
 
         <div class="st-split">
             <fieldset class="st-edit" @unless ($editable) disabled @endunless>
-                {{-- Name --}}
-                <section x-show="tab === 'name'" x-cloak>
-                    <div class="st-sec">
-                        <h3>{{ $t('tab_name') }}</h3>
-                        <div class="st-field">
-                            <label for="st-name">{{ $t('name') }}</label>
-                            <div>
-                                <input id="st-name" type="text" class="st-input" maxlength="40" x-model="data.name">
-                                @error('data.name')<p class="st-error">{{ $message }}</p>@enderror
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
                 {{-- Colours --}}
                 <section x-show="tab === 'colours'" x-cloak>
                     <div class="st-sec">
@@ -266,37 +260,6 @@
                         <div class="st-field" x-show="g().repeat"><span>{{ $t('grad_size') }}</span><div class="st-range"><input type="range" min="5" max="100" x-model.number="g().size" aria-label="{{ $t('grad_size') }}"><output x-text="g().size + '%'"></output></div></div>
                     </div>
                     <div class="st-sec">
-                        <h3>{{ $t('effect') }}</h3>
-                        <p class="st-hint">{{ $t('effect_help') }}</p>
-                        <div class="st-choices st-fxs">
-                            @foreach ($effects as $effect)
-                                <button type="button" class="st-choice" x-on:click="pickEffect('{{ $effect }}')" :aria-pressed="data.theme.effect === '{{ $effect }}'">
-                                    <canvas class="st-fx-thumb" data-fx="{{ $effect }}" :style="{ background: palette().bg }" aria-hidden="true"></canvas><b>{{ $t('fx_'.$effect) }}</b>
-                                </button>
-                            @endforeach
-                        </div>
-                        <div x-show="data.theme.effect !== 'none'">
-                            @foreach (['amount' => [20, 250], 'speed' => [10, 250], 'size' => [50, 250], 'strength' => [10, 100], 'glow' => [0, 100]] as $key => [$min, $max])
-                                <div class="st-field"><span>{{ $t('fx_'.$key) }}</span><div class="st-range"><input type="range" min="{{ $min }}" max="{{ $max }}" step="5" x-model.number="data.theme.fx_{{ $key }}" aria-label="{{ $t('fx_'.$key) }}"><output x-text="data.theme.fx_{{ $key }} + '%'"></output></div></div>
-                            @endforeach
-                            <div class="st-field"><span>{{ $t('fx_direction') }}<small>{{ $t('fx_direction_help') }}</small></span>
-                                <div class="st-dirbox">
-                                    <div class="st-dial" role="slider" tabindex="0" aria-label="{{ $t('fx_direction') }}" aria-valuemin="0" aria-valuemax="359" :aria-valuenow="data.theme.fx_dir"
-                                        x-on:pointerdown="dial($event, true, (d) => data.theme.fx_dir = d)" x-on:pointermove="dial($event, false, (d) => data.theme.fx_dir = d)" x-on:keydown="dialKey($event, data.theme.fx_dir, (d) => data.theme.fx_dir = d)">
-                                        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="st-dial-ring"/><path d="M50 8v7M92 50h-7M50 92v-7M8 50h7" class="st-dial-ticks"/><g class="st-dial-hand" :style="{ transform: 'rotate(' + data.theme.fx_dir + 'deg)' }"><path d="M50 50V14"/><path d="M43 22l7-10 7 10" class="st-dial-tip"/></g><circle cx="50" cy="50" r="4" class="st-dial-tip"/></svg>
-                                    </div>
-                                    <output x-text="data.theme.fx_dir + '°'"></output>
-                                </div>
-                            </div>
-                            <div class="st-field"><span>{{ $t('fx_colour') }}</span>
-                                <div class="st-fx-colour">
-                                    <label class="st-switch"><input type="checkbox" :checked="data.theme.fx_colour === null" x-on:change="data.theme.fx_colour = $event.target.checked ? null : palette().accent"><i></i><span>{{ $t('fx_follow') }}</span></label>
-                                    <input type="color" :value="data.theme.fx_colour || palette().accent" x-on:input="data.theme.fx_colour = $event.target.value" :disabled="data.theme.fx_colour === null" aria-label="{{ $t('fx_colour') }}">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="st-sec">
                         <div class="st-sec-head"><h3>{{ $t('pictures') }}</h3>
                             {{-- The new picture becomes the background of the mode being changed: light, or dark (TH-B15). --}}
                             <button type="button" class="st-btn st-upload-image" x-on:click="$wire.mountAction('uploadImage', { dark: mode === 'dark' })"><x-filament::icon icon="tabler-upload" class="st-i" />{{ $t('image_upload') }}</button>
@@ -330,6 +293,38 @@
                             <div class="st-field"><span>{{ $t('glass') }}<small>{{ $t('glass_help') }}</small></span><div class="st-range"><input type="range" min="0" max="50" x-model.number="data.theme.glass"><output x-text="data.theme.glass + '%'"></output></div></div>
                         </div>
                     @endif
+                    {{-- Last: the moving effect lies over whichever background is chosen above. --}}
+                    <div class="st-sec">
+                        <h3>{{ $t('effect') }}</h3>
+                        <p class="st-hint">{{ $t('effect_help') }}</p>
+                        <div class="st-choices st-fxs">
+                            @foreach ($effects as $effect)
+                                <button type="button" class="st-choice" x-on:click="pickEffect('{{ $effect }}')" :aria-pressed="data.theme.effect === '{{ $effect }}'">
+                                    <canvas class="st-fx-thumb" data-fx="{{ $effect }}" :style="{ background: palette().bg }" aria-hidden="true"></canvas><b>{{ $t('fx_'.$effect) }}</b>
+                                </button>
+                            @endforeach
+                        </div>
+                        <div x-show="data.theme.effect !== 'none'">
+                            @foreach (['amount' => [20, 250], 'speed' => [10, 250], 'size' => [50, 250], 'strength' => [10, 100], 'glow' => [0, 100]] as $key => [$min, $max])
+                                <div class="st-field"><span>{{ $t('fx_'.$key) }}</span><div class="st-range"><input type="range" min="{{ $min }}" max="{{ $max }}" step="5" x-model.number="data.theme.fx_{{ $key }}" aria-label="{{ $t('fx_'.$key) }}"><output x-text="data.theme.fx_{{ $key }} + '%'"></output></div></div>
+                            @endforeach
+                            <div class="st-field"><span>{{ $t('fx_direction') }}<small>{{ $t('fx_direction_help') }}</small></span>
+                                <div class="st-dirbox">
+                                    <div class="st-dial" role="slider" tabindex="0" aria-label="{{ $t('fx_direction') }}" aria-valuemin="0" aria-valuemax="359" :aria-valuenow="data.theme.fx_dir"
+                                        x-on:pointerdown="dial($event, true, (d) => data.theme.fx_dir = d)" x-on:pointermove="dial($event, false, (d) => data.theme.fx_dir = d)" x-on:keydown="dialKey($event, data.theme.fx_dir, (d) => data.theme.fx_dir = d)">
+                                        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" class="st-dial-ring"/><path d="M50 8v7M92 50h-7M50 92v-7M8 50h7" class="st-dial-ticks"/><g class="st-dial-hand" :style="{ transform: 'rotate(' + data.theme.fx_dir + 'deg)' }"><path d="M50 50V14"/><path d="M43 22l7-10 7 10" class="st-dial-tip"/></g><circle cx="50" cy="50" r="4" class="st-dial-tip"/></svg>
+                                    </div>
+                                    <output x-text="data.theme.fx_dir + '°'"></output>
+                                </div>
+                            </div>
+                            <div class="st-field"><span>{{ $t('fx_colour') }}</span>
+                                <div class="st-fx-colour">
+                                    <label class="st-switch"><input type="checkbox" :checked="data.theme.fx_colour === null" x-on:change="data.theme.fx_colour = $event.target.checked ? null : palette().accent"><i></i><span>{{ $t('fx_follow') }}</span></label>
+                                    <input type="color" :value="data.theme.fx_colour || palette().accent" x-on:input="data.theme.fx_colour = $event.target.value" :disabled="data.theme.fx_colour === null" aria-label="{{ $t('fx_colour') }}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 {{-- Fonts --}}

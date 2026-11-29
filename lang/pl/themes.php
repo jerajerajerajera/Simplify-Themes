@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Mój motyw',
     'my_theme_help' => 'Wybierz, jak panel wygląda dla ciebie.',
     'panel_default' => 'Domyślny panelu (:name)',
-    'tab_name' => 'Nazwa',
     'open' => 'Otwórz',
     'rename' => 'Zmień nazwę',
     'all_themes' => 'Wszystkie motywy',

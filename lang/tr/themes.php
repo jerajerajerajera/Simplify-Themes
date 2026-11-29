@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Temam',
     'my_theme_help' => 'Panelin sizin için nasıl görüneceğini seçin.',
     'panel_default' => 'Panel varsayılanı (:name)',
-    'tab_name' => 'Ad',
     'open' => 'Aç',
     'rename' => 'Yeniden adlandır',
     'all_themes' => 'Tüm temalar',

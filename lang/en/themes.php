@@ -222,7 +222,6 @@ return [
     'my_theme' => 'My theme',
     'my_theme_help' => 'Pick how the panel looks for you.',
     'panel_default' => 'Panel default (:name)',
-    'tab_name' => 'Name',
     'open' => 'Open',
     'rename' => 'Rename',
     'all_themes' => 'All themes',

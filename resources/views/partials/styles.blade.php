@@ -9,6 +9,11 @@
         --st-muted: var(--ps-muted, #a1a1aa); --st-line: var(--ps-line, #ffffff1a); --st-warn: var(--ps-warn, #fbbf24); --st-ok: var(--ps-ok, #4ade80); --st-primary: var(--primary-500, #3b82f6); }
     [x-cloak] { display: none !important; }
     .st-i { width: 16px; height: 16px; flex: none; }
+    .st-namebar { display: flex; align-items: center; gap: 12px; padding: 4px 0 12px; }
+    .st-namebar label { color: var(--st-muted); font-size: 13px; font-weight: 600; }
+    .st-namebar > div { flex: 1; min-width: 0; max-width: 320px; }
+    .st-namebar .st-input { width: 100%; }
+    .st-core .st-namebar { padding-left: 16px; }
     .st-bar { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--st-line); }
     .st-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
     .st-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--st-muted); font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -247,6 +252,9 @@
     @media (max-width: 900px) {
         .st-split { grid-template-columns: minmax(0, 1fr); }
         .st-sec { padding-right: 0; }
+        /* With Simplify the page's box scrolls: the same room on the right as on the left keeps cards and fields in the
+           middle, and out from under the scroll bar (TH-B20). */
+        .st-core .st-sec, .st-core .st-namebar { padding-right: 16px; }
         .st-pelican .st-edit { padding-right: 0; }
         .st-peek { display: inline-flex; }
         .st-close { display: inline-flex; }

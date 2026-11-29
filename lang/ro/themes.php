@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Tema mea',
     'my_theme_help' => 'Alege cum arată panoul pentru tine.',
     'panel_default' => 'Implicita panoului (:name)',
-    'tab_name' => 'Nume',
     'open' => 'Deschide',
     'rename' => 'Redenumește',
     'all_themes' => 'Toate temele',

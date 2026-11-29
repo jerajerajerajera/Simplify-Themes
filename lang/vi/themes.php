@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Giao diện của tôi',
     'my_theme_help' => 'Chọn cách bảng điều khiển hiển thị với bạn.',
     'panel_default' => 'Mặc định của bảng (:name)',
-    'tab_name' => 'Tên',
     'open' => 'Mở',
     'rename' => 'Đổi tên',
     'all_themes' => 'Tất cả giao diện',

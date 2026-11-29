@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Saját téma',
     'my_theme_help' => 'Válaszd ki, hogyan nézzen ki számodra a panel.',
     'panel_default' => 'A panel alapértelmezése (:name)',
-    'tab_name' => 'Név',
     'open' => 'Megnyitás',
     'rename' => 'Átnevezés',
     'all_themes' => 'Összes téma',

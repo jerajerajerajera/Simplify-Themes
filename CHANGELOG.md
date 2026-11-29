@@ -3,6 +3,10 @@
 ## Unreleased
 
 - **Themes overview**: Simplify, the standard look, is the first card; your own themes follow.
+- **Editor**: the theme's name is a field above the tabs instead of a tab of its own.
+- **Background**: a background and its own settings come first (gradient, or your pictures with Fade, Blur and Fit), then
+  see-through cards, and the effect last.
+- **Phone**: the theme cards and the editor's fields stand in the middle of the page, clear of the scroll bar.
 
 ## 2.0.0-beta.4
 

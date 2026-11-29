@@ -222,7 +222,6 @@ return [
     'my_theme' => 'Mijn thema',
     'my_theme_help' => 'Kies hoe het paneel er voor jou uitziet.',
     'panel_default' => 'Standaard van het paneel (:name)',
-    'tab_name' => 'Naam',
     'open' => 'Openen',
     'rename' => 'Naam wijzigen',
     'all_themes' => 'Alle thema\'s',

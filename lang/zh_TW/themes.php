@@ -222,7 +222,6 @@ return [
     'my_theme' => '我的主題',
     'my_theme_help' => '選擇面板對你呈現的外觀。',
     'panel_default' => '面板預設 (:name)',
-    'tab_name' => '名稱',
     'open' => '開啟',
     'rename' => '重新命名',
     'all_themes' => '所有主題',

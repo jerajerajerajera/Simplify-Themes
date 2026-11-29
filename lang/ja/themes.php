@@ -222,7 +222,6 @@ return [
     'my_theme' => 'マイテーマ',
     'my_theme_help' => '自分に表示するパネルの見た目を選びます。',
     'panel_default' => 'パネルのデフォルト (:name)',
-    'tab_name' => '名前',
     'open' => '開く',
     'rename' => '名前を変更',
     'all_themes' => 'すべてのテーマ',
