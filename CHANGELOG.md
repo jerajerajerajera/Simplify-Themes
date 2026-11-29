@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Phone**: Live preview opened with only its title on an iPhone; it shows the preview again. The Live preview button
+  is an icon on a phone, so the tabs have more room.
 - **Themes overview**: every theme is a card with its light and dark look, its font, background and effect, and who
   uses it (Everyone, Admins, You, Status page). The theme you see has an outline. A click opens it; ⋯ on a card opens,
   duplicates, renames, exports or deletes it. A theme in use cannot be deleted.

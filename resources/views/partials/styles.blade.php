@@ -252,6 +252,10 @@
         .st-close { display: inline-flex; }
         .st-side { position: fixed; inset: auto 0 0 0; top: 90px; z-index: 40; height: auto; padding: 10px 14px 18px; border: 0; border-radius: 20px 20px 0 0; background: var(--st-surface); box-shadow: 0 -10px 40px rgb(0 0 0 / .25); transform: translateY(105%); visibility: hidden; pointer-events: none; transition: transform .2s, visibility 0s .2s; }
         .st-side.is-open { transform: none; visibility: visible; pointer-events: auto; transition: transform .2s; }
+        /* The sheet is as high as its preview, so the preview takes its own height here. As a share of a sheet without
+           a fixed height it is 0px in Safari: the sheet opened with only its title (TH-B19). */
+        .st-side { max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); }
+        .st-pv { flex: 0 1 auto; overflow-y: auto; }
         .st-scrim { position: fixed; inset: 0; z-index: 39; display: block; background: rgb(0 0 0 / .35); }
         .st-colhead, .st-row { grid-template-columns: 96px 1fr 1fr; gap: 6px; }
         .st-row-one { grid-template-columns: 110px minmax(0, 1fr); }
@@ -259,6 +263,11 @@
         .st-part .st-range { grid-column: 1 / -1; max-width: none; }
         .st-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
         .st-choices { grid-template-columns: 1fr 1fr; }
+    }
+    /* On a phone the tabs need the room: Live preview is its icon alone. */
+    @media (max-width: 600px) {
+        .st-peek { flex: none; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
+        .st-peek span { display: none; }
     }
     @media (prefers-reduced-motion: reduce) { .st-side, .st-switch i, .st-switch i::after { transition: none; } }
 </style>
