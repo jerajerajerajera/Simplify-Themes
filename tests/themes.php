@@ -187,6 +187,7 @@ check(! str_contains(Css::build($clean([]), $url, [], []), 'ps-card-background')
 $cardsCss = Css::build($clean(['cards' => 'picture']), $url, [], []);
 check(str_contains($cardsCss, '.ps-server-grid:not(.is-list):not(.is-compact) .ps-card-background[src]:not([src=""]){display:block !important')
     && str_contains($cardsCss, ':has(.ps-status.offline) .ps-card-background{filter:grayscale(') && str_contains($cardsCss, 'backdrop-filter:blur(10px)'), 'Picture fills grid cards with their picture, greys an offline one and frosts the badges');
+check(str_contains($cardsCss, '.ps-card-icons{visibility:hidden}') && str_contains($cardsCss, '.ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px'), 'Picture puts the player count top left, in place of the icon');
 
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;
 // the list (embed.js) reads --simplify-embed-*.

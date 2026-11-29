@@ -10,6 +10,8 @@
 - Simplify's own look is a theme card, and **Belzebub58** is a new built-in theme: dark slate, picture server cards and
   a red accent, after belzebub58's own overview. Built-in themes can be used and duplicated, not changed.
 - Let people pick and Status page are now on the overview, under **For everyone**.
+- **Server cards: Picture** shows the player count at the top left of each card, where the icon was; the picture
+  already shows which server it is.
 
 ## 2.0.0-beta.3
 
