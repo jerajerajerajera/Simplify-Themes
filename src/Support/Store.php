@@ -34,11 +34,13 @@ final class Store
         }
         $fonts = Theme::fontKeys(self::uploadedFonts());
         $images = array_column(Files::all('image'), 'id');
+        // A built-in theme always looks as this version draws it, also before an admin opens Themes after an update.
+        $built = Presets::builtIn();
 
         return self::$themes = DB::table(self::THEMES)->orderBy('id')->get()->map(fn ($row) => [
             'id' => (int) $row->id,
             'name' => (string) $row->name,
-            'data' => Theme::clean((array) json_decode((string) $row->data, true), $fonts, $images),
+            'data' => Theme::clean(isset($row->builtin, $built[$row->builtin]) ? $built[$row->builtin][1] : (array) json_decode((string) $row->data, true), $fonts, $images),
             'builtin' => isset($row->builtin) ? (string) $row->builtin : null,
         ])->all();
     }

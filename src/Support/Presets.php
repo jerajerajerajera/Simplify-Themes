@@ -16,6 +16,7 @@ final class Presets
         'gray' => '#71717a', 'bg' => 'plain', 'bg_dark' => 'plain', 'image' => null, 'image_dark' => null, 'dim' => 10, 'blur' => 0, 'fit' => 'fill', 'glass' => 0,
         'font' => 'inter', 'head' => 'inter', 'mono' => 'inter',
         'radius' => 14, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
+        'card_title' => 'left', 'card_offline' => 'grey', 'card_offline_image' => null, 'layout_full' => 'off', 'layout_columns' => 'auto', 'layout_card' => 'normal',
         'effect' => 'none', 'fx_amount' => 100, 'fx_speed' => 100, 'fx_size' => 100, 'fx_strength' => 75, 'fx_glow' => 0, 'fx_dir' => 180, 'fx_colour' => null,
     ];
 
@@ -53,6 +54,7 @@ final class Presets
             'light' => ['accent' => '#c8102e', 'bg' => '#e7e9ed', 'surface' => '#f7f8fa', 'raised' => '#dde1e6', 'ink' => '#1c2027', 'muted' => '#5a626e', 'line' => '#c9ced6', 'ok' => '#15803d', 'warn' => '#a16207', 'danger' => '#c8102e'],
             'dark' => ['accent' => '#e5484d', 'bg' => '#21252b', 'surface' => '#272b32', 'raised' => '#30353d', 'ink' => '#e9ecf0', 'muted' => '#9aa3ae', 'line' => '#3a4049', 'ok' => '#4ade80', 'warn' => '#facc15', 'danger' => '#f87171'],
             'gray' => '#6b7280', 'radius' => 10, 'shadow' => 'none', 'lines' => 'subtle', 'cards' => 'picture', 'glass' => 30,
+            'card_title' => 'hidden', 'layout_full' => 'on', 'layout_columns' => '4', 'layout_card' => 'wide',
         ]],
     ];
 

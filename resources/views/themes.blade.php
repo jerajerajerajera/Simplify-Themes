@@ -8,7 +8,9 @@
         $roles = \Simplify\Themes\Support\Theme::ROLES;
         $pelican = ['accent' => 'light', 'gray' => null, 'ok' => 'light', 'warn' => 'light', 'danger' => 'light'];
         $effects = \Simplify\Themes\Support\Theme::CHOICES['effect'];
-        $tabs = ['name' => 'tabler-forms', 'colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded'] : []);
+        $tabs = ['name' => 'tabler-forms', 'colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []);
+        // The overview's starting layout needs a Simplify that asks add-ons for it.
+        $layout = $core && method_exists('Simplify\Core\Addons\Addon', 'overviewDefaults');
     @endphp
 
     <style>
@@ -358,16 +360,6 @@
                                     </div>
                                 </div>
                             @endforeach
-                            <div class="st-field"><span>{{ $t('cards') }}</span>
-                                <div>
-                                    <div class="st-seg">
-                                        @foreach (['standard', 'picture'] as $option)
-                                            <button type="button" x-on:click="data.theme.cards = '{{ $option }}'" :aria-pressed="data.theme.cards === '{{ $option }}'">{{ $t('cards_'.$option) }}</button>
-                                        @endforeach
-                                    </div>
-                                    <p class="st-hint">{{ $t('cards_help') }}</p>
-                                </div>
-                            </div>
                         </div>
                         <div class="st-sec">
                             <h3>{{ $t('console') }}</h3>
@@ -388,6 +380,80 @@
                                 </div>
                             </div>
                         </div>
+                    </section>
+                    {{-- Server cards: everything about the overview's server cards (with Simplify only). --}}
+                    <section x-show="tab === 'cards'" x-cloak>
+                        <div class="st-sec">
+                            <h3>{{ $t('tab_cards') }}</h3>
+                            <p class="st-hint">{{ $t('cards_tab_help') }}</p>
+                            <div class="st-field"><span>{{ $t('cards') }}</span>
+                                <div>
+                                    <div class="st-seg">
+                                        @foreach (['standard', 'picture'] as $option)
+                                            <button type="button" x-on:click="data.theme.cards = '{{ $option }}'" :aria-pressed="data.theme.cards === '{{ $option }}'">{{ $t('cards_'.$option) }}</button>
+                                        @endforeach
+                                    </div>
+                                    <p class="st-hint">{{ $t('cards_help') }}</p>
+                                </div>
+                            </div>
+                            <div class="st-field"><span>{{ $t('card_title') }}</span>
+                                <div>
+                                    <div class="st-seg">
+                                        @foreach (['left', 'centre', 'logo', 'hidden'] as $option)
+                                            <button type="button" x-on:click="data.theme.card_title = '{{ $option }}'" :aria-pressed="data.theme.card_title === '{{ $option }}'">{{ $t('card_title_'.$option) }}</button>
+                                        @endforeach
+                                    </div>
+                                    <p class="st-hint">{{ $t('card_title_help') }}</p>
+                                </div>
+                            </div>
+                            <div class="st-field" x-show="data.theme.cards === 'picture'"><span>{{ $t('card_offline') }}</span>
+                                <div>
+                                    <div class="st-seg">
+                                        @foreach (['grey', 'dark', 'picture', 'drawing'] as $option)
+                                            <button type="button" x-on:click="offline('{{ $option }}')" :aria-pressed="data.theme.card_offline === '{{ $option }}'">{{ $t('card_offline_'.$option) }}</button>
+                                        @endforeach
+                                    </div>
+                                    <p class="st-hint">{{ $t('card_offline_help') }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="st-sec" x-show="data.theme.cards === 'picture' && data.theme.card_offline === 'picture'">
+                            <div class="st-sec-head"><h3>{{ $t('card_offline_image') }}</h3>
+                                <button type="button" class="st-btn st-upload-offline" x-on:click="$wire.mountAction('uploadImage', { offline: true })"><x-filament::icon icon="tabler-upload" class="st-i" />{{ $t('image_upload') }}</button>
+                            </div>
+                            @forelse ($lib['images'] as $image)
+                                <div class="st-file" wire:key="offline-{{ $image['id'] }}">
+                                    <span class="st-thumb" style="background-image: url('{{ $image['url'] }}')"></span>
+                                    <span class="st-file-meta">{{ $image['name'] }}<small>{{ number_format($image['size'] / 1024) }} KB</small></span>
+                                    <button type="button" class="st-btn" x-on:click="data.theme.card_offline_image = {{ $image['id'] }}" :aria-pressed="data.theme.card_offline_image === {{ $image['id'] }}">{{ $t('use_light') }}</button>
+                                </div>
+                            @empty
+                                <p class="st-empty">{{ $t('pictures_none') }}</p>
+                            @endforelse
+                        </div>
+                        @if ($layout)
+                            <div class="st-sec">
+                                <h3>{{ $t('layout') }}</h3>
+                                <p class="st-hint">{{ $t('layout_help') }}</p>
+                                <div class="st-field"><span>{{ $t('layout_full') }}</span>
+                                    <label class="st-switch"><input type="checkbox" :checked="data.theme.layout_full === 'on'" x-on:change="data.theme.layout_full = $event.target.checked ? 'on' : 'off'"><i></i><span>{{ $t('layout_full_help') }}</span></label>
+                                </div>
+                                <div class="st-field"><span>{{ $t('layout_columns') }}</span>
+                                    <div class="st-seg">
+                                        @foreach (['auto', '2', '3', '4', '5', '6'] as $option)
+                                            <button type="button" x-on:click="data.theme.layout_columns = '{{ $option }}'" :aria-pressed="data.theme.layout_columns === '{{ $option }}'">{{ $option === 'auto' ? $t('layout_auto') : $option }}</button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                <div class="st-field"><span>{{ $t('layout_card') }}</span>
+                                    <div class="st-seg">
+                                        @foreach (['narrow', 'normal', 'wide'] as $option)
+                                            <button type="button" x-on:click="data.theme.layout_card = '{{ $option }}'" :aria-pressed="data.theme.layout_card === '{{ $option }}'">{{ $t('layout_card_'.$option) }}</button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+                        @endif
                     </section>
                 @else
                     <p class="st-note"><x-filament::icon icon="tabler-info-circle" class="st-i" />{{ $t('needs_simplify') }}</p>
@@ -613,9 +679,16 @@
                 setTimeout(() => {
                     window.SimplifyUnsaved?.check();
                     if (detail.font) this.data.theme.font = detail.font;
-                    if (detail.image) { this.mode = detail.dark ? 'dark' : 'light'; this.usePicture(detail.image); }
+                    if (detail.image && detail.offline) { this.data.theme.card_offline_image = detail.image; this.data.theme.card_offline = 'picture'; }
+                    else if (detail.image) { this.mode = detail.dark ? 'dark' : 'light'; this.usePicture(detail.image); }
                     this.$nextTick(() => window.SimplifyUnsaved?.check());
                 }, 300);
+            },
+            // Own picture needs a picture: until one is picked, the first uploaded one (none yet: upload one).
+            offline(option) {
+                const t = this.data.theme;
+                t.card_offline = option;
+                if (option === 'picture' && t.card_offline_image === null && this.lib.images.length) t.card_offline_image = this.lib.images[0].id;
             },
             usePicture(id) {
                 const t = this.data.theme;

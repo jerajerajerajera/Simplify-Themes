@@ -185,8 +185,25 @@ check(str_contains($heads, ':root :is(.ps-host-group-head, .ps-host-health-bar, 
 // Picture server cards: only on the overview's card grid, only for cards with a picture, and nothing by default.
 check(! str_contains(Css::build($clean([]), $url, [], []), 'ps-card-background') && $clean(['cards' => 'art'])['cards'] === 'standard', 'cards stay standard unless Picture is picked');
 $cardsCss = Css::build($clean(['cards' => 'picture']), $url, [], []);
-check(str_contains($cardsCss, '.ps-server-grid:not(.is-list):not(.is-compact) .ps-card-background[src]:not([src=""]){display:block !important')
-    && str_contains($cardsCss, ':has(.ps-status.offline) .ps-card-background{filter:grayscale(') && str_contains($cardsCss, 'backdrop-filter:blur(10px)'), 'Picture fills grid cards with their picture, greys an offline one and frosts the badges');
+check(str_contains($cardsCss, ':has(> .ps-card-background[src]:not([src=""])) > .ps-card-background[src]:not([src=""]){display:block !important')
+    && str_contains($cardsCss, ':has(.ps-status.offline) > .ps-card-background{filter:grayscale(') && str_contains($cardsCss, 'backdrop-filter:blur(10px)'), 'Picture fills grid cards with their picture, greys an offline one and frosts the badges');
+// Server cards tab: the title, the offline look and the overview's starting layout.
+$off = fn (array $in, array $img = []) => Css::build($clean(['cards' => 'picture'] + $in), $url, [], $img);
+check(! str_contains($cardsCss, 'clip-path:inset(50%)') && ! str_contains($cardsCss, 'text-align:center'), 'the title stays left by default');
+check(str_contains(Css::build($clean(['card_title' => 'centre']), $url, [], []), '.ps-card-title{text-align:center}'), 'a centred title also works on standard cards');
+check(str_contains($off(['card_title' => 'hidden']), '.ps-card-title-row h3{position:absolute !important;width:1px'), 'a hidden title stays for screen readers only');
+check(str_contains($off(['card_title' => 'logo']), '.ps-card-title:has(.ps-card-logo[src]:not([src=""])) .ps-card-title-row h3'), 'a logo only replaces the name where the server has one');
+check(str_contains($off(['card_offline' => 'dark']), '> .ps-card-background{filter:brightness(.45)') && ! str_contains($off(['card_offline' => 'dark']), 'grayscale('), 'Dark picture darkens an offline card');
+$drawn = $off(['card_offline' => 'drawing']);
+check(str_contains($drawn, ':not(:has(.ps-status.offline))') && ! str_contains($drawn, 'grayscale('), 'Offline drawing leaves an offline card as the core draws it');
+$img = '/simplify-themes/file/'.str_repeat('b', 32).'.webp';
+$own = $off(['card_offline' => 'picture', 'card_offline_image' => 3], [3 => $img]);
+check(str_contains($own, ':has(.ps-status.offline){background:url("'.$img.'") center/cover') && str_contains($own, ', :has(.ps-status.offline))'), 'Own picture shows on every offline card, also one without a banner');
+check($clean(['cards' => 'picture', 'card_offline' => 'picture'])['card_offline'] === 'grey' && $clean(['card_offline_image' => 99])['card_offline_image'] === null, 'Own picture without an uploaded picture falls back to grey');
+check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => 3]), 3, 'image') && ! Files::usedBy($clean(['cards' => 'picture', 'card_offline_image' => 3]), 3, 'image'), 'an offline card picture counts as in use only while it shows');
+$b = $clean(Presets::BUILT_IN['belzebub58'][1]);
+check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Belzebub58 hides the title and starts full width with 4 wide columns');
+check($clean(['layout_columns' => '9', 'layout_card' => 'huge'])['layout_columns'] === 'auto' && $clean([])['layout_card'] === 'normal', 'an unknown layout falls back to the overview as it is');
 check(str_contains($cardsCss, '.ps-card-icons{visibility:hidden}') && str_contains($cardsCss, '.ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px'), 'Picture puts the player count top left, in place of the icon');
 
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;

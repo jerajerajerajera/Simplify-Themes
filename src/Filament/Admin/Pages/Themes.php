@@ -378,7 +378,7 @@ final class Themes extends Page
                     return;
                 }
                 try {
-                    $this->dispatch('simplify-themes-uploaded', image: Files::storeImage($file), dark: (bool) ($arguments['dark'] ?? false));
+                    $this->dispatch('simplify-themes-uploaded', image: Files::storeImage($file), dark: (bool) ($arguments['dark'] ?? false), offline: (bool) ($arguments['offline'] ?? false));
                 } catch (RuntimeException $e) {
                     Notification::make()->title(__(self::T.$e->getMessage()))->danger()->send();
                 }

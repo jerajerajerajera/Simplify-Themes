@@ -25,6 +25,13 @@ final class Theme
         'console' => ['black', 'follow'],
         // Server cards on Simplify's overview: as the core draws them, or each server's picture filling its card.
         'cards' => ['standard', 'picture'],
+        // Server cards tab: the server's name on a grid card, and how an offline server's picture card looks.
+        'card_title' => ['left', 'centre', 'logo', 'hidden'],
+        'card_offline' => ['grey', 'dark', 'picture', 'drawing'],
+        // The overview's starting layout; each person can still change it under Customize (Simplify's own choices).
+        'layout_full' => ['off', 'on'],
+        'layout_columns' => ['auto', '2', '3', '4', '5', '6'],
+        'layout_card' => ['narrow', 'normal', 'wide'],
         'effect' => ['none', 'stars', 'snow', 'fireflies', 'rain', 'aurora', 'bubbles'],
     ];
 
@@ -75,13 +82,16 @@ final class Theme
         foreach (self::FONT_SLOTS as $slot) {
             $out[$slot] = in_array($in[$slot] ?? null, $fonts, true) ? $in[$slot] : $base[$slot];
         }
-        foreach (['image', 'image_dark'] as $key) {
+        foreach (['image', 'image_dark', 'card_offline_image'] as $key) {
             $id = is_numeric($in[$key] ?? null) ? (int) $in[$key] : null;
             $out[$key] = $id !== null && in_array($id, $images, true) ? $id : null;
         }
         // A theme from before dark had its own background keeps the one background for both.
         if (! in_array($in['bg_dark'] ?? null, self::CHOICES['bg_dark'], true)) {
             $out['bg_dark'] = $out['bg'];
+        }
+        if ($out['card_offline'] === 'picture' && $out['card_offline_image'] === null) {
+            $out['card_offline'] = 'grey';
         }
         if ($out['bg'] === 'image' && $out['image'] === null) {
             $out['bg'] = 'plain';
