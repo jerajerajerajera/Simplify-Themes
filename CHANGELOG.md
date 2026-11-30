@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 2.0.0-rc.1
+
+- First release candidate of 2.0.0.
 - Fixed: an imported theme with its own picture for offline server cards could show another picture, an upload of
   this panel that happened to have the same number. Import now leaves that picture out, like the backgrounds.
 - Fixed: a long word in another language, such as "Sternschnuppen" under Background › Effect in German, no longer
