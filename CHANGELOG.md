@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: an imported theme with its own picture for offline server cards could show another picture, an upload of
+  this panel that happened to have the same number. Import now leaves that picture out, like the backgrounds.
+
 ## 2.0.0-beta.5
 
 - **Snow**: the larger pieces are real snowflakes in three shapes that turn slowly; the small ones stay soft dots,
