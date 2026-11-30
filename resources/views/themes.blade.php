@@ -101,6 +101,15 @@
 
         {{-- One theme opened: built-in themes are shown, not changed (a disabled fieldset). --}}
         <div class="st-editor" @unless ($editing) hidden @endunless>
+        {{-- A built-in theme cannot be changed: say so where the eye is, with the way out, or the editor only looks
+             broken (TH-B23). --}}
+        @if ($editing && ! $editable)
+            <div class="st-locked" role="note">
+                <x-filament::icon icon="tabler-lock" class="st-i" />
+                <span>{{ $t('builtin_help') }}</span>
+                <button type="button" class="st-btn st-locked-copy" wire:click="duplicate({{ (int) $this->themeId }})"><x-filament::icon icon="tabler-copy" class="st-i" />{{ $t('duplicate') }}</button>
+            </div>
+        @endif
         {{-- The name belongs to the whole theme, so it stands above the tabs. --}}
         <div class="st-namebar">
             <label for="st-name">{{ $t('name') }}</label>

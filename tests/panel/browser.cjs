@@ -131,6 +131,7 @@ async function run(browser, viewport, scheme, saves) {
     // The name belongs to the whole theme: one field above the tabs, no tab of its own.
     const named = await page.evaluate(() => { const field = document.querySelector('#st-name'), bar = document.querySelector('.st-bar'); return { above: !!field && !!bar && field.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1, tabs: [...document.querySelectorAll('.st-tab')].map((t) => t.innerText.trim()) }; });
     say('the name is above the tabs, not a tab', named.above && !named.tabs.includes('Name') && named.tabs[0] === 'Colours', named);
+    say('a theme of your own has no locked notice', await page.locator('.st-locked').count() === 0 && await page.locator('fieldset.st-edit[disabled]').count() === 0);
     // Use for… in the title bar: Me, Admins and Everyone.
     await page.locator('.fi-header .fi-dropdown-trigger').first().click().catch(() => {});
     await page.locator('.fi-dropdown-list-item').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
@@ -435,6 +436,13 @@ async function belzebubShots(browser) {
       const before = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
       await openTheme('Belzebub58');
       say('a built-in theme opens read-only', await page.locator('fieldset.st-edit[disabled]').count() === 1);
+      // TH-B23: a theme that cannot be changed says so above the editor, with Duplicate as the way out, and its
+      // controls look locked instead of live.
+      const locked = await page.evaluate(() => { const note = document.querySelector('.st-locked'), copy = note && note.querySelector('.st-locked-copy'), part = document.querySelector('.st-edit section:not([style*="display: none"])'); return { note: !!note && note.getBoundingClientRect().height > 0, text: note ? note.innerText.trim().slice(0, 60) : '', copy: !!copy && !copy.disabled, pale: part ? Number(getComputedStyle(part).opacity) : 1 }; });
+      say('a built-in theme says it cannot be changed and offers Duplicate', locked.note && locked.text.startsWith('Built in') && locked.copy && locked.pale < 1, locked);
+      const said = await page.evaluate(() => (document.body.innerText.match(/Built in: use it as it is/g) || []).length);
+      say('the built-in notice is the only place that says it', said === 1, said);
+      await page.screenshot({ path: path.join(out, 'd1440-dark-editor-built-in.png') }).catch(() => {});
       await useFor('Everyone');
       await goto('/');
       const cards = await page.evaluate(([servers, pictures]) => {
