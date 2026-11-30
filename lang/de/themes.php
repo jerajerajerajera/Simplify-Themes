@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Schmal',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Breit',
+    'layout_game' => 'Spiel',
+    'layout_game_help' => 'Das Spiel oder Egg in der Ecke jeder Karte.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Bild',
     'cards_help' => 'Bild: Das Hintergrundbild jedes Servers füllt seine Karte in der Übersicht (Rasteransicht). Das Bild wählst du auf der Serverseite: Stift am Symbol › Server-Hintergrund.',

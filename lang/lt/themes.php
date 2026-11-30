@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Siaura',
     'layout_card_normal' => 'Įprasta',
     'layout_card_wide' => 'Plati',
+    'layout_game' => 'Žaidimas',
+    'layout_game_help' => 'Žaidimas arba egg kiekvienos kortelės kampe.',
     'cards_standard' => 'Įprastos',
     'cards_picture' => 'Paveikslėlis',
     'cards_help' => 'Paveikslėlis: kiekvieno serverio fono paveikslėlis užpildo jo kortelę apžvalgoje (tinklelis). Pasirinkite jį serverio puslapyje: pieštukas ant piktogramos › Serverio fonas.',

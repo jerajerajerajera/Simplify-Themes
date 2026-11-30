@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Hẹp',
     'layout_card_normal' => 'Bình thường',
     'layout_card_wide' => 'Rộng',
+    'layout_game' => 'Trò chơi',
+    'layout_game_help' => 'Trò chơi hoặc egg ở góc mỗi thẻ.',
     'cards_standard' => 'Tiêu chuẩn',
     'cards_picture' => 'Hình ảnh',
     'cards_help' => 'Hình ảnh: ảnh nền của mỗi máy chủ phủ kín thẻ của nó trong trang tổng quan (dạng lưới). Chọn ảnh trên trang máy chủ: bút chì trên biểu tượng › Nền máy chủ.',

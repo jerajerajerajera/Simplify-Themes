@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Smal',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Bred',
+    'layout_game' => 'Spel',
+    'layout_game_help' => 'Spelet eller ägget i hörnet av varje kort.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Bild',
     'cards_help' => 'Bild: varje servers bakgrundsbild fyller dess kort i översikten (rutnätsvy). Välj den på serverns sida: pennan på ikonen › Serverbakgrund.',

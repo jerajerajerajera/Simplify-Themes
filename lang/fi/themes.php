@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Kapea',
     'layout_card_normal' => 'Normaali',
     'layout_card_wide' => 'Leveä',
+    'layout_game' => 'Peli',
+    'layout_game_help' => 'Peli tai egg kunkin kortin kulmassa.',
     'cards_standard' => 'Vakio',
     'cards_picture' => 'Kuva',
     'cards_help' => 'Kuva: jokaisen palvelimen taustakuva täyttää sen kortin yleiskatsauksessa (ruudukko). Valitse se palvelimen sivulla: kuvakkeen kynä › Palvelimen tausta.',

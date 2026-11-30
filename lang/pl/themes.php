@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Wąska',
     'layout_card_normal' => 'Normalna',
     'layout_card_wide' => 'Szeroka',
+    'layout_game' => 'Gra',
+    'layout_game_help' => 'Gra lub egg w rogu każdej karty.',
     'cards_standard' => 'Standardowe',
     'cards_picture' => 'Obraz',
     'cards_help' => 'Obraz: obraz tła każdego serwera wypełnia jego kartę w przeglądzie (widok siatki). Wybierz go na stronie serwera: ołówek na ikonie › Tło serwera.',

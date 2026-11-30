@@ -503,6 +503,9 @@
                                         @endforeach
                                     </div>
                                 </div>
+                                <div class="st-field"><span>{{ $t('layout_game') }}</span>
+                                    <label class="st-switch"><input type="checkbox" :checked="data.theme.layout_game !== 'off'" x-on:change="data.theme.layout_game = $event.target.checked ? 'on' : 'off'"><i></i><span>{{ $t('layout_game_help') }}</span></label>
+                                </div>
                                 <div class="st-field"><span>{{ $t('layout_card') }}</span>
                                     <div class="st-seg">
                                         @foreach (['narrow', 'normal', 'wide'] as $option)

@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Stretta',
     'layout_card_normal' => 'Normale',
     'layout_card_wide' => 'Larga',
+    'layout_game' => 'Gioco',
+    'layout_game_help' => 'Il gioco o l\'egg nell\'angolo di ogni scheda.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Immagine',
     'cards_help' => 'Immagine: l’immagine di sfondo di ogni server riempie la sua scheda nella panoramica (vista a griglia). Sceglila nella pagina del server: la matita sull’icona › Sfondo del server.',

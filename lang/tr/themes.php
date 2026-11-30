@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Dar',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Geniş',
+    'layout_game' => 'Oyun',
+    'layout_game_help' => 'Her kartın köşesindeki oyun veya egg.',
     'cards_standard' => 'Standart',
     'cards_picture' => 'Resim',
     'cards_help' => 'Resim: her sunucunun arka plan resmi genel bakıştaki kartını doldurur (ızgara görünümü). Sunucu sayfasında seç: simgedeki kalem › Sunucu arka planı.',

@@ -66,7 +66,7 @@ final class ThemesAddon extends Addon
      * The overview's starting layout from the theme this person sees (Server cards tab); a choice of their own under
      * Customize stays first. Nothing while they see Simplify's own look.
      *
-     * @return array{fullWidth?: bool, columns?: string, cardWidth?: string}
+     * @return array{fullWidth?: bool, columns?: string, cardWidth?: string, showGame?: bool}
      */
     public function overviewDefaults(?User $user): array
     {
@@ -76,6 +76,8 @@ final class ThemesAddon extends Addon
             'fullWidth' => $theme['layout_full'] === 'on',
             'columns' => $theme['layout_columns'],
             'cardWidth' => $theme['layout_card'],
+            // A theme saved before this choice existed shows the badge, as Simplify does.
+            'showGame' => ($theme['layout_game'] ?? 'on') !== 'off',
         ];
     }
 }

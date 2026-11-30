@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => '窄',
     'layout_card_normal' => '一般',
     'layout_card_wide' => '寬',
+    'layout_game' => '遊戲',
+    'layout_game_help' => '每張卡片角落的遊戲或 egg',
     'cards_standard' => '標準',
     'cards_picture' => '圖片',
     'cards_help' => '圖片：每台伺服器的背景圖片填滿總覽中的卡片（格狀檢視）。在伺服器頁面點擊圖示上的鉛筆 › 伺服器背景 選擇圖片。',

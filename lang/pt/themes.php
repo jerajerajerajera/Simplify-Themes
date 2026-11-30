@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Estreito',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Largo',
+    'layout_game' => 'Jogo',
+    'layout_game_help' => 'O jogo ou egg no canto de cada cartão.',
     'cards_standard' => 'Padrão',
     'cards_picture' => 'Imagem',
     'cards_help' => 'Imagem: a imagem de fundo de cada servidor preenche o seu cartão na vista geral (grelha). Escolha-a na página do servidor: o lápis no ícone › Fundo do servidor.',

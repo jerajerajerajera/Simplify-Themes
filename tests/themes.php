@@ -204,6 +204,8 @@ check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', '
 $b = $clean(Presets::BUILT_IN['belzebub58'][1]);
 check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Belzebub58 hides the title and starts full width with 4 wide columns');
 check($clean(['layout_columns' => '9', 'layout_card' => 'huge'])['layout_columns'] === 'auto' && $clean([])['layout_card'] === 'normal', 'an unknown layout falls back to the overview as it is');
+check($clean([])['layout_game'] === 'on' && $clean(['layout_game' => 'maybe'])['layout_game'] === 'on' && $clean(['layout_game' => 'off'])['layout_game'] === 'off', 'the game badge shows unless a theme switches it off');
+check($b['layout_game'] === 'off', 'Belzebub58 hides the game badge, as its maker does');
 check(str_contains($cardsCss, '.ps-card-icons{visibility:hidden}') && str_contains($cardsCss, '.ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px'), 'Picture puts the player count top left, in place of the icon');
 
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;

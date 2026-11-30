@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => '窄',
     'layout_card_normal' => '普通',
     'layout_card_wide' => '宽',
+    'layout_game' => '游戏',
+    'layout_game_help' => '每张卡片角落的游戏或 egg',
     'cards_standard' => '标准',
     'cards_picture' => '图片',
     'cards_help' => '图片：每台服务器的背景图片铺满概览中的卡片（网格视图）。在服务器页面中点击图标上的铅笔 › 服务器背景 选择图片。',

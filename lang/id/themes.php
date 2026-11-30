@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Sempit',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Lebar',
+    'layout_game' => 'Game',
+    'layout_game_help' => 'Game atau egg di sudut setiap kartu.',
     'cards_standard' => 'Standar',
     'cards_picture' => 'Gambar',
     'cards_help' => 'Gambar: gambar latar setiap server memenuhi kartunya di ringkasan (tampilan kisi). Pilih di halaman server: pensil pada ikonnya › Latar server.',

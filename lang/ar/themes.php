@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'ضيق',
     'layout_card_normal' => 'عادي',
     'layout_card_wide' => 'عريض',
+    'layout_game' => 'اللعبة',
+    'layout_game_help' => 'اللعبة أو الـ egg في زاوية كل بطاقة.',
     'cards_standard' => 'عادية',
     'cards_picture' => 'صورة',
     'cards_help' => 'صورة: تملأ صورة خلفية كل خادم بطاقته في النظرة العامة (عرض الشبكة). اخترها في صفحة الخادم: القلم على أيقونته › خلفية الخادم.',

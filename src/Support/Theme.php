@@ -32,6 +32,8 @@ final class Theme
         'layout_full' => ['off', 'on'],
         'layout_columns' => ['auto', '2', '3', '4', '5', '6'],
         'layout_card' => ['narrow', 'normal', 'wide'],
+        // The game or egg badge in the corner of each card (Simplify's Customize › Show on each card › Game).
+        'layout_game' => ['on', 'off'],
         'effect' => ['none', 'stars', 'snow', 'fireflies', 'rain', 'aurora', 'bubbles'],
         // Buttons (Shapes): how the main button is filled, and how tall every button is.
         'btn_style' => ['solid', 'soft', 'outline'],

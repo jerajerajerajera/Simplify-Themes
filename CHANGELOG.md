@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Server cards › Layout has a switch Game: a theme can hide the game or egg badge in the corner of each card for
+  everyone (Simplify's Customize › Show on each card › Game, which each person can still change). Belzebub58 hides it.
 - A background picture can now be up to 10 MB (was 5 MB), or less when PHP on the panel takes less. The upload says
   how big a picture may be here, and where to raise it for bigger files (NGINX and PHP).
 - A built-in theme (Simplify, Belzebub58) cannot be changed, and its editor now says so: a notice above the editor with

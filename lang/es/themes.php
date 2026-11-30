@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Estrecho',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Ancho',
+    'layout_game' => 'Juego',
+    'layout_game_help' => 'El juego o egg en la esquina de cada tarjeta.',
     'cards_standard' => 'Estándar',
     'cards_picture' => 'Imagen',
     'cards_help' => 'Imagen: la imagen de fondo de cada servidor llena su tarjeta en el resumen (vista de cuadrícula). Elígela en la página del servidor: el lápiz de su icono › Fondo del servidor.',

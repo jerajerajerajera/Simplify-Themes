@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Smal',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Bred',
+    'layout_game' => 'Spil',
+    'layout_game_help' => 'Spillet eller egg\'et i hjørnet af hvert kort.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Billede',
     'cards_help' => 'Billede: hver servers baggrundsbillede fylder dens kort i oversigten (gittervisning). Vælg det på serverens side: blyanten på ikonet › Serverbaggrund.',

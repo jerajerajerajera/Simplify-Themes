@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Étroite',
     'layout_card_normal' => 'Normale',
     'layout_card_wide' => 'Large',
+    'layout_game' => 'Jeu',
+    'layout_game_help' => 'Le jeu ou l\'egg dans le coin de chaque carte.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Image',
     'cards_help' => 'Image : l’image de fond de chaque serveur remplit sa carte dans l’aperçu (vue en grille). Choisissez-la sur la page du serveur : le crayon sur son icône › Arrière-plan du serveur.',

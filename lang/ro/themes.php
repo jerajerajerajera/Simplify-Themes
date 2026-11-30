@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Îngust',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Lat',
+    'layout_game' => 'Joc',
+    'layout_game_help' => 'Jocul sau egg-ul din colțul fiecărui card.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Imagine',
     'cards_help' => 'Imagine: imaginea de fundal a fiecărui server îi umple cardul în prezentare (grilă). Alege-o pe pagina serverului: creionul de pe pictogramă › Fundalul serverului.',

@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Úzka',
     'layout_card_normal' => 'Normálna',
     'layout_card_wide' => 'Široká',
+    'layout_game' => 'Hra',
+    'layout_game_help' => 'Hra alebo egg v rohu každej karty.',
     'cards_standard' => 'Štandardné',
     'cards_picture' => 'Obrázok',
     'cards_help' => 'Obrázok: obrázok pozadia každého servera vyplní jeho kartu v prehľade (mriežka). Vyberte ho na stránke servera: ceruzka na ikone › Pozadie servera.',

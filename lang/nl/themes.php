@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Smal',
     'layout_card_normal' => 'Normaal',
     'layout_card_wide' => 'Breed',
+    'layout_game' => 'Spel',
+    'layout_game_help' => 'Het spel of de egg in de hoek van elke kaart.',
     'cards_standard' => 'Standaard',
     'cards_picture' => 'Plaatje',
     'cards_help' => 'Plaatje: het achtergrondplaatje van elke server vult zijn kaart in het overzicht (rasterweergave). Kies het plaatje op de serverpagina: het potlood op het icoon › Serverachtergrond.',

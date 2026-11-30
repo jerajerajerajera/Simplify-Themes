@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Smal',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Bred',
+    'layout_game' => 'Spill',
+    'layout_game_help' => 'Spillet eller egget i hjørnet av hvert kort.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Bilde',
     'cards_help' => 'Bilde: hver servers bakgrunnsbilde fyller kortet i oversikten (rutenett). Velg det på serversiden: blyanten på ikonet › Serverbakgrunn.',

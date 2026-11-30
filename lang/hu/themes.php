@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Keskeny',
     'layout_card_normal' => 'Normál',
     'layout_card_wide' => 'Széles',
+    'layout_game' => 'Játék',
+    'layout_game_help' => 'A játék vagy egg minden kártya sarkában.',
     'cards_standard' => 'Normál',
     'cards_picture' => 'Kép',
     'cards_help' => 'Kép: minden szerver háttérképe kitölti a kártyáját az áttekintésben (rácsnézet). A szerver oldalán választhatod ki: ceruza az ikonon › Szerver háttere.',

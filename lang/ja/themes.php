@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => '狭い',
     'layout_card_normal' => '標準',
     'layout_card_wide' => '広い',
+    'layout_game' => 'ゲーム',
+    'layout_game_help' => '各カードの角に表示されるゲームまたは egg',
     'cards_standard' => '標準',
     'cards_picture' => '画像',
     'cards_help' => '画像：各サーバーの背景画像が概要のカード全体を埋めます（グリッド表示）。サーバーのページでアイコンの鉛筆 › サーバーの背景 から選びます。',

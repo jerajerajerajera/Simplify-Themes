@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => '좁게',
     'layout_card_normal' => '보통',
     'layout_card_wide' => '넓게',
+    'layout_game' => '게임',
+    'layout_game_help' => '각 카드 모서리의 게임 또는 egg',
     'cards_standard' => '기본',
     'cards_picture' => '이미지',
     'cards_help' => '이미지: 각 서버의 배경 이미지가 개요의 카드를 가득 채웁니다(그리드 보기). 서버 페이지에서 아이콘의 연필 › 서버 배경으로 고르세요.',

@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Narrow',
     'layout_card_normal' => 'Normal',
     'layout_card_wide' => 'Wide',
+    'layout_game' => 'Game',
+    'layout_game_help' => 'The game or egg in the corner of each card.',
     'cards_standard' => 'Standard',
     'cards_picture' => 'Picture',
     'cards_help' => 'Picture: each server\'s background picture fills its card on the overview (grid view). Pick a server\'s picture on its page: the pencil on its icon › Server background.',

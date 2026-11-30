@@ -202,6 +202,8 @@ return [
     'layout_card_narrow' => 'Uska',
     'layout_card_normal' => 'Normalna',
     'layout_card_wide' => 'Široka',
+    'layout_game' => 'Игра',
+    'layout_game_help' => 'Игра или egg у углу сваке картице.',
     'cards_standard' => 'Стандардно',
     'cards_picture' => 'Слика',
     'cards_help' => 'Слика: позадинска слика сваког сервера испуњава његову картицу у прегледу (мрежа). Изабери је на страници сервера: оловка на иконици › Позадина сервера.',
