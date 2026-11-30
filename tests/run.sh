@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 find src tests resources lang database -name '*.php' -print0 | xargs -0 -n1 php -l >/dev/null
 php tests/themes.php
 php tests/lang.php
+php tests/koppelingen.php
 php tests/core-api.php
 # The moving background against a canvas that only records what is drawn.
 node tests/effects.cjs
