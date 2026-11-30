@@ -28,7 +28,7 @@ final class SimplifyThemesPlugin implements Plugin
             $panel->pages([MyTheme::class]);
         }
         // Without Simplify "My theme" is a line in the account menu; with it, an icon in Simplify's account menu (ThemesAddon).
-        if (in_array($panel->getId(), ['app', 'server'], true) && ! class_exists('Simplify\Core\SimplifyPlugin')) {
+        if (in_array($panel->getId(), ['app', 'server'], true) && ! class_exists('Simplify\Core\Addons\Addon')) {
             $panel->userMenuItems([
                 Action::make('simplify-themes-mine')->label(fn () => __('simplify-themes::themes.my_theme'))->icon('tabler-palette')
                     ->url(fn () => MyTheme::getUrl(panel: 'app'))

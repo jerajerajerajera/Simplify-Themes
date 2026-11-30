@@ -3,7 +3,7 @@
         $lib = $this->library();
         $cards = $this->cards();
         $editable = $editing && $this->editable();
-        $core = class_exists('Simplify\Core\SimplifyPlugin');
+        $core = class_exists('Simplify\Core\Addons\Addon');
         $t = fn (string $key, array $replace = []) => __('simplify-themes::themes.'.$key, $replace);
         $roles = \Simplify\Themes\Support\Theme::ROLES;
         $pelican = ['accent' => 'light', 'gray' => null, 'ok' => 'light', 'warn' => 'light', 'danger' => 'light'];

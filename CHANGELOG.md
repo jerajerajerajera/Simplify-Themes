@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Cleaned up: Themes finds Simplify through its public add-on class, as Simplify's ADDONS.md describes, and a check guards that Themes names no internal class of Simplify. Nothing looks or works different.
+
 ## 2.0.0-rc.1
 
 - First release candidate of 2.0.0.
