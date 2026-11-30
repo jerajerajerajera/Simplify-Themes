@@ -246,6 +246,12 @@ $bare = Css::build($own + [], $url, [], [], false);
 check(! str_contains($bare, '.fi-btn') && ! str_contains(Css::build($btn, $url, [], [], false), 'is-primary') && str_contains($bare, '--ps-radius-lg:10px'), 'without Simplify parts and buttons write nothing: Pelican keeps its own buttons and fields');
 check(Theme::contrast($clean(['btn_colour' => '#ffffff']), 'light')['button'] > 15 && abs(Theme::contrast($clean([]), 'light')['button'] - Colour::contrast('#ffffff', '#2563eb')) < .01, 'readability checks the button in its own colour');
 
+// Backgrounds up to 10 MB (tester, rc.1), or less when PHP on the panel takes less.
+check(Files::imageMegabytes('100M', '100M') === 10, 'with room in PHP a background may be 10 MB');
+check(Files::imageMegabytes('2M', '8M') === 2, 'PHP\'s 2 MB upload limit is the size shown');
+check(Files::imageMegabytes('64M', '8M') === 8, 'a smaller post_max_size counts too');
+check(Files::imageMegabytes('0', '0') === 10, 'no limit in PHP: 10 MB');
+
 if ($failures) {
     echo count($failures)." checks failed\n";
     exit(1);

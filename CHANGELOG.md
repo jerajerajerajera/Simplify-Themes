@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A background picture can now be up to 10 MB (was 5 MB), or less when PHP on the panel takes less. The upload says
+  how big a picture may be here, and where to raise it for bigger files (NGINX and PHP).
 - A built-in theme (Simplify, Belzebub58) cannot be changed, and its editor now says so: a notice above the editor with
   **Duplicate**, and controls that look locked. Before, the buttons simply did not respond.
 - Cleaned up: Themes finds Simplify through its public add-on class, as Simplify's ADDONS.md describes, and a check guards that Themes names no internal class of Simplify. Nothing looks or works different.
