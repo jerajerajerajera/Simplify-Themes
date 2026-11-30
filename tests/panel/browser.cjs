@@ -440,6 +440,8 @@ async function belzebubShots(browser) {
       // controls look locked instead of live.
       const locked = await page.evaluate(() => { const note = document.querySelector('.st-locked'), copy = note && note.querySelector('.st-locked-copy'), part = document.querySelector('.st-edit section:not([style*="display: none"])'); return { note: !!note && note.getBoundingClientRect().height > 0, text: note ? note.innerText.trim().slice(0, 60) : '', copy: !!copy && !copy.disabled, pale: part ? Number(getComputedStyle(part).opacity) : 1 }; });
       say('a built-in theme says it cannot be changed and offers Duplicate', locked.note && locked.text.startsWith('Built in') && locked.copy && locked.pale < 1, locked);
+      const said = await page.evaluate(() => (document.body.innerText.match(/Built in: use it as it is/g) || []).length);
+      say('the built-in notice is the only place that says it', said === 1, said);
       await page.screenshot({ path: path.join(out, 'd1440-dark-editor-built-in.png') }).catch(() => {});
       await useFor('Everyone');
       await goto('/');

@@ -72,7 +72,8 @@ final class Themes extends Page
 
     public function getSubheading(): string
     {
-        return $this->editing && ! $this->editable() ? __(self::T.'builtin_help') : __(self::T.'subtitle');
+        // A built-in theme says so in the notice above the editor (TH-B23), not here as well.
+        return __(self::T.'subtitle');
     }
 
     public function mount(): void
