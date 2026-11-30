@@ -35,7 +35,7 @@
 Bugs met dezelfde oorzaak, en de regel of check die het hele patroon voorkomt.
 - **Pagina scrolt** (B9: kern 6×, Toolkit, Server Maker, Explain, Hosting): P-7. Elke instellingspagina van een add-on
   heeft `s-fit` en een smoke-stap die dat controleert.
-- **Tekst past niet in een andere taal** (TH-B21; kern K-B115): P-29. Eén regel laat elk woord breken binnen zijn vak;
+- **Tekst past niet in een andere taal** (TH-B21; kern K-B119): P-29. Eén regel laat elk woord breken binnen zijn vak;
   `tests/panel/text-fit.cjs` opent elk scherm met de langste vertaling van elke tekst en faalt op elke tekst die uit
   zijn vak steekt.
 - **Vrije CSS of een bestand van buiten** (nog niet gezien, voorkomen vanaf het begin): elke waarde van een thema gaat
