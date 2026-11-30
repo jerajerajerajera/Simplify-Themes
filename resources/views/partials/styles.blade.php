@@ -17,6 +17,13 @@
         hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
     :where(.st, .st-mine) :where(button, [role="tab"], label, summary) :where(small, p) { -webkit-hyphens: manual; hyphens: manual; }
     .st-i { width: 16px; height: 16px; flex: none; }
+    .st-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 20px 12px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--st-warn) 55%, transparent); border-radius: var(--st-r); background: color-mix(in srgb, var(--st-warn) 10%, transparent); font-size: 13px; }
+    .st-locked > .st-i { color: var(--st-warn); }
+    .st-locked span { flex: 1 1 220px; min-width: 0; }
+    .st-core .st-locked { margin-left: 16px; }
+    /* What cannot be changed looks that way: paler, and the pointer says no. */
+    .st-edit:disabled > section { opacity: .55; }
+    .st-edit:disabled :is(button, input, select, label) { cursor: not-allowed; }
     .st-namebar { display: flex; align-items: center; gap: 12px; padding: 4px 0 12px; }
     .st-namebar label { color: var(--st-muted); font-size: 13px; font-weight: 600; }
     .st-namebar > div { flex: 1; min-width: 0; max-width: 320px; }
@@ -265,6 +272,7 @@
         /* With Simplify the page's box scrolls: the same room on the right as on the left keeps cards and fields in the
            middle, and out from under the scroll bar (TH-B20). */
         .st-core .st-sec, .st-core .st-namebar { padding-right: 16px; }
+        .st-core .st-locked { margin-right: 16px; }
         .st-pelican .st-edit { padding-right: 0; }
         .st-peek { display: inline-flex; }
         .st-close { display: inline-flex; }
