@@ -273,7 +273,7 @@
                             {{-- The new picture becomes the background of the mode being changed: light, or dark (TH-B15). --}}
                             <button type="button" class="st-btn st-upload-image" x-on:click="$wire.mountAction('uploadImage', { dark: mode === 'dark' })"><x-filament::icon icon="tabler-upload" class="st-i" />{{ $t('image_upload') }}</button>
                         </div>
-                        <p class="st-hint">{{ $t('pictures_help') }}</p>
+                        <p class="st-hint">{{ $t('pictures_help', ['size' => \Simplify\Themes\Support\Files::imageMegabytes()]) }}</p>
                         @forelse ($lib['images'] as $image)
                             <div class="st-file" wire:key="image-{{ $image['id'] }}">
                                 <span class="st-thumb" style="background-image: url('{{ $image['url'] }}')"></span>
@@ -502,6 +502,9 @@
                                             <button type="button" x-on:click="data.theme.layout_columns = '{{ $option }}'" :aria-pressed="data.theme.layout_columns === '{{ $option }}'">{{ $option === 'auto' ? $t('layout_auto') : $option }}</button>
                                         @endforeach
                                     </div>
+                                </div>
+                                <div class="st-field"><span>{{ $t('layout_game') }}</span>
+                                    <label class="st-switch"><input type="checkbox" :checked="data.theme.layout_game !== 'off'" x-on:change="data.theme.layout_game = $event.target.checked ? 'on' : 'off'"><i></i><span>{{ $t('layout_game_help') }}</span></label>
                                 </div>
                                 <div class="st-field"><span>{{ $t('layout_card') }}</span>
                                     <div class="st-seg">

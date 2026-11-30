@@ -26,7 +26,8 @@ final class Files
 
     public const FONT_MAX = 2 * 1024 * 1024;
 
-    public const IMAGE_MAX = 5 * 1024 * 1024;
+    /** Simplify's own limit for a background; PHP or NGINX on the panel may take less (imageMegabytes). */
+    public const IMAGE_MAX = 10 * 1024 * 1024;
 
     /** The longest side of a background after upload. */
     public const IMAGE_SIDE = 2560;
@@ -86,6 +87,29 @@ final class Files
         }
 
         return self::put('font', $name, $type, $bytes);
+    }
+
+    /**
+     * How big a background may be on this panel, in whole megabytes: IMAGE_MAX, or less when PHP's upload_max_filesize
+     * or post_max_size is smaller. Both are read from php.ini unless given (tests). NGINX cannot be seen from PHP.
+     */
+    public static function imageMegabytes(?string $upload = null, ?string $post = null): int
+    {
+        $limits = [self::IMAGE_MAX];
+        foreach ([$upload ?? (string) ini_get('upload_max_filesize'), $post ?? (string) ini_get('post_max_size')] as $value) {
+            $value = trim($value);
+            $bytes = (int) $value * match (strtolower(substr($value, -1))) {
+                'g' => 1024 ** 3,
+                'm' => 1024 ** 2,
+                'k' => 1024,
+                default => 1,
+            };
+            if ($bytes > 0) {
+                $limits[] = $bytes;
+            }
+        }
+
+        return max(1, intdiv(min($limits), 1024 * 1024));
     }
 
     /** Stores a background, drawn again as WebP of at most IMAGE_SIDE pixels. @throws RuntimeException with a translation key */

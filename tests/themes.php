@@ -204,6 +204,8 @@ check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', '
 $b = $clean(Presets::BUILT_IN['belzebub58'][1]);
 check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Belzebub58 hides the title and starts full width with 4 wide columns');
 check($clean(['layout_columns' => '9', 'layout_card' => 'huge'])['layout_columns'] === 'auto' && $clean([])['layout_card'] === 'normal', 'an unknown layout falls back to the overview as it is');
+check($clean([])['layout_game'] === 'on' && $clean(['layout_game' => 'maybe'])['layout_game'] === 'on' && $clean(['layout_game' => 'off'])['layout_game'] === 'off', 'the game badge shows unless a theme switches it off');
+check($b['layout_game'] === 'off', 'Belzebub58 hides the game badge, as its maker does');
 check(str_contains($cardsCss, '.ps-card-icons{visibility:hidden}') && str_contains($cardsCss, '.ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px'), 'Picture puts the player count top left, in place of the icon');
 
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;
@@ -245,6 +247,12 @@ check(str_contains($solid, 'html:not(.dark) .ps-btn.is-primary{background:#fde04
 $bare = Css::build($own + [], $url, [], [], false);
 check(! str_contains($bare, '.fi-btn') && ! str_contains(Css::build($btn, $url, [], [], false), 'is-primary') && str_contains($bare, '--ps-radius-lg:10px'), 'without Simplify parts and buttons write nothing: Pelican keeps its own buttons and fields');
 check(Theme::contrast($clean(['btn_colour' => '#ffffff']), 'light')['button'] > 15 && abs(Theme::contrast($clean([]), 'light')['button'] - Colour::contrast('#ffffff', '#2563eb')) < .01, 'readability checks the button in its own colour');
+
+// Backgrounds up to 10 MB (tester, rc.1), or less when PHP on the panel takes less.
+check(Files::imageMegabytes('100M', '100M') === 10, 'with room in PHP a background may be 10 MB');
+check(Files::imageMegabytes('2M', '8M') === 2, 'PHP\'s 2 MB upload limit is the size shown');
+check(Files::imageMegabytes('64M', '8M') === 8, 'a smaller post_max_size counts too');
+check(Files::imageMegabytes('0', '0') === 10, 'no limit in PHP: 10 MB');
 
 if ($failures) {
     echo count($failures)." checks failed\n";

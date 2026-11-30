@@ -362,7 +362,7 @@ final class Themes extends Page
                     $id = Files::storeFont($file, trim((string) $data['name']));
                     $this->dispatch('simplify-themes-uploaded', font: Fonts::uploadedKey($id));
                 } catch (RuntimeException $e) {
-                    Notification::make()->title(__(self::T.$e->getMessage()))->danger()->send();
+                    Notification::make()->title(__(self::T.$e->getMessage(), ['size' => Files::imageMegabytes()]))->danger()->send();
                 }
             });
     }
@@ -370,7 +370,7 @@ final class Themes extends Page
     public function uploadImageAction(): Action
     {
         return Action::make('uploadImage')->label(__(self::T.'image_upload'))->icon('tabler-upload')->color('gray')
-            ->modalHeading(__(self::T.'image_upload'))->modalDescription(__(self::T.'image_upload_help'))
+            ->modalHeading(__(self::T.'image_upload'))->modalDescription(__(self::T.'image_upload_help', ['size' => Files::imageMegabytes()]))
             ->schema([FileUpload::make('file')->hiddenLabel()->image()->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp'])
                 ->maxSize(intdiv(Files::IMAGE_MAX, 1024))->storeFiles(false)->required()])
             ->action(function (array $data, array $arguments) {
@@ -381,7 +381,7 @@ final class Themes extends Page
                 try {
                     $this->dispatch('simplify-themes-uploaded', image: Files::storeImage($file), dark: (bool) ($arguments['dark'] ?? false), offline: (bool) ($arguments['offline'] ?? false));
                 } catch (RuntimeException $e) {
-                    Notification::make()->title(__(self::T.$e->getMessage()))->danger()->send();
+                    Notification::make()->title(__(self::T.$e->getMessage(), ['size' => Files::imageMegabytes()]))->danger()->send();
                 }
             });
     }

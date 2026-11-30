@@ -343,7 +343,7 @@ step('the add-on is tagged and offers My theme while people may pick', function 
     Store::saveSettings(null, false);
     must($addon->overviewDefaults($member) === [], 'Simplify\'s own look sets an overview layout');
     Store::saveSettings((int) DB::table(Store::THEMES)->where('builtin', 'belzebub58')->value('id'), false);
-    must($addon->overviewDefaults($member) === ['fullWidth' => true, 'columns' => '4', 'cardWidth' => 'wide'], 'Belzebub58 does not start the overview full width with 4 wide columns');
+    must($addon->overviewDefaults($member) === ['fullWidth' => true, 'columns' => '4', 'cardWidth' => 'wide', 'showGame' => false], 'Belzebub58 does not start the overview full width with 4 wide columns and without the game badge');
     Store::saveSettings($before, false);
 });
 
