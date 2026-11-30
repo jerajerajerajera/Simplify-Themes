@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- For developers: the list of connections between Simplify's plugins (`docs/koppelingen.md`) and its check are in this repository too. Nothing looks or works different.
+
 - Server cards › Layout has a switch Game: a theme can hide the game or egg badge in the corner of each card for
   everyone (Simplify's Customize › Show on each card › Game, which each person can still change). Belzebub58 hides it.
 - A background picture can now be up to 10 MB (was 5 MB), or less when PHP on the panel takes less. The upload says
