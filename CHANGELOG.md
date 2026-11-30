@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: an imported theme with its own picture for offline server cards could show another picture, an upload of
+  this panel that happened to have the same number. Import now leaves that picture out, like the backgrounds.
 - Fixed: a long word in another language, such as "Sternschnuppen" under Background › Effect in German, no longer
   sticks out of its tile. Text in the whole add-on now breaks inside its box, with a hyphen where the browser knows the
   language. Found with every text set to its longest translation out of the 32 languages; that check now runs on every

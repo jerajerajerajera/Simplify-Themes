@@ -8,7 +8,7 @@
     .dark .st { --st-surface: var(--ps-surface, #18181b); --st-raised: var(--ps-raised, #27272a); --st-field: var(--ps-field, #18181b); --st-ink: var(--ps-ink, #fafafa);
         --st-muted: var(--ps-muted, #a1a1aa); --st-line: var(--ps-line, #ffffff1a); --st-warn: var(--ps-warn, #fbbf24); --st-ok: var(--ps-ok, #4ade80); --st-primary: var(--primary-500, #3b82f6); }
     [x-cloak] { display: none !important; }
-    /* Text fits its box in every language (TH-B21), the same rule as Simplify's tokens.css so it also holds without
+    /* Text fits its box in every language (TH-B22), the same rule as Simplify's tokens.css so it also holds without
        Simplify: a word too long for its box breaks instead of sticking out, a row or grid may make a cell narrower than
        its longest word, and the label of a control or a heading breaks with a hyphen where the browser knows the
        language. Short words never get one. tests/panel/text-fit.cjs checks it with the longest translations. */

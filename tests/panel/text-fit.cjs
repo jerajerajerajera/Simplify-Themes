@@ -1,4 +1,4 @@
-// Text fits its box in every language (TH-B21), in a real panel (checks.yml, job panel-smoke, with and without
+// Text fits its box in every language (TH-B22), in a real panel (checks.yml, job panel-smoke, with and without
 // Simplify): the add-on's English texts are replaced by the longest translation of every key
 // (tests/lib/longest-lang.php, once per word and once per whole text), and a real browser opens the theme cards, a
 // card's menu, every tab of the editor from top to bottom, Use for… and My theme, at five window widths. No text of

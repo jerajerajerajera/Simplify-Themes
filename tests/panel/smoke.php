@@ -26,6 +26,7 @@ use Simplify\Themes\Support\Files;
 use Simplify\Themes\Support\Fonts;
 use Simplify\Themes\Support\StatusPage;
 use Simplify\Themes\Support\Store;
+use Simplify\Themes\Support\Theme;
 use Simplify\Themes\ThemesAddon;
 
 define('LARAVEL_START', microtime(true));
@@ -286,6 +287,19 @@ step('export and import give the same theme back', function () use ($admin) {
         }
     }
     must($imported['data'] == $expect, 'the imported theme differs');
+    // TH-B21: a file from another panel names that panel's uploads by number. None of them comes along, so the theme
+    // here never points at whatever upload has the same number on this panel.
+    $own = Files::all('image')[0]['id'] ?? null;
+    must($own !== null, 'this panel has no uploaded picture to mix up with');
+    $json = json_encode(['simplify-theme' => 1, 'name' => 'From elsewhere', 'theme' => [
+        'bg' => 'image', 'image' => $own, 'bg_dark' => 'image', 'image_dark' => $own, 'cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => $own,
+    ] + $theme]);
+    Livewire::actingAs($admin)->test(Themes::class)->callAction('import', data: ['file' => UploadedFile::fake()->createWithContent('elsewhere.json', $json)]);
+    Store::flush();
+    $elsewhere = collect(Store::themes())->firstWhere('name', 'From elsewhere')['data'] ?? [];
+    $kept = array_filter(array_intersect_key($elsewhere, array_flip(Theme::UPLOADS)), fn ($id) => $id !== null);
+    must($elsewhere !== [] && $kept === [], 'the imported theme points at this panel\'s own uploads: '.json_encode($kept));
+    must($elsewhere['bg'] === 'plain' && $elsewhere['bg_dark'] === 'plain' && $elsewhere['card_offline'] === 'grey', 'the imported theme still asks for pictures it does not have: '.json_encode([$elsewhere['bg'], $elsewhere['bg_dark'], $elsewhere['card_offline']]));
 });
 
 step('people can pick a theme only while the admin lets them', function () use ($member) {

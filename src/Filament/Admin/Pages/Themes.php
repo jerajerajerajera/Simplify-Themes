@@ -420,8 +420,8 @@ final class Themes extends Page
 
             return false;
         }
-        $theme = $json['theme'];
-        unset($theme['image'], $theme['image_dark']);
+        // The file names uploads by their number on the panel it came from: none of them comes along.
+        $theme = array_diff_key($json['theme'], array_flip(Theme::UPLOADS));
         foreach (Theme::FONT_SLOTS as $slot) {
             if (is_string($theme[$slot] ?? null) && Fonts::uploadedId($theme[$slot]) !== null) {
                 unset($theme[$slot]);
