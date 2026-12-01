@@ -16,7 +16,15 @@ shadows, see-through cards and the console.
 3. Click a card, change the theme in the tabs and press **Save**. Nothing changes for anyone until you save.
 4. Choose **Use for…** › **Everyone** in the title bar. It applies right away.
 
-## What it adds
+## Highlights
+
+- Your own themes with a live preview: colours for light and dark, a background, fonts and, with Simplify, shapes and
+  the console.
+- Ready-made themes to use as they are or to start from.
+- Server cards that show each server's picture, with frosted glass.
+- A theme for everyone, for admins or just for you, and optionally let everyone pick their own.
+
+## All features
 
 - **Themes**: as many as you like. New, duplicate, rename, export as a file, import, reset to Simplify's look, delete. A
   theme someone uses cannot be deleted until another theme takes its place.
