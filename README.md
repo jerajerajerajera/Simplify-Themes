@@ -28,8 +28,12 @@ shadows, see-through cards and the console.
 
 ## All features
 
+- **Home screen**: which themes are in use now (for everyone, for admins and for you), your themes and the built-in
+  ones. A click shows a theme in the live preview, with Open, Use for…, Duplicate, Rename, Export and Delete.
 - **Themes**: as many as you like. New, duplicate, rename, export as a file, import, reset to Simplify's look, delete. A
   theme someone uses cannot be deleted until another theme takes its place.
+- **New theme wizard**: three steps (from a template or fresh, the look, a name), or skip it. Until then the new theme
+  is a draft that nobody can pick; continue it later from the home screen.
 - **Use for…**: a theme for yourself, for admins and for everyone; one theme can serve several. Who sees what: your own
   pick first, then the admins' theme (for admins), then the theme for everyone.
 - **Built-in themes**: Simplify's own look, and Belzebub58 (dark slate, each server's picture filling its card, frosted
