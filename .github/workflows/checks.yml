@@ -48,7 +48,7 @@ jobs:
           touch database/database.sqlite
           php artisan key:generate --force
           php artisan migrate --force
-          git clone --quiet --depth 1 --branch main https://github.com/jerajerajerajera/simplify.git plugins/simplify
+          git clone --quiet https://github.com/jerajerajerajera/simplify.git plugins/simplify && git -C plugins/simplify checkout -q e414a93
           rm -rf plugins/simplify/.git
           php artisan p:plugin:install simplify
       - name: Install Simplify Themes 2.0.0-beta.3 and fill in every setting
