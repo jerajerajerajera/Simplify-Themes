@@ -152,12 +152,19 @@
         const step = Math.min(.05, (now - (run.at || now)) / 1000);
         run.at = now;
         const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-        const key = `${o.type}|${o.amount}|${Math.round(r.width)}x${Math.round(r.height)}`;
-        if (run.key !== key) {
+        // Only the width makes new pieces. On a phone the browser's bar slides away and back while scrolling, which
+        // changes the height a little each time: the pieces go on where they were, the canvas only grows or shrinks
+        // (TH-B24). Pieces that end up below the edge come back at the top as usual.
+        const key = `${o.type}|${o.amount}|${Math.round(r.width)}`;
+        const size = `${Math.round(r.width * dpr)}x${Math.round(r.height * dpr)}`;
+        if (run.size !== size) {
             cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+            run.size = size; run.drawn = '';
+        }
+        if (run.key !== key) {
             run.key = key; run.pieces = FX[o.type].make(r.width, r.height, o.amount / 100 * (narrow && !o.thumb ? .6 : 1)); run.drawn = '';
         }
-        if (still && run.drawn === key) return;
+        if (still && run.drawn === key + size) return;
         const c = cv.getContext('2d');
         c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
         cv.style.opacity = String(o.strength / 100);
@@ -167,7 +174,7 @@
             dx: Math.sin(rad), dy: -Math.cos(rad), col: o.col, bands: o.bands,
         });
         c.globalAlpha = 1; c.shadowBlur = 0;
-        run.drawn = key;
+        run.drawn = key + size;
     }
 
     function tick(now) {

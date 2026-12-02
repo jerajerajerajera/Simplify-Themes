@@ -49,4 +49,22 @@ const big = frame('snow', { size: 200 }).filter(([name]) => name === 'drawImage'
 check(big.length > 0 && Math.min(...big.map((f) => f[4])) >= 18, 'Size makes the flakes larger', { smallest: Math.min(...big.map((f) => f[4])) });
 check(frame('rain').every(([name]) => name !== 'drawImage'), 'the other effects draw as before');
 
+// TH-B24: on a phone the browser's bar slides away and back while scrolling, which makes the page a little taller or
+// shorter. The snow went on where it was; it used to start again with new flakes, so they jumped on every scroll.
+{
+    let h = 800, w = 390;
+    const cv = canvas(0, 0);
+    cv.getBoundingClientRect = () => ({ width: w, height: h });
+    const run = fx.run(cv, () => ({ type: 'snow', amount: 100, speed: 100, size: 100, glow: 0, dir: 180, strength: 100, col: '#ffffff' }));
+    queued(5000); queued(5040);
+    const pieces = run.pieces, first = pieces && pieces[0] && { ...pieces[0] };
+    h = 740; queued(5080);
+    check(run.pieces === pieces && cv.height === 740, 'a page that only gets shorter (the browser bar) keeps its flakes', { same: run.pieces === pieces, height: cv.height });
+    h = 800; queued(5120);
+    check(run.pieces === pieces && Math.abs(run.pieces[0].x - first.x) < 5, 'and taller again: the same flakes, where they were', { same: run.pieces === pieces });
+    w = 800; queued(5160);
+    check(run.pieces !== pieces, 'a wider page (a turned phone) gets flakes for its new width');
+    run.stop();
+}
+
 process.exit(failed ? 1 : 0);

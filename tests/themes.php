@@ -172,6 +172,7 @@ sort($own);
 check(array_keys(Effects::START) === Theme::CHOICES['effect'] && $own === $types, 'every effect has a start direction and colours');
 $fxCss = Css::build($fx, fn ($f) => '/f/'.$f, [], []);
 check(str_contains($fxCss, '#simplify-themes-fx{position:fixed') && substr_count($fxCss, '{') === substr_count($fxCss, '}'), 'an effect adds the canvas layer to the style block');
+check(str_contains($fxCss, 'height:100lvh') && ! str_contains($fxCss, 'inset:0'), 'the canvas is as tall as the screen without the browser bar, so that bar sliding while scrolling does not resize it (TH-B24)');
 $js = (string) file_get_contents(__DIR__.'/../'.Effects::SCRIPT);
 foreach (Theme::CHOICES['effect'] as $type) {
     check($type === 'none' || str_contains($js, "\n        $type: {"), "the script draws $type");

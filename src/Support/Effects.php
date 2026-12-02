@@ -68,11 +68,12 @@ final class Effects
             .'<script src="'.$attr($scriptUrl).'" data-navigate-once></script>';
     }
 
-    /** The canvas sits behind everything; while it runs the body lets it show through (effects.js moves the body's colour). @param array<string, mixed> $t a clean theme */
+    /** The canvas sits behind everything, as tall as the screen with the browser's bar slid away (lvh), so that bar
+     * moving while scrolling does not resize it (TH-B24); while it runs the body lets it show through (effects.js moves the body's colour). @param array<string, mixed> $t a clean theme */
     public static function css(array $t): string
     {
         return $t['effect'] === 'none' ? ''
-            : '#simplify-themes-fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}html.st-fx-on body{background:transparent !important}';
+            : '#simplify-themes-fx{position:fixed;top:0;left:0;width:100%;height:100vh;height:100lvh;z-index:-1;pointer-events:none}html.st-fx-on body{background:transparent !important}';
     }
 
     /** The script's address, with its content in the name so a browser never keeps an old copy. */
