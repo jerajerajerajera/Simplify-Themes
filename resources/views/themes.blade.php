@@ -66,7 +66,9 @@
                 </span>
             @endif
         </div>
-        <div class="st-bar">
+        </div>
+        {{-- Outside the strip above: the tabs stay in sight while the whole editor scrolls under them. --}}
+        <div class="st-bar" @unless ($editing) hidden @endunless>
             <div class="st-tabs" role="tablist">
                 @foreach ($tabs as $key => $icon)
                     <button type="button" role="tab" class="st-tab" x-on:click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}'">
@@ -75,7 +77,6 @@
                 @endforeach
             </div>
             <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
-        </div>
         </div>
 
         <div class="st-split">

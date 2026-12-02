@@ -82,7 +82,7 @@
     .st-choice small { color: var(--st-muted); font-size: 12px; }
     .st-sample { font-size: 21px; line-height: 1.15; }
     /* The overview: a card per theme, its light and dark side by side, then who uses it. */
-    .st-overview[hidden], .st-editor[hidden], .st-wizard[hidden], fieldset.st-edit[hidden] { display: none !important; }
+    .st-overview[hidden], .st-editor[hidden], .st-bar[hidden], .st-wizard[hidden], fieldset.st-edit[hidden] { display: none !important; }
     .st-editor { display: flex; flex-direction: column; min-height: 0; }
     fieldset.st-edit { margin: 0; border: 0; padding-top: 0; padding-right: 0; min-width: 0; }
     .st-core .st-overview { padding-left: 16px; }
