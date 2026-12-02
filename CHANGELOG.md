@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: on a phone the snow (and the other moving backgrounds) jumped while scrolling: flakes vanished and showed up somewhere else each time the browser's bar slid away or came back. The pieces now go on where they were.
 - For developers: the list of connections between Simplify's plugins (`docs/koppelingen.md`) and its check are in this repository too. Nothing looks or works different.
 
 - Server cards › Layout has a switch Game: a theme can hide the game or egg badge in the corner of each card for
