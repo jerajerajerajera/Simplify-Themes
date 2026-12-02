@@ -24,8 +24,8 @@
     /* What cannot be changed looks that way: paler, and the pointer says no. */
     .st-edit:disabled > section { opacity: .55; }
     .st-edit:disabled :is(button, input, select, label) { cursor: not-allowed; }
-    .st-namebar { display: flex; align-items: center; gap: 12px; padding: 4px 0 12px; }
-    .st-namebar label { color: var(--st-muted); font-size: 13px; font-weight: 600; }
+    .st-namebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0 12px; }
+    .st-doc-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
     .st-namebar > div { flex: 1; min-width: 0; max-width: 320px; }
     .st-namebar .st-input { width: 100%; }
     .st-core .st-namebar { padding-left: 16px; }
@@ -82,13 +82,15 @@
     .st-choice small { color: var(--st-muted); font-size: 12px; }
     .st-sample { font-size: 21px; line-height: 1.15; }
     /* The overview: a card per theme, its light and dark side by side, then who uses it. */
-    .st-overview[hidden], .st-editor[hidden] { display: none !important; }
+    .st-overview[hidden], .st-editor[hidden], .st-wizard[hidden], fieldset.st-edit[hidden] { display: none !important; }
     .st-editor { display: flex; flex-direction: column; min-height: 0; }
     fieldset.st-edit { margin: 0; border: 0; padding-top: 0; padding-right: 0; min-width: 0; }
     .st-core .st-overview { padding-left: 16px; }
     .st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
     .st-card { position: relative; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); }
-    .st-card[data-mine] { border-color: var(--st-primary); box-shadow: 0 0 0 1px var(--st-primary); }
+    .st-card.is-selected { border-color: var(--st-primary); box-shadow: 0 0 0 1px var(--st-primary); }
+    .st-card-open { border-radius: var(--st-r); }
+    .st-card-open:focus-visible, .st-slot:focus-visible, .st-new-card:focus-visible, .st-skip:focus-visible { outline: 2px solid var(--st-primary); outline-offset: 2px; }
     .st-card-open { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
     .st-card-pv { display: grid; grid-template-columns: 1fr 1fr; height: 84px; overflow: hidden; border-radius: calc(var(--st-r) - 1px) calc(var(--st-r) - 1px) 0 0; }
     .st-card-half { display: grid; align-content: end; padding: 10px; }
@@ -97,10 +99,10 @@
     .st-card-half i + i { width: 45%; }
     .st-card-half b { display: block; width: 28px; height: 7px; margin-top: 2px; border-radius: 4px; }
     .st-card-info { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding: 9px 12px 10px; border-top: 1px solid var(--st-line); }
-    .st-card-top { display: flex; align-items: center; gap: 6px; min-height: 22px; padding-right: 28px; }
+    .st-card-top { display: flex; align-items: center; gap: 6px; min-height: 22px; }
     .st-card-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
     .st-card-meta { color: var(--st-muted); font-size: 12px; }
-    .st-card-used { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-top: 7px; border-top: 1px solid var(--st-line); }
+    .st-card-used { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 21px; }
     .st-card-lbl { color: var(--st-muted); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
     .st-card-none { color: var(--st-muted); font-size: 12px; }
     .st-tag { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 1px 7px; border: 1px solid var(--st-line); border-radius: 99px; color: var(--st-muted); font-size: 11px; font-weight: 700; white-space: nowrap; }
@@ -109,9 +111,48 @@
     .st-tag.is-you { color: #0369a1; border-color: rgb(14 165 233 / .45); }
     .st-tag.is-status { color: #15803d; border-color: rgb(22 163 74 / .45); }
     .dark .st-tag.is-admins { color: #fbbf24; } .dark .st-tag.is-you { color: #7dd3fc; } .dark .st-tag.is-status { color: #86efac; }
-    .st-card-more { position: absolute; right: 8px; top: 92px; }
-    .st-card-dots { display: grid; place-items: center; width: 28px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--st-muted); cursor: pointer; }
-    .st-card-dots:hover { background: var(--st-raised); color: var(--st-ink); }
+    .st-tag.is-draft { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 55%, transparent); }
+    .st-tag .st-i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; }
+    /* The home screen: what is in use now, then the panel's own themes and the built-in ones. */
+    .st-sec-line { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
+    .st-sec-line small { color: var(--st-muted); font-size: 13px; }
+    .st-inuse { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--st-line); }
+    .st-slot { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 12px 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .st-slot + .st-slot { padding-left: 12px; border-left: 1px solid var(--st-line); }
+    .st-slot > span:last-child { display: grid; min-width: 0; }
+    .st-slot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+    .st-slot small { min-height: 18px; color: var(--st-muted); font-size: 12px; }
+    .st-slot:hover b { text-decoration: underline; }
+    .st-mini { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 30px; flex: none; overflow: hidden; border: 1px solid var(--st-line); border-radius: 7px; }
+    .st-mini i { display: grid; place-items: center; }
+    .st-mini i::after { content: ""; width: 9px; height: 5px; border-radius: 3px; background: var(--a); }
+    .st-new-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 10px; border: 1.5px dashed var(--st-line); border-radius: var(--st-r); background: none; color: var(--st-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .st-new-card:hover { border-color: var(--st-muted); color: var(--st-ink); }
+    /* The selected theme, above the live preview: its name, who uses it and what you can do with it. */
+    .st-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .st-detail-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .st-detail-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
+    .st-detail-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .st-pop { position: relative; display: inline-flex; }
+    .st-pop .st-menu { top: 38px; right: auto; left: 0; }
+    .st-pop.is-end .st-menu { right: 0; left: auto; }
+    .st-card-dots { width: 34px; padding: 0; justify-content: center; }
+    /* New theme: the wizard takes the whole content box; its buttons stay in sight at the bottom. */
+    .st-wizard { display: flex; flex-direction: column; min-width: 0; }
+    .st-core .st-wizard { padding-left: 16px; }
+    .st-wiz-head .st-sec-head { justify-content: flex-start; gap: 12px; }
+    .st-wiz-steps { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--st-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .st-wiz-steps i { width: 22px; height: 4px; border-radius: 2px; background: var(--st-line); }
+    .st-wiz-steps i.is-on { background: var(--st-primary); }
+    .st-wiz-steps span { margin-left: 4px; }
+    .st-wiz-start { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-bottom: 6px; }
+    .st-tpls { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+    .st-tpls .st-card-pv { height: 60px; }
+    .st-field-top { align-items: start; }
+    .st-wiz-foot { position: sticky; bottom: 0; z-index: 8; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 20px 12px 0; border-top: 1px solid var(--st-line); background: var(--st-band, var(--s-bg, var(--st-surface))); }
+    .st-skip { margin-right: auto; padding: 4px 0; border: 0; background: none; color: var(--st-muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+    .st-skip:hover { color: var(--st-ink); }
+    .st[data-view="home"] .st-side { height: min(680px, calc(var(--s-fit, 100vh) - 60px)); }
     .st-menu { position: absolute; right: 0; top: 28px; z-index: 30; display: grid; gap: 1px; width: 220px; padding: 5px; border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-surface); box-shadow: 0 12px 30px rgb(0 0 0 / .25); }
     .st-menu button { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
     .st-menu button:hover:not(:disabled) { background: var(--st-raised); }
@@ -256,6 +297,9 @@
     }
     @media (min-width: 901px) {
         html.ps-shell-menu:not(.ps-frame) .st-core .st-side { top: calc(var(--st-top, 52px) + 46px); height: min(560px, calc(100dvh - var(--st-top, 52px) - 310px)); }
+        /* Home and the wizard have no tabs above the preview. */
+        html.ps-shell-menu:not(.ps-frame) .st-core:not([data-view="editor"]) .st-side { top: var(--st-top, 52px); }
+        html.ps-shell-menu:not(.ps-frame) .st-core[data-view="home"] .st-side { height: min(680px, calc(100dvh - var(--st-top, 52px) - 200px)); }
     }
 
     /* Without Simplify the page looks like Pelican's own: sections are cards on the grey page. */
@@ -271,7 +315,13 @@
         .st-sec { padding-right: 0; }
         /* With Simplify the page's box scrolls: the same room on the right as on the left keeps cards and fields in the
            middle, and out from under the scroll bar (TH-B20). */
-        .st-core .st-sec, .st-core .st-namebar { padding-right: 16px; }
+        .st-core .st-sec, .st-core .st-namebar, .st-core .st-wiz-foot { padding-right: 16px; }
+        /* On the home screen the selected theme and a short preview stand above the list; no sheet. */
+        .st[data-view="home"] .st-side { position: static; order: -1; z-index: auto; height: auto; max-height: none; padding: 4px 0 14px; border-radius: 0; border-bottom: 1px solid var(--st-line); background: none; box-shadow: none; transform: none; visibility: visible; pointer-events: auto; transition: none; }
+        .st-core[data-view="home"] .st-side { padding-inline: 16px; }
+        .st[data-view="home"] .st-close, .st[data-view="home"] .st-pv-in > .st-pv-con, .st[data-view="home"] .st-pv-in > .st-pv-card + .st-pv-card, .st[data-view="home"] .st-pv-table > div:nth-child(n + 3) { display: none; }
+        .st-inuse { grid-template-columns: minmax(0, 1fr); }
+        .st-slot + .st-slot { padding-left: 0; border-top: 1px solid var(--st-line); border-left: 0; }
         .st-core .st-locked { margin-right: 16px; }
         .st-pelican .st-edit { padding-right: 0; }
         .st-peek { display: inline-flex; }

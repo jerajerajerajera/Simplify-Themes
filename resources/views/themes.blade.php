@@ -26,80 +26,18 @@
     @include('simplify-themes::partials.styles')
     <script src="{{ \Simplify\Themes\Support\Effects::scriptUrl() }}" data-navigate-once></script>
 
-    <form wire:submit="save" data-simplify-unsaved="data" class="st s-fit {{ $core ? 'st-core' : 'st-pelican' }}"
-        x-data="simplifyThemes(@js($core))" x-on:simplify-themes-opened.window="$nextTick(() => remember())" x-on:simplify-themes-uploaded.window="uploaded($event.detail)">
+    <form wire:submit="save" data-simplify-unsaved="data" class="st s-fit {{ $core ? 'st-core' : 'st-pelican' }}" data-view="{{ $wizard ? 'wizard' : ($editing ? 'editor' : 'home') }}"
+        x-data="simplifyThemes(@js($core))" x-on:simplify-themes-opened.window="$nextTick(() => remember())" x-on:simplify-themes-uploaded.window="uploaded($event.detail)"
+        x-on:simplify-themes-wizard.window="$nextTick(() => wizReset($event.detail.keep))">
         <script type="application/json" class="st-lib">@json($lib)</script>
-        {{-- The overview: every theme as a card, and the settings that belong to no one theme. --}}
-        <div class="st-overview" @if ($editing) hidden @endif>
-            <div class="st-sec">
-                <div class="st-cards">
-                    @foreach ($cards as $card)
-                        @php($c = $card['data'])
-                        <article class="st-card" wire:key="card-{{ $card['id'] }}" data-theme-card="{{ $card['name'] }}" @if ($card['mine']) data-mine @endif>
-                            <button type="button" class="st-card-open" wire:click="edit({{ $card['id'] }})" aria-label="{{ $t('open') }}: {{ $card['name'] }}">
-                                <span class="st-card-pv">
-                                    @foreach (['light', 'dark'] as $cardMode)
-                                        @php($p = $c[$cardMode])
-                                        <span class="st-card-half" style="background: {{ $c[$cardMode === 'dark' ? 'bg_dark' : 'bg'] === 'gradient' ? 'linear-gradient(160deg, '.$p['bg'].', '.$p['raised'].')' : $p['bg'] }}">
-                                            <span style="background: {{ $p['surface'] }}; border-color: {{ $p['line'] }}; border-radius: {{ min(10, $c['radius']) }}px">
-                                                <i style="background: {{ $p['ink'] }}"></i><i style="background: {{ $p['muted'] }}"></i><b style="background: {{ $p['accent'] }}"></b>
-                                            </span>
-                                        </span>
-                                    @endforeach
-                                </span>
-                                <span class="st-card-info">
-                                    <span class="st-card-top"><b>{{ $card['name'] }}</b>@if ($card['builtin'])<span class="st-tag">{{ $t('built_in') }}</span>@endif</span>
-                                    <span class="st-card-meta">{{ $this->meta($c) }}</span>
-                                    <span class="st-card-used">
-                                        <span class="st-card-lbl">{{ $t('used_by') }}</span>
-                                        @forelse ($card['used'] as $who)
-                                            <span class="st-tag is-{{ $who }}">{{ $t('tag_'.$who) }}</span>
-                                        @empty
-                                            <span class="st-card-none">{{ $t('not_used') }}</span>
-                                        @endforelse
-                                    </span>
-                                </span>
-                            </button>
-                            {{-- ⋯ on a card; above everything else on the page (z-index 30, P-rules: ≥ 20). --}}
-                            <div class="st-card-more" x-data="{ open: false }" x-on:keydown.escape="open = false">
-                                <button type="button" class="st-card-dots" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $t('more') }}"><x-filament::icon icon="tabler-dots" class="st-i" /></button>
-                                <div class="st-menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
-                                    <button type="button" wire:click="edit({{ $card['id'] }})"><x-filament::icon icon="tabler-pencil" class="st-i" />{{ $t('open') }}</button>
-                                    <button type="button" wire:click="duplicate({{ $card['id'] }})"><x-filament::icon icon="tabler-copy" class="st-i" />{{ $t('duplicate') }}</button>
-                                    @unless ($card['builtin'])
-                                        <button type="button" wire:click="mountAction('rename', { id: {{ $card['id'] }} })"><x-filament::icon icon="tabler-forms" class="st-i" />{{ $t('rename') }}</button>
-                                    @endunless
-                                    <button type="button" wire:click="exportTheme({{ $card['id'] }})"><x-filament::icon icon="tabler-download" class="st-i" />{{ $t('export') }}</button>
-                                    @unless ($card['builtin'])
-                                        <hr>
-                                        @if ($why = $this->inUse($card['id']))
-                                            <button type="button" disabled><x-filament::icon icon="tabler-trash" class="st-i" /><span>{{ $t('delete') }}<small>{{ $why }}</small></span></button>
-                                        @else
-                                            <button type="button" class="is-danger" wire:click="mountAction('deleteTheme', { id: {{ $card['id'] }} })"><x-filament::icon icon="tabler-trash" class="st-i" />{{ $t('delete') }}</button>
-                                        @endif
-                                    @endunless
-                                </div>
-                            </div>
-                        </article>
-                    @endforeach
-                </div>
-            </div>
-            <div class="st-sec">
-                <h3>{{ $t('for_everyone') }}</h3>
-                <div class="st-field">
-                    <span>{{ $t('let_people_pick') }}</span>
-                    <label class="st-switch"><input type="checkbox" x-model="data.pick"><i></i><span class="st-hint">{{ $t('let_people_pick_help') }}</span></label>
-                </div>
-                @if (\Simplify\Themes\Support\StatusPage::supported())
-                    <div class="st-field">
-                        <span>{{ $t('status_page') }}</span>
-                        <label class="st-switch"><input type="checkbox" x-model="data.status"><i></i><span class="st-hint">{{ $t('status_page_help') }}</span></label>
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        {{-- One theme opened: built-in themes are shown, not changed (a disabled fieldset). --}}
+        @php
+            $view = $wizard ? 'wizard' : ($editing ? 'editor' : 'home');
+            $sel = collect($cards)->firstWhere('id', (int) $this->themeId);
+            $own = array_values(array_filter($cards, fn ($card) => ! $card['builtin']));
+            $builtIn = array_values(array_filter($cards, fn ($card) => $card['builtin']));
+            $mini = fn (array $data) => '<span class="st-mini" aria-hidden="true"><i style="background: '.e($data['light']['bg']).'; --a: '.e($data['light']['accent']).'"></i><i style="background: '.e($data['dark']['bg']).'; --a: '.e($data['dark']['accent']).'"></i></span>';
+        @endphp
+        {{-- One theme opened: what it is called, whose it is and who uses it stays in sight above the tabs. --}}
         <div class="st-editor" @unless ($editing) hidden @endunless>
         {{-- A built-in theme cannot be changed: say so where the eye is, with the way out, or the editor only looks
              broken (TH-B23). --}}
@@ -110,13 +48,23 @@
                 <button type="button" class="st-btn st-locked-copy" wire:click="duplicate({{ (int) $this->themeId }})"><x-filament::icon icon="tabler-copy" class="st-i" />{{ $t('duplicate') }}</button>
             </div>
         @endif
-        {{-- The name belongs to the whole theme, so it stands above the tabs. --}}
-        <div class="st-namebar">
-            <label for="st-name">{{ $t('name') }}</label>
+        <div class="st-namebar st-doc">
+            <span class="st-mini" aria-hidden="true"><i :style="{ background: data.theme.light.bg, '--a': data.theme.light.accent }"></i><i :style="{ background: data.theme.dark.bg, '--a': data.theme.dark.accent }"></i></span>
             <div>
-                <input id="st-name" type="text" class="st-input" maxlength="40" x-model="data.name" @disabled(! $editable)>
-                @error('data.name')<p class="st-error">{{ $message }}</p>@enderror
+                <input id="st-name" type="text" class="st-input" maxlength="40" x-model="data.name" aria-label="{{ $t('name') }}" @disabled(! $editable)>
+                @if ($editing) @error('data.name')<p class="st-error">{{ $message }}</p>@enderror @endif
             </div>
+            @if ($editing && $sel)
+                <span class="st-doc-who">
+                    <span class="st-tag">{{ $sel['builtin'] ? $t('built_in') : $t('your_theme') }}</span>
+                    <span class="st-card-lbl">{{ $t('used_by') }}</span>
+                    @forelse ($sel['used'] as $who)
+                        <span class="st-tag is-{{ $who }}">{{ $t('tag_'.$who) }}</span>
+                    @empty
+                        <span class="st-card-none">{{ $t('not_used') }}</span>
+                    @endforelse
+                </span>
+            @endif
         </div>
         <div class="st-bar">
             <div class="st-tabs" role="tablist">
@@ -128,9 +76,128 @@
             </div>
             <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
         </div>
+        </div>
 
         <div class="st-split">
-            <fieldset class="st-edit" @unless ($editable) disabled @endunless>
+            {{-- The home screen: which themes are in use now, the panel's own themes, the built-in ones, and the settings
+                 that belong to no one theme. A click on a card selects it for the live preview beside the list. --}}
+            <div class="st-overview" @unless ($view === 'home') hidden @endunless>
+                <div class="st-sec">
+                    <div class="st-sec-head st-sec-line"><h3>{{ $t('in_use_now') }}</h3><small>{{ $t('you_see', ['name' => $this->inUseNow()[2]['name']]) }}</small></div>
+                    <div class="st-inuse">
+                        @foreach ($this->inUseNow() as $slot)
+                            <button type="button" class="st-slot" data-slot="{{ $slot['who'] }}" wire:click="select({{ $slot['id'] }})">
+                                {!! $mini($slot['data']) !!}
+                                <span><span class="st-card-lbl">{{ $t('tag_'.$slot['who']) }}</span><b>{{ $slot['name'] }}</b><small>{{ $slot['note'] ? $t($slot['note']) : '' }}</small></span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+                <div class="st-sec">
+                    <div class="st-sec-head st-sec-line"><h3>{{ $t('your_themes') }}</h3></div>
+                    <div class="st-cards st-own">
+                        @foreach ($own as $card)
+                            @include('simplify-themes::partials.card', ['card' => $card, 'pick' => false])
+                        @endforeach
+                        <button type="button" class="st-new-card" wire:click="newTheme"><x-filament::icon icon="tabler-plus" class="st-i" />{{ $t('new') }}</button>
+                    </div>
+                </div>
+                <div class="st-sec">
+                    <div class="st-sec-head st-sec-line"><h3>{{ $t('built_in') }}</h3><small>{{ $t('built_in_help') }}</small></div>
+                    <div class="st-cards st-builtin">
+                        @foreach ($builtIn as $card)
+                            @include('simplify-themes::partials.card', ['card' => $card, 'pick' => false])
+                        @endforeach
+                    </div>
+                </div>
+                <div class="st-sec">
+                    <h3>{{ $t('for_everyone') }}</h3>
+                    <div class="st-field">
+                        <span>{{ $t('let_people_pick') }}</span>
+                        <label class="st-switch"><input type="checkbox" x-model="data.pick"><i></i><span class="st-hint">{{ $t('let_people_pick_help') }}</span></label>
+                    </div>
+                    @if (\Simplify\Themes\Support\StatusPage::supported())
+                        <div class="st-field">
+                            <span>{{ $t('status_page') }}</span>
+                            <label class="st-switch"><input type="checkbox" x-model="data.status"><i></i><span class="st-hint">{{ $t('status_page_help') }}</span></label>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            {{-- New theme: a wizard in the whole content box, on a draft that already exists. What is picked here is the
+                 wizard's own (wiz), so nothing counts as an unsaved change; the live preview shows it all the same. --}}
+            <div class="st-wizard" @unless ($wizard) hidden @endunless>
+                @if ($wizard)
+                    <div class="st-sec st-wiz-head">
+                        <div class="st-sec-head">
+                            <h3>{{ $t('new') }}</h3>
+                            <span class="st-wiz-steps"><i class="is-on"></i><i :class="{ 'is-on': wiz.step >= 2 }"></i><i :class="{ 'is-on': wiz.step >= 3 }"></i><span x-text="wiz.step + ' / 3'"></span></span>
+                            <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
+                        </div>
+                    </div>
+                    <div class="st-sec st-wiz-step" data-step="1" x-show="wiz.step === 1">
+                        <p class="st-hint">{{ $t('wizard_start') }}</p>
+                        <div class="st-choices st-wiz-start">
+                            <button type="button" class="st-choice" data-wiz="template" x-on:click="wiz.mode = 'template'" :aria-pressed="wiz.mode === 'template'"><b>{{ $t('from_template') }}</b><small>{{ $t('from_template_help') }}</small></button>
+                            <button type="button" class="st-choice" data-wiz="fresh" x-on:click="wiz.mode = 'fresh'; $wire.wizardFrom(-1)" :aria-pressed="wiz.mode === 'fresh'"><b>{{ $t('start_fresh') }}</b><small>{{ $t('start_fresh_help') }}</small></button>
+                        </div>
+                        <div x-show="wiz.mode === 'template'" x-cloak>
+                            <div class="st-group">{{ $t('built_in') }}</div>
+                            <div class="st-cards st-tpls">
+                                @foreach ($builtIn as $card)
+                                    @include('simplify-themes::partials.card', ['card' => $card, 'pick' => true])
+                                @endforeach
+                            </div>
+                            @if (array_filter($own, fn ($card) => ! $card['draft']))
+                                <div class="st-group">{{ $t('your_themes') }}</div>
+                                <div class="st-cards st-tpls">
+                                    @foreach ($own as $card)
+                                        @unless ($card['draft'])
+                                            @include('simplify-themes::partials.card', ['card' => $card, 'pick' => true])
+                                        @endunless
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                    <div class="st-sec st-wiz-step" data-step="2" x-show="wiz.step === 2" x-cloak>
+                        <p class="st-hint">{{ $t('wizard_look') }}</p>
+                        <div class="st-field"><span>{{ $t('role_accent') }}</span>
+                            <label class="st-swatch st-wiz-accent">
+                                <input type="color" :value="wiz.accent" x-on:input="wizAccent($event.target.value)" aria-label="{{ $t('role_accent') }}">
+                                <input type="text" maxlength="7" :value="wiz.accent" x-on:keydown.enter.prevent x-on:change="/^#[0-9a-f]{6}$/i.test($event.target.value) && wizAccent($event.target.value.toLowerCase())" aria-label="{{ $t('role_accent') }}">
+                            </label>
+                        </div>
+                        <div class="st-field st-field-top"><span>{{ $t('font_text') }}</span>
+                            <div class="st-choices">
+                                <template x-for="font in [...lib.fonts, ...lib.uploaded]" :key="font.key">
+                                    <button type="button" class="st-choice" x-on:click="wiz.font = font.key" :aria-pressed="wiz.font === font.key">
+                                        <b x-text="font.label"></b><span class="st-sample" :style="{ fontFamily: font.stack }">Aa 12/20</span>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                        @if ($core)
+                            <div class="st-field"><span>{{ $t('corners') }}</span><div class="st-range"><input type="range" min="0" max="22" x-model.number="wiz.radius" aria-label="{{ $t('corners') }}"><output x-text="wiz.radius + 'px'"></output></div></div>
+                        @endif
+                    </div>
+                    <div class="st-sec st-wiz-step" data-step="3" x-show="wiz.step === 3" x-cloak>
+                        <p class="st-hint">{{ $t('wizard_name') }}</p>
+                        <input id="st-wiz-name" type="text" class="st-input" maxlength="40" x-model="wiz.name" x-on:keydown.enter.prevent="wizFinish()" aria-label="{{ $t('name') }}">
+                        @error('data.name')<p class="st-error">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="st-wiz-foot">
+                        <button type="button" class="st-skip" wire:click="skipWizard">{{ $t('skip_wizard') }}</button>
+                        <button type="button" class="st-btn st-wiz-back" x-show="wiz.step > 1" x-cloak x-on:click="wiz.step--"><x-filament::icon icon="tabler-arrow-left" class="st-i" />{{ $t('back') }}</button>
+                        <button type="button" class="st-btn is-primary st-wiz-next" x-show="wiz.step < 3" x-on:click="wiz.step++">{{ $t('next') }}<x-filament::icon icon="tabler-arrow-right" class="st-i" /></button>
+                        <button type="button" class="st-btn is-primary st-wiz-create" x-show="wiz.step === 3" x-cloak x-on:click="wizFinish()"><x-filament::icon icon="tabler-check" class="st-i" />{{ $t('create_theme') }}</button>
+                    </div>
+                @endif
+            </div>
+
+            {{-- Built-in themes are shown, not changed (a disabled fieldset). --}}
+            <fieldset class="st-edit" @unless ($editing) hidden @endunless @unless ($editable) disabled @endunless>
                 {{-- Colours --}}
                 <section x-show="tab === 'colours'" x-cloak>
                     <div class="st-sec">
@@ -524,6 +591,62 @@
             {{-- Live preview: only this box wears the theme until Save --}}
             <div class="st-scrim" x-show="sheet" x-cloak x-on:click="sheet = false"></div>
             <aside class="st-side" :class="{ 'is-open': sheet }">
+                {{-- On the home screen: the selected theme, and what you can do with it. --}}
+                @if ($view === 'home' && $sel)
+                    <div class="st-detail" data-detail="{{ $sel['name'] }}">
+                        <div class="st-detail-top"><b>{{ $sel['name'] }}</b>
+                            @if ($sel['builtin'])<span class="st-tag"><x-filament::icon icon="tabler-lock" class="st-i" />{{ $t('built_in') }}</span>@endif
+                            @if ($sel['draft'])<span class="st-tag is-draft">{{ $t('draft') }}</span>@endif
+                        </div>
+                        @if ($sel['draft'])
+                            <span class="st-card-meta">{{ $t('draft_help') }}</span>
+                        @else
+                            <span class="st-card-meta">{{ $this->meta($sel['data']) }}</span>
+                            <span class="st-card-used">
+                                <span class="st-card-lbl">{{ $t('used_by') }}</span>
+                                @forelse ($sel['used'] as $who)
+                                    <span class="st-tag is-{{ $who }}">{{ $t('tag_'.$who) }}</span>
+                                @empty
+                                    <span class="st-card-none">{{ $t('not_used') }}</span>
+                                @endforelse
+                            </span>
+                        @endif
+                        <div class="st-detail-acts">
+                            <button type="button" class="st-btn is-primary st-open" wire:click="edit({{ $sel['id'] }})"><x-filament::icon icon="tabler-folder-open" class="st-i" />{{ $sel['draft'] ? $t('continue') : $t('open') }}</button>
+                            @unless ($sel['draft'])
+                                <div class="st-pop" x-data="{ open: false }" x-on:keydown.escape="open = false">
+                                    <button type="button" class="st-btn st-usefor" x-on:click="open = !open" :aria-expanded="open"><x-filament::icon icon="tabler-users" class="st-i" />{{ $t('use_for') }}</button>
+                                    <div class="st-menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
+                                        @foreach (['me' => 'you', 'admins' => 'admins', 'everyone' => 'everyone'] as $who => $tag)
+                                            <button type="button" data-use="{{ $who }}" wire:click="useFor('{{ $who }}')" aria-pressed="{{ in_array($tag, $sel['used'], true) ? 'true' : 'false' }}"><x-filament::icon :icon="in_array($tag, $sel['used'], true) ? 'tabler-circle-check' : 'tabler-circle'" class="st-i" />{{ $t('use_'.$who) }}</button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                <button type="button" class="st-btn st-dup" wire:click="duplicate({{ $sel['id'] }})"><x-filament::icon icon="tabler-copy" class="st-i" />{{ $t('duplicate') }}</button>
+                            @endunless
+                            {{-- ⋯ of the selected theme; above everything else on the page (z-index 30, P-rules: ≥ 20). --}}
+                            <div class="st-pop is-end st-card-more" x-data="{ open: false }" x-on:keydown.escape="open = false">
+                                <button type="button" class="st-btn st-card-dots" x-on:click="open = !open" :aria-expanded="open" aria-label="{{ $t('more') }}" title="{{ $t('more') }}"><x-filament::icon icon="tabler-dots" class="st-i" /></button>
+                                <div class="st-menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
+                                    @unless ($sel['builtin'] || $sel['draft'])
+                                        <button type="button" wire:click="mountAction('rename', { id: {{ $sel['id'] }} })"><x-filament::icon icon="tabler-forms" class="st-i" />{{ $t('rename') }}</button>
+                                    @endunless
+                                    @unless ($sel['draft'])
+                                        <button type="button" wire:click="exportTheme({{ $sel['id'] }})"><x-filament::icon icon="tabler-download" class="st-i" />{{ $t('export') }}</button>
+                                    @endunless
+                                    @unless ($sel['builtin'])
+                                        @unless ($sel['draft'])<hr>@endunless
+                                        @if ($why = $this->inUse($sel['id']))
+                                            <button type="button" disabled><x-filament::icon icon="tabler-trash" class="st-i" /><span>{{ $t('delete') }}<small>{{ $why }}</small></span></button>
+                                        @else
+                                            <button type="button" class="is-danger" wire:click="mountAction('deleteTheme', { id: {{ $sel['id'] }} })"><x-filament::icon icon="tabler-trash" class="st-i" />{{ $t('delete') }}</button>
+                                        @endif
+                                    @endunless
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
                 <div class="st-side-head">
                     <b>{{ $t('preview') }}</b>
                     <div class="st-seg">
@@ -537,7 +660,7 @@
                     <canvas class="st-pv-fx" aria-hidden="true"></canvas>
                     @if ($core)
                         {{-- On Shapes the preview shows the parts themselves; pointing at a part's row marks it here. --}}
-                        <div class="st-pv-in st-pv-parts" x-show="tab === 'shapes'" x-cloak>
+                        <div class="st-pv-in st-pv-parts" x-show="tab === 'shapes' && $wire.editing" x-cloak>
                             <span class="st-pv-cap">{{ $t('part_btn') }}</span>
                             <div class="st-pv-row"><span class="st-pv-b is-main" data-part="btn">{{ $t('save') }}</span><span class="st-pv-b" data-part="btn">{{ $t('discard') }}</span><span class="st-pv-b is-danger" data-part="btn">{{ $t('remove') }}</span><span class="st-pv-b is-icon" data-part="btn"><x-filament::icon icon="tabler-dots" class="st-i" /></span></div>
                             <span class="st-pv-cap">{{ $t('part_field') }}</span>
@@ -552,7 +675,7 @@
                             <span class="st-pv-cap">{{ $t('part_popup') }}</span>
                             <div class="st-pv-menu" data-part="popup"><span class="is-on">{{ $t('open') }}</span><span>{{ $t('duplicate') }}</span><span>{{ $t('rename') }}</span></div>
                         </div>
-                        <div class="st-pv-in" x-show="tab !== 'shapes'">
+                        <div class="st-pv-in" x-show="!(tab === 'shapes' && $wire.editing)">
                             <div class="st-pv-top"><span class="st-pv-name">{{ filament()->getBrandName() }}</span><span class="st-pv-icon"><x-filament::icon icon="tabler-bell" class="st-i" /></span><span class="st-pv-btn">{{ $t('pv_create') }}</span></div>
                             <div class="st-pv-chips"><span class="is-on">{{ $t('pv_all') }}</span><span>Minecraft</span><span>Valheim</span></div>
                             <div class="st-pv-card">
@@ -581,7 +704,6 @@
                     @endif
                 </div>
             </aside>
-        </div>
         </div>
 
         {{-- Without Simplify, the same "Changes made" bar as Simplify's own (Simplify draws it itself). --}}
@@ -615,6 +737,21 @@
             sheet: false,
             mark: null,
             base: '',
+            // The New theme wizard: its step and what was picked. The draft itself (data) only changes on the server.
+            wiz: { step: 1, mode: 'fresh', accent: '', accentDark: '', font: 'inter', radius: 14, name: '' },
+            wizReset(keep) {
+                const t = this.data.theme, w = this.wiz;
+                Object.assign(w, { accent: t.light.accent, accentDark: t.dark.accent, font: t.font, radius: t.radius });
+                if (!keep) Object.assign(w, { step: 1, mode: 'fresh', name: this.data.name });
+            },
+            // The dark accent follows the light one, as "Make dark from light" does.
+            wizAccent(v) { this.wiz.accent = v; this.wiz.accentDark = this.mix(v, '#ffffff', .25); },
+            wizFinish() { const w = this.wiz; $wire.finishWizard(w.name, w.accent, w.accentDark, w.font, w.radius); },
+            // The theme the live preview draws: in the wizard, the draft with what was picked on top.
+            th() {
+                const t = this.data.theme, w = this.wiz;
+                return $wire.wizard && w.accent ? { ...t, light: { ...t.light, accent: w.accent }, dark: { ...t.dark, accent: w.accentDark }, font: w.font, radius: w.radius } : t;
+            },
             init() {
                 this.readLib();
                 new MutationObserver(() => this.readLib()).observe(this.$root, { childList: true, subtree: true, characterData: true });
@@ -638,7 +775,7 @@
             pickEffect(type) { this.data.theme.effect = type; this.data.theme.fx_dir = this.fxStart[type]; },
             // What one canvas draws: a tile shows the effect plainly, the preview with this theme's settings.
             effect(type, thumb) {
-                const t = this.data.theme, p = this.palette(), dark = this.mode === 'dark' ? 1 : 0;
+                const t = this.th(), p = this.palette(), dark = this.mode === 'dark' ? 1 : 0;
                 const own = this.fxOwn[type] ? this.fxOwn[type][dark] : 'accent', col = t.fx_colour || (own === 'accent' ? p.accent : own);
                 const bands = t.fx_colour ? [col + '55', col + '33', col + '22'] : this.fxBands[dark];
                 return thumb
@@ -729,7 +866,7 @@
             font(key, generic) { const f = [...this.lib.fonts, ...this.lib.uploaded].find(x => x.key === key); return f ? f.stack : 'inherit'; },
             // The colours of one mode; without a mode, of the one the preview shows.
             palette(mode) {
-                const t = this.data.theme;
+                const t = this.th();
                 mode = mode || this.mode;
                 if (core) return t[mode];
                 // Pelican makes every grey from one colour, and a lighter accent for dark mode.
@@ -754,7 +891,7 @@
             round: @js($round),
             linked(part) { return this.data.theme['radius_' + part] === null || this.data.theme['radius_' + part] === undefined; },
             corner(part) {
-                const t = this.data.theme;
+                const t = this.th();
                 if (!this.linked(part)) return t['radius_' + part];
                 return part === 'btn' || part === 'field' ? Math.round(t.radius * .72) : part === 'badge' ? this.round : t.radius;
             },
@@ -763,7 +900,7 @@
             cornerText(v) { return v >= this.round ? @js($t('round')) : v + 'px'; },
             cornerPx(part) { const v = this.corner(part); return v >= this.round ? '999px' : v + 'px'; },
             // The main button's colour in one mode: its own, or the accent.
-            buttonColour(mode) { const t = this.data.theme; return (core && t[mode === 'dark' ? 'btn_colour_dark' : 'btn_colour']) || this.palette(mode).accent; },
+            buttonColour(mode) { const t = this.th(); return (core && t[mode === 'dark' ? 'btn_colour_dark' : 'btn_colour']) || this.palette(mode).accent; },
             buttonFollows(on) {
                 const t = this.data.theme;
                 t.btn_colour = on ? null : t.light.accent; t.btn_colour_dark = on ? null : t.dark.accent;
@@ -803,7 +940,7 @@
                 return image ? image.url : '';
             },
             vars() {
-                const t = this.data.theme, p = this.palette();
+                const t = this.th(), p = this.palette();
                 const glass = core && t[this.bgKey()] !== 'plain' ? t.glass : 0;
                 const shadow = { none: 'none', soft: '0 4px 14px rgb(0 0 0 / .12)', strong: '0 10px 28px rgb(0 0 0 / .28)' }[core ? t.shadow : 'soft'];
                 const line = !core ? p.line : t.lines === 'subtle' ? this.mix(p.line, p.surface, .45) : t.lines === 'strong' ? this.mix(p.line, p.ink, .18) : p.line;
