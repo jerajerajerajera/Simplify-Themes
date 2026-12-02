@@ -11,9 +11,11 @@ shadows, see-through cards and the console.
 ## Setup
 
 1. Install the plugin from the Pelican Hub.
-2. Open **Themes** under **Simplify** in the admin menu. Every theme is a card: Simplify's own look, four ready-made
-   themes and Belzebub58. Each card shows the theme in light and dark and who uses it.
-3. Click a card, change the theme in the tabs and press **Save**. Nothing changes for anyone until you save.
+2. Open **Themes** under **Simplify** in the admin menu. The home screen says which themes are in use now and lists
+   your themes (four ready-made ones to start with) and the built-in ones, Simplify's own look and Belzebub58. Each
+   card shows the theme in light and dark and who uses it; a click shows it in the live preview.
+3. Press **Open**, change the theme in the tabs and press **Save**. Nothing changes for anyone until you save. **New
+   theme** starts a short wizard, from a template or fresh.
 4. Choose **Use for…** › **Everyone** in the title bar. It applies right away.
 
 ## Highlights

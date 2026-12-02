@@ -20,13 +20,13 @@ final class Store
 
     public const CHOICES = 'simplify_theme_users';
 
-    /** @var list<array{id: int, name: string, data: array<string, mixed>, builtin: ?string}>|null */
+    /** @var list<array{id: int, name: string, data: array<string, mixed>, builtin: ?string, draft: bool}>|null */
     private static ?array $themes = null;
 
     /** @var array{default: ?int, admins: ?int, pick: bool, status: bool}|null */
     private static ?array $settings = null;
 
-    /** @return list<array{id: int, name: string, data: array<string, mixed>, builtin: ?string}> */
+    /** @return list<array{id: int, name: string, data: array<string, mixed>, builtin: ?string, draft: bool}> */
     public static function themes(): array
     {
         if (self::$themes !== null) {
@@ -42,10 +42,12 @@ final class Store
             'name' => (string) $row->name,
             'data' => Theme::clean(isset($row->builtin, $built[$row->builtin]) ? $built[$row->builtin][1] : (array) json_decode((string) $row->data, true), $fonts, $images),
             'builtin' => isset($row->builtin) ? (string) $row->builtin : null,
+            // A theme the New theme wizard has not finished: only the Themes page shows it.
+            'draft' => (bool) ($row->draft ?? false),
         ])->all();
     }
 
-    /** @return array{id: int, name: string, data: array<string, mixed>, builtin: ?string}|null */
+    /** @return array{id: int, name: string, data: array<string, mixed>, builtin: ?string, draft: bool}|null */
     public static function find(?int $id): ?array
     {
         foreach ($id === null ? [] : self::themes() as $theme) {
@@ -71,6 +73,13 @@ final class Store
         self::flush();
 
         return $id;
+    }
+
+    /** A draft is a theme the New theme wizard has not finished; finishing or skipping the wizard makes it a theme. */
+    public static function markDraft(int $id, bool $draft): void
+    {
+        DB::table(self::THEMES)->where('id', $id)->whereNull('builtin')->update(['draft' => $draft]);
+        self::flush();
     }
 
     /** Deletes a theme of this panel; a built-in theme stays. Whoever used it goes back to the theme for everyone. */
@@ -150,7 +159,7 @@ final class Store
      * Themes page), then the theme for admins (for admins), then the theme for everyone. Null is Simplify's own look, so
      * nothing is added to the page. Never fails: a missing table (a panel that is still installing) is no theme.
      *
-     * @return array{id: int, name: string, data: array<string, mixed>, builtin: ?string}|null
+     * @return array{id: int, name: string, data: array<string, mixed>, builtin: ?string, draft: bool}|null
      */
     public static function active(?User $user): ?array
     {
@@ -177,12 +186,20 @@ final class Store
             }
         }
         foreach ($steps as $id) {
-            if ($id === 0 || ($id !== null && self::find($id) !== null)) {
+            if ($id === 0 || ($id !== null && self::usable($id))) {
                 return $id;
             }
         }
 
-        return $settings['default'] !== null && self::find($settings['default']) !== null ? $settings['default'] : 0;
+        return $settings['default'] !== null && self::usable($settings['default']) ? $settings['default'] : 0;
+    }
+
+    /** A theme people can see: it exists and is not a draft. */
+    public static function usable(int $id): bool
+    {
+        $theme = self::find($id);
+
+        return $theme !== null && ! $theme['draft'];
     }
 
     /** The ready-made themes, once: on the first visit of the Themes page of a new panel. */
