@@ -11,6 +11,7 @@ use Simplify\Themes\Filament\Admin\Pages\Themes;
 use Simplify\Themes\Filament\App\Pages\MyTheme;
 use Simplify\Themes\Support\StatusPage;
 use Simplify\Themes\Support\Store;
+use Simplify\Themes\Support\Theme;
 
 /**
  * How Themes shows up inside Simplify. Only loaded when Simplify asks for its add-ons, so Themes also works without
@@ -79,5 +80,18 @@ final class ThemesAddon extends Addon
             // A theme saved before this choice existed shows the badge, as Simplify does.
             'showGame' => ($theme['layout_game'] ?? 'on') !== 'off',
         ];
+    }
+
+    /**
+     * The colour of the panel's emails while Simplify's Settings › Emails says "Default theme" (Simplify add-on API
+     * 15): the main button of the theme everyone sees, in light mode, as emails are light. Nothing with Simplify's
+     * own look.
+     */
+    public function mailAccent(): ?string
+    {
+        $theme = Store::active(null)['data'] ?? null;
+        $colour = $theme === null ? null : Theme::button($theme, 'light');
+
+        return is_string($colour) && preg_match('/^#[0-9a-fA-F]{6}$/', $colour) === 1 ? strtolower($colour) : null;
     }
 }
