@@ -45,8 +45,19 @@ const scrollOn = () => page.evaluate(() => {
 
 async function run() {
   await goto('/admin/simplify-themes'); await check('overview');
-  if (await page.locator('.st-card .st-card-more > button').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('card-menu'); await page.keyboard.press('Escape'); }
-  await page.locator('.st-card .st-card-open').first().click();
+  if (await page.locator('.st-detail .st-card-dots').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('card-menu'); await page.keyboard.press('Escape'); }
+  if (await page.locator('.st-detail .st-usefor').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('home-use-for'); await page.keyboard.press('Escape'); }
+  // New theme: every step of the wizard; the draft it made stays behind as a card with its tag.
+  if (await page.locator('.st-new-card').first().click().then(() => true).catch(() => false)) {
+    await page.locator('.st-wizard:not([hidden]) .st-wiz-foot').waitFor({ timeout: 10000 }).catch(() => {});
+    await settle(300);
+    await page.locator('[data-wiz="template"]').click().catch(() => {}); await sleep(300); await check('wizard1');
+    for (const step of [2, 3]) { await page.locator('.st-wiz-next').click().catch(() => {}); await sleep(300); await check('wizard' + step); }
+    await goto('/admin/simplify-themes'); await check('overview-draft');
+  }
+  await page.locator('.st-card:not([data-draft]) .st-card-open').first().click();
+  await settle(300);
+  await page.locator('.st-detail .st-open').click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
   const tabs = await page.locator('.st-tab').count();

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Themes has a home screen. **In use now** says which theme everyone gets, which one admins get and which one you see.
+  Below it are **Your themes** and the **Built in** ones. A click on a card selects it: the live preview beside the list
+  shows it, with **Open**, **Use for…**, **Duplicate** and ⋯. Looking at a theme opens or changes nothing.
+- **Open** opens that one theme. A strip above the tabs keeps saying which theme is open, whether it is yours or built
+  in, and who uses it.
+- **New theme** is a wizard in the whole content box: start from a template or start fresh, pick the basics (accent,
+  font, corners) and name it. The new theme is there right away as a **Draft** that nobody can use yet; it becomes a
+  theme when you finish the wizard or choose **Skip wizard**. Leave halfway and the draft waits on the home screen:
+  continue it or delete it.
 - Fixed: on a phone the snow (and the other moving backgrounds) jumped while scrolling: flakes vanished and showed up somewhere else each time the browser's bar slid away or came back. The pieces now go on where they were.
 - Simplify's Settings › Emails can colour every email of the panel with the theme everyone sees ("Default theme"): its main button colour in light mode. Needs Simplify with add-on API 15.
 - For developers: the list of connections between Simplify's plugins (`docs/koppelingen.md`) and its check are in this repository too. Nothing looks or works different.

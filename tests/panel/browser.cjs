@@ -45,10 +45,25 @@ const behind = (selector) => page.evaluate((sel) => {
   }
   return null;
 }, selector).catch(() => null);
-// A theme card opens its theme in the editor; without a name, the one everyone sees.
+// A click on a theme card selects it: the live preview and its buttons are for that theme. Without a name, the one
+// everyone sees.
+const selectTheme = async (name) => {
+  name = name || await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
+  await page.locator(`.st-card[data-theme-card="${name}"] .st-card-open`).first().click();
+  await page.locator(`.st-detail[data-detail="${name}"]`).waitFor({ timeout: 10000 }).catch(() => {});
+  await settle(200);
+  return name;
+};
+// "All themes" in the title bar (an icon button in Pelican's own look): back to the home screen.
+const backHome = async () => {
+  const button = page.locator('.fi-header button[title="All themes"], .fi-header button[aria-label="All themes"], .fi-header button:has-text("All themes")').first();
+  if (!await button.click({ timeout: 4000 }).then(() => true).catch(() => false)) await page.evaluate(() => window.Livewire.find(document.querySelector('form.st').closest('[wire\\:id]').getAttribute('wire:id')).call('back'));
+  await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
+};
+// Open on the selected theme opens it in the editor.
 const openTheme = async (name) => {
-  const card = name ? page.locator(`.st-card[data-theme-card="${name}"]`) : page.locator('.st-card:has(.st-tag.is-everyone)');
-  await card.first().locator('.st-card-open').click();
+  await selectTheme(name);
+  await page.locator('.st-detail .st-open').click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
 };
@@ -101,9 +116,23 @@ async function run(browser, viewport, scheme, saves) {
     const overview = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('.st-card')];
       const halves = cards[0] ? [...cards[0].querySelectorAll('.st-card-half')].map((h) => Math.round(h.getBoundingClientRect().width)) : [];
-      return { names: cards.map((c) => c.dataset.themeCard), halves, mine: document.querySelectorAll('.st-card[data-mine]').length, everyone: document.querySelectorAll('.st-tag.is-everyone').length, notInUse: document.body.innerText.includes('Not in use') };
+      const built = [...document.querySelectorAll('.st-builtin .st-card')].map((c) => c.dataset.themeCard), own = [...document.querySelectorAll('.st-own .st-card')].map((c) => c.dataset.themeCard);
+      const heads = [...document.querySelectorAll('.st-overview .st-sec h3')].map((h) => h.innerText.trim());
+      const side = document.querySelector('.st-side').getBoundingClientRect(), pv = document.querySelector('.st-pv').getBoundingClientRect();
+      return { names: cards.map((c) => c.dataset.themeCard), built, own, heads, halves, mine: document.querySelectorAll('.st-card[data-mine]').length, everyone: document.querySelectorAll('.st-card .st-tag.is-everyone').length, notInUse: document.body.innerText.includes('Not in use'),
+        slots: [...document.querySelectorAll('.st-slot')].map((el) => el.dataset.slot + ': ' + el.querySelector('b').innerText.trim()), selected: [...document.querySelectorAll('.st-card.is-selected')].map((c) => c.dataset.themeCard),
+        detail: document.querySelector('.st-detail')?.dataset.detail || null, preview: side.width > 200 && pv.height > 80, editor: !document.querySelector('.st-editor').hidden };
     });
-    say('Simplify, the standard look, is the first card', overview.names[0] === 'Simplify', { first: overview.names[0] });
+    say('Simplify, the standard look, is the first built-in card', overview.built[0] === 'Simplify' && overview.built.includes('Belzebub58'), { built: overview.built });
+    // The home screen: what is in use now, then the panel's own themes and the built-in ones, with the selected
+    // theme and its live preview in sight.
+    say('the home screen has In use now, Your themes and Built in', overview.heads.slice(0, 3).join('|') === 'In use now|Your themes|Built in' && overview.slots.length === 3 && overview.own.length >= 3, overview);
+    say('one theme is selected, with its live preview, and nothing is opened', overview.selected.length === 1 && overview.detail === overview.selected[0] && overview.preview && !overview.editor, overview);
+    const pick = overview.own.find((n) => n !== overview.detail) || overview.own[0];
+    await selectTheme(pick);
+    const picked = await page.evaluate(() => ({ detail: document.querySelector('.st-detail')?.dataset.detail, selected: [...document.querySelectorAll('.st-card.is-selected')].map((c) => c.dataset.themeCard), editor: !document.querySelector('.st-editor').hidden, accent: getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim(), acts: [...document.querySelectorAll('.st-detail-acts > button, .st-detail-acts > .st-pop > button')].map((b) => (b.innerText.trim() || b.getAttribute('aria-label'))) }));
+    say('a click on a card selects it without opening it', picked.detail === pick && picked.selected.join() === pick && !picked.editor && /^#/.test(picked.accent), { pick, ...picked });
+    say('the selected theme offers Open, Use for…, Duplicate and ⋯', ['Open', 'Use for…', 'Duplicate', 'More'].every((w) => picked.acts.includes(w)), picked);
     if (phone && core) {
       // TH-B20: on a phone the cards stand in the middle of the page's box, clear of its scroll bar on the right.
       const room = await page.evaluate(() => { const form = document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
@@ -114,17 +143,65 @@ async function run(browser, viewport, scheme, saves) {
     say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
     await shot('overview-themes');
     // ⋯ on a card: its words, on top of everything (z-index), and Delete held back while the theme is in use.
-    const dots = page.locator('.st-card:has(.st-tag.is-everyone) .st-card-dots').first();
+    await selectTheme();
+    const dots = page.locator('.st-detail .st-card-dots').first();
     await dots.click();
-    const menu = page.locator('.st-card:has(.st-tag.is-everyone) .st-menu').first();
+    const menu = page.locator('.st-detail .st-card-more .st-menu').first();
     await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
     const items = await menu.locator('button').allInnerTexts().catch(() => []);
-    say('a card\'s ⋯ menu opens on top', await menu.isVisible() && await onTop(menu.locator('button').first()), { items });
+    say('the selected theme\'s ⋯ menu opens on top', await menu.isVisible() && await onTop(menu.locator('button').first()), { items });
     say('a theme in use cannot be deleted', await menu.locator('button:disabled:has-text("Delete")').count() === 1, { items });
     await shot('overview-card-menu');
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 5);
     await sleep(200);
+    // New theme: a draft right away, and the wizard in the whole content box (no popup). Leaving keeps the draft;
+    // Continue picks it up; a template, the basics and a name make it a theme, opened in the editor.
+    if (saves) {
+      const wizName = `Wizard ${stand}`.slice(0, 40);
+      await page.locator('.st-new-card').click();
+      await page.locator('.st-wizard:not([hidden]) .st-wiz-foot').waitFor({ timeout: 10000 }).catch(() => {});
+      await settle(300);
+      const wiz = await page.evaluate(() => { const w = document.querySelector('.st-wizard'), split = document.querySelector('.st-split').getBoundingClientRect(), box = w.getBoundingClientRect();
+        return { open: !w.hidden, home: !document.querySelector('.st-overview').hidden, modal: !!document.querySelector('.fi-modal-window:not([style*="display: none"])'), wide: Math.round(box.width), split: Math.round(split.width), step: w.querySelector('.st-wiz-steps span')?.innerText, skip: !!w.querySelector('.st-skip') && w.querySelector('.st-skip').getBoundingClientRect().height > 0, save: [...document.querySelectorAll('.fi-header button')].some((b) => /Save/.test(b.innerText) && b.getClientRects().length > 0) }; });
+      say('New theme opens the wizard in the content box, not a popup', wiz.open && !wiz.home && !wiz.modal && wiz.wide >= Math.min(wiz.split, 300) - 40 && wiz.step === '1 / 3' && wiz.skip && !wiz.save, wiz);
+      await shot('wizard-start');
+      await backHome();
+      await page.locator('.st-card[data-draft]').first().waitFor({ timeout: 10000 }).catch(() => {});
+      await settle(300);
+      const draft = await page.evaluate(() => { const card = document.querySelector('.st-card[data-draft]'); return { card: !!card, tag: card?.querySelector('.st-tag.is-draft')?.innerText.trim(), detail: document.querySelector('.st-detail .st-open')?.innerText.trim(), use: !!document.querySelector('.st-detail .st-usefor') }; });
+      say('leaving the wizard keeps the theme as a draft, with Continue and no Use for…', draft.card && draft.tag === 'Draft' && draft.detail === 'Continue' && !draft.use, draft);
+      await shot('home-draft');
+      await page.locator('.st-detail .st-open').click();
+      await page.locator('.st-wizard:not([hidden]) [data-wiz="template"]').waitFor({ timeout: 10000 }).catch(() => {});
+      await settle(300);
+      await page.locator('[data-wiz="template"]').click();
+      await page.locator('.st-tpl[data-template="Belzebub58"] .st-card-open').click();
+      await page.locator('.st-tpl[data-template="Belzebub58"].is-selected').waitFor({ timeout: 10000 }).catch(() => {});
+      await settle(300);
+      const fromTpl = await page.evaluate(() => getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim());
+      await page.locator('.st-wiz-next').click();
+      await sleep(200);
+      await page.locator('.st-wiz-accent input[type=text]').fill('#00aa55');
+      await page.locator('.st-wiz-accent input[type=text]').dispatchEvent('change');
+      await sleep(200);
+      const look = await page.evaluate(() => ({ accent: getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim(), unsaved: !!document.querySelector('.s-unsaved:not([hidden])') || [...document.querySelectorAll('.st-unsaved')].some((el) => el.getClientRects().length > 0), step: document.querySelector('.st-wiz-steps span')?.innerText }));
+      say('the wizard\'s preview follows the template and the accent, without "Changes made"', /^#/.test(fromTpl) && fromTpl !== '#00aa55' && (scheme === 'light' ? look.accent === '#00aa55' : look.accent !== fromTpl) && !look.unsaved && look.step === '2 / 3', { fromTpl, ...look });
+      await shot('wizard-look');
+      await page.locator('.st-wiz-next').click();
+      await sleep(200);
+      await page.locator('#st-wiz-name').fill(wizName);
+      await page.locator('.st-wiz-create').click();
+      await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
+      await settle(400);
+      const made = await page.evaluate(() => ({ name: document.querySelector('#st-name')?.value, wizard: !document.querySelector('.st-wizard').hidden, who: document.querySelector('.st-doc-who')?.innerText.replace(/\s+/g, ' ').trim(), accent: getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim() }));
+      say('Create theme opens the new theme in the editor, with whose it is and who uses it', made.name === wizName && !made.wizard && /Your theme/i.test(made.who || '') && /Not used/i.test(made.who || '') && (scheme !== 'light' || made.accent === '#00aa55'), made);
+      await shot('editor-after-wizard');
+      await backHome();
+      await page.locator(`.st-card[data-theme-card="${wizName}"]`).first().waitFor({ timeout: 10000 }).catch(() => {});
+      await settle(300);
+      say('the new theme is one of Your themes, no longer a draft', await page.locator(`.st-own .st-card[data-theme-card="${wizName}"]:not([data-draft])`).count() === 1 && await page.locator('.st-card[data-draft]').count() === 0);
+    }
     await openTheme();
     // TH-B3: the editor opens on Colours, the tab most people come for.
     say('the editor opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
@@ -305,7 +382,7 @@ async function run(browser, viewport, scheme, saves) {
       await page.locator('.st-tab').nth(TABS.indexOf('background')).click();
       await sleep(300);
       // TH-B6: the editor's text sits on the page's card, not straight on the gradient or picture.
-      const under = await behind('.st-editor .st-sec h3');
+      const under = await behind('.st-edit .st-sec h3');
       say('the editor sits on a card over a gradient', !!under && !['HTML', 'BODY'].includes(under.tag) && !under.image, { under });
       // TH-B7: the title bar over the card is the card's own colour, not a block of the page's plain background.
       const band = await behind('.fi-main .fi-header .fi-header-actions-ctn');

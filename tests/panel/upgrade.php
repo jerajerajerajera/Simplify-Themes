@@ -23,7 +23,7 @@ $app->make(Kernel::class)->bootstrap();
 [, $mode, $file] = $argv + [null, null, null];
 
 const TABLES = ['simplify_themes', 'simplify_theme_settings', 'simplify_theme_users', 'simplify_theme_files'];
-const NEW_COLUMNS = ['simplify_themes' => ['builtin'], 'simplify_theme_settings' => ['admin_theme_id']];
+const NEW_COLUMNS = ['simplify_themes' => ['builtin', 'draft'], 'simplify_theme_settings' => ['admin_theme_id']];
 
 function person(string $name): User
 {
@@ -70,6 +70,7 @@ $must = function (bool $ok, string $what) use (&$failures): void {
     $ok || $failures[] = $what;
 };
 $must(Schema::hasColumn('simplify_themes', 'builtin') && Schema::hasColumn('simplify_theme_settings', 'admin_theme_id'), 'the update adds builtin and admin_theme_id');
+$must(Schema::hasColumn('simplify_themes', 'draft') && DB::table('simplify_themes')->where('draft', true)->doesntExist(), 'the update adds draft, and no old theme is a draft');
 $must(json_decode(json_encode(stored()), true) == $before, 'every theme, setting, pick and file is still there as it was');
 $must(DB::table('simplify_themes')->whereNotNull('builtin')->doesntExist() && DB::table('simplify_theme_settings')->whereNotNull('admin_theme_id')->doesntExist(), 'old themes are not built in and admins follow everyone');
 $settings = Store::settings();

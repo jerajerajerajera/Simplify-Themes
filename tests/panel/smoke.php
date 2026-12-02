@@ -198,6 +198,62 @@ step('Use for applies at once; own pick, then admins, then everyone', function (
     Store::saveSettings(null, false);
 });
 
+step('a card selects; New theme makes a draft that the wizard or Skip wizard turns into a theme', function () use ($admin, $member) {
+    admin();
+    $count = DB::table(Store::THEMES)->count();
+    $first = collect(Store::themes())->firstWhere('builtin', null);
+    $page = Livewire::actingAs($admin)->test(Themes::class);
+    must($page->get('editing') === false && $page->get('themeId') === Store::activeId($admin), 'the home screen does not start on the theme this admin sees');
+    $page->call('select', $first['id']);
+    must($page->get('editing') === false && $page->get('themeId') === $first['id'] && $page->get('data.name') === $first['name'], 'a click on a card does not select its theme');
+    must(array_column($page->instance()->inUseNow(), 'who') === ['everyone', 'admins', 'you'], 'In use now does not list everyone, admins and you');
+    $page->callAction('newTheme');
+    Store::flush();
+    $id = $page->get('themeId');
+    must(DB::table(Store::THEMES)->count() === $count + 1 && $page->get('wizard') === true && $page->get('editing') === false && Store::find($id)['draft'] === true, 'New theme did not make a draft and open the wizard');
+    // A draft is used by nobody: Use for does nothing, and a draft that is set anyway reaches no one.
+    $page->call('useFor', 'everyone');
+    Store::flush();
+    must(Store::settings()['default'] !== $id, 'a draft could be used for everyone');
+    Store::saveSettings($id, true);
+    must(Store::activeId($member) === 0 && ! Store::usable($id), 'a draft reached people');
+    Store::saveSettings(null, false);
+    $belzebub = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
+    $page->call('wizardFrom', $belzebub['id']);
+    Store::flush();
+    must(Store::find($id)['data']['cards'] === 'picture' && Store::find($id)['draft'] && $page->get('from') === $belzebub['id'] && $page->get('data.theme.cards') === 'picture', 'the draft did not take the template');
+    // Leaving the wizard keeps the draft on the home screen; Open (Continue) picks it up again.
+    $page->call('back');
+    must($page->get('wizard') === false && collect($page->instance()->cards())->firstWhere('id', $id)['draft'] === true, 'leaving the wizard lost the draft');
+    $page->call('duplicate', $id);
+    must(DB::table(Store::THEMES)->count() === $count + 1, 'a draft could be duplicated');
+    $page->call('edit', $id);
+    must($page->get('wizard') === true && $page->get('editing') === false, 'Continue does not open the wizard again');
+    $page->call('finishWizard', ' ', '#ff0000', '#ff8080', 'inter', 6)->assertHasErrors(['data.name']);
+    must(Store::find($id)['draft'] === true, 'a wizard without a name made the theme');
+    $page->call('finishWizard', 'Wizard made', 'red;}body{display:none', '#FF8080', 'no-such-font', 99)->assertHasNoErrors();
+    Store::flush();
+    $theme = Store::find($id);
+    must($theme['name'] === 'Wizard made' && ! $theme['draft'] && $page->get('editing') === true && $page->get('wizard') === false, 'finishing the wizard did not make the theme and open it');
+    must($theme['data']['light']['accent'] === $belzebub['data']['light']['accent'] && $theme['data']['dark']['accent'] === '#ff8080' && $theme['data']['font'] === $belzebub['data']['font'] && $theme['data']['radius'] === 22,
+        'the wizard stored an unchecked value: '.json_encode([$theme['data']['light']['accent'], $theme['data']['dark']['accent'], $theme['data']['font'], $theme['data']['radius']]));
+    // Skip wizard: the draft is a theme as it is.
+    $page->call('back')->callAction('newTheme');
+    $skipped = $page->get('themeId');
+    $page->call('skipWizard');
+    Store::flush();
+    must($skipped !== $id && ! Store::find($skipped)['draft'] && $page->get('editing') === true && $page->get('themeId') === $skipped, 'Skip wizard did not make the theme and open it');
+    // A draft can be thrown away.
+    $page->call('back')->callAction('newTheme');
+    $gone = $page->get('themeId');
+    $page->call('back')->callAction('deleteTheme', arguments: ['id' => $gone]);
+    Store::flush();
+    must(Store::find($gone) === null && $page->get('editing') === false, 'a draft could not be deleted');
+    Store::delete($id);
+    Store::delete($skipped);
+    must(DB::table(Store::THEMES)->count() === $count, 'the wizard left themes behind');
+});
+
 step('the default theme is on every page, login included; Simplify\'s look adds nothing', function () use ($admin) {
     admin();
     Store::saveSettings(null, false);
