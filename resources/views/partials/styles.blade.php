@@ -320,6 +320,10 @@
         .st[data-view="home"] .st-side { position: static; order: -1; z-index: auto; height: auto; max-height: none; padding: 4px 0 14px; border-radius: 0; border-bottom: 1px solid var(--st-line); background: none; box-shadow: none; transform: none; visibility: visible; pointer-events: auto; transition: none; }
         .st-core[data-view="home"] .st-side { padding-inline: 16px; }
         .st[data-view="home"] .st-close, .st[data-view="home"] .st-pv-in > .st-pv-con, .st[data-view="home"] .st-pv-in > .st-pv-card + .st-pv-card, .st[data-view="home"] .st-pv-table > div:nth-child(n + 3) { display: none; }
+        /* The buttons wrap here, so a menu hangs from the row of buttons, never off the side of the screen. */
+        .st-detail-acts { position: relative; }
+        .st-detail-acts .st-pop { position: static; }
+        .st-detail-acts .st-pop .st-menu { top: calc(100% + 4px); right: auto; left: 0; max-width: 100%; }
         .st-inuse { grid-template-columns: minmax(0, 1fr); }
         .st-slot + .st-slot { padding-left: 0; border-top: 1px solid var(--st-line); border-left: 0; }
         .st-core .st-locked { margin-right: 16px; }
