@@ -400,6 +400,10 @@ step('the add-on is tagged and offers My theme while people may pick', function 
     must($addon->overviewDefaults($member) === [], 'Simplify\'s own look sets an overview layout');
     Store::saveSettings((int) DB::table(Store::THEMES)->where('builtin', 'belzebub58')->value('id'), false);
     must($addon->overviewDefaults($member) === ['fullWidth' => true, 'columns' => '4', 'cardWidth' => 'wide', 'showGame' => false], 'Belzebub58 does not start the overview full width with 4 wide columns and without the game badge');
+    // The colour of Simplify's emails ("Default theme" under Settings › Emails): the main button of the theme for everyone.
+    must(strtolower(Theme::button(Store::active(null)['data'], 'light')) === $addon->mailAccent(), 'the emails do not get the main button colour of the theme for everyone');
+    Store::saveSettings(null, false);
+    must($addon->mailAccent() === null, 'Simplify\'s own look gives the emails a colour');
     Store::saveSettings($before, false);
 });
 
