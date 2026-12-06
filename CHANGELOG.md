@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changed: updates come from pelican.dev, the Pelican Hub's new address. Panels with the Hub key get beta updates again.
 - Themes has a home screen. **In use now** says which theme everyone gets, which one admins get and which one you see.
   Below it are **Your themes** and the **Built in** ones. A click on a card selects it: the live preview beside the list
   shows it, with **Open**, **Use for…**, **Duplicate** and ⋯. Looking at a theme opens or changes nothing.
