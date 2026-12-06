@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.3
+
 - Changed: updates come from pelican.dev, the Pelican Hub's new address. Panels with the Hub key get beta updates again.
 - Themes has a home screen. **In use now** says which theme everyone gets, which one admins get and which one you see.
   Below it are **Your themes** and the **Built in** ones. A click on a card selects it: the live preview beside the list
@@ -23,6 +25,8 @@
 - A built-in theme (Simplify, Belzebub58) cannot be changed, and its editor now says so: a notice above the editor with
   **Duplicate**, and controls that look locked. Before, the buttons simply did not respond.
 - Cleaned up: Themes finds Simplify through its public add-on class, as Simplify's ADDONS.md describes, and a check guards that Themes names no internal class of Simplify. Nothing looks or works different.
+- Thanks to VoiceCrack93 for the iPhone videos that showed these phone issues.
+- Thanks to Markus for the suggestions on rc.1.
 
 ## 2.0.0-rc.1
 
