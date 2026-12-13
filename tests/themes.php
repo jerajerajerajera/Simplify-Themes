@@ -66,9 +66,11 @@ foreach (Presets::ready() as $name => $theme) {
 foreach (Presets::builtIn() as $key => [$name, $theme]) {
     check($clean($theme) == $theme && Theme::name($name) === $name, "built-in theme $name is clean as it is");
 }
-// Belzebub58 follows the beta tester's overview: dark slate, pictures filling the server cards, a red accent.
+// Slate (key belzebub58) follows the beta tester's overview: dark slate, pictures filling the server cards, a red accent.
+// TH-B25: it was called Belzebub58, a person's name; a built-in theme has an ordinary name, the key stays.
+check(Presets::builtIn()['belzebub58'][0] === 'Slate', 'the built-in theme of key belzebub58 is called Slate (TH-B25)');
 $belzebub = Presets::builtIn()['belzebub58'][1];
-check($belzebub['cards'] === 'picture' && $belzebub['dark']['bg'] === '#21252b' && Colour::contrast($belzebub['dark']['ink'], $belzebub['dark']['surface']) >= 7, 'Belzebub58 is dark slate with picture cards and readable text');
+check($belzebub['cards'] === 'picture' && $belzebub['dark']['bg'] === '#21252b' && Colour::contrast($belzebub['dark']['ink'], $belzebub['dark']['surface']) >= 7, 'Slate is dark slate with picture cards and readable text');
 check(Theme::name('  Ocean   night ') === 'Ocean night' && Theme::name('') === null && Theme::name(str_repeat('a', 41)) === null, 'names are trimmed and limited');
 
 // Css
@@ -203,10 +205,10 @@ check(str_contains($own, ':has(.ps-status.offline){background:url("'.$img.'") ce
 check($clean(['cards' => 'picture', 'card_offline' => 'picture'])['card_offline'] === 'grey' && $clean(['card_offline_image' => 99])['card_offline_image'] === null, 'Own picture without an uploaded picture falls back to grey');
 check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => 3]), 3, 'image') && ! Files::usedBy($clean(['cards' => 'picture', 'card_offline_image' => 3]), 3, 'image'), 'an offline card picture counts as in use only while it shows');
 $b = $clean(Presets::BUILT_IN['belzebub58'][1]);
-check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Belzebub58 hides the title and starts full width with 4 wide columns');
+check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Slate hides the title and starts full width with 4 wide columns');
 check($clean(['layout_columns' => '9', 'layout_card' => 'huge'])['layout_columns'] === 'auto' && $clean([])['layout_card'] === 'normal', 'an unknown layout falls back to the overview as it is');
 check($clean([])['layout_game'] === 'on' && $clean(['layout_game' => 'maybe'])['layout_game'] === 'on' && $clean(['layout_game' => 'off'])['layout_game'] === 'off', 'the game badge shows unless a theme switches it off');
-check($b['layout_game'] === 'off', 'Belzebub58 hides the game badge, as its maker does');
+check($b['layout_game'] === 'off', 'Slate hides the game badge, as its maker does');
 check(str_contains($cardsCss, '.ps-card-icons{visibility:hidden}') && str_contains($cardsCss, '.ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px'), 'Picture puts the player count top left, in place of the icon');
 
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;

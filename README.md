@@ -12,7 +12,7 @@ shadows, see-through cards and the console.
 
 1. Install the plugin from the Pelican Hub.
 2. Open **Themes** under **Simplify** in the admin menu. The home screen says which themes are in use now and lists
-   your themes (four ready-made ones to start with) and the built-in ones, Simplify's own look and Belzebub58. Each
+   your themes (four ready-made ones to start with) and the built-in ones, Simplify's own look and Slate. Each
    card shows the theme in light and dark and who uses it; a click shows it in the live preview.
 3. Press **Open**, change the theme in the tabs and press **Save**. Nothing changes for anyone until you save. **New
    theme** starts a short wizard, from a template or fresh.
@@ -36,7 +36,7 @@ shadows, see-through cards and the console.
   is a draft that nobody can pick; continue it later from the home screen.
 - **Use for…**: a theme for yourself, for admins and for everyone; one theme can serve several. Who sees what: your own
   pick first, then the admins' theme (for admins), then the theme for everyone.
-- **Built-in themes**: Simplify's own look, and Belzebub58 (dark slate, each server's picture filling its card, frosted
+- **Built-in themes**: Simplify's own look, and Slate (dark slate, each server's picture filling its card, frosted
   glass and a red accent, after a beta tester's own overview). Use them as they are or duplicate them to change them.
 - **Colours**: with Simplify ten roles (accent, background, cards, raised, text, muted text, lines, running, warning,
   danger), each with a light and a dark value, and a readability check against WCAG AA (4.5:1). Without Simplify five

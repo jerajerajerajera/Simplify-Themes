@@ -68,10 +68,12 @@ const openTheme = async (name) => {
   await settle(300);
 };
 const editor = async () => { await goto('/admin/simplify-themes'); await openTheme(); };
-// Use for… › Me, Admins or Everyone on an opened theme: it applies at once.
+// Use for… › Me, Admins or Everyone on an opened theme, then Save: like every change it waits for Save (TH-B26).
 const useFor = async (who) => {
   await page.locator('.fi-header .fi-dropdown-trigger').first().click();
   await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${who}")`).first().click();
+  await settle(300);
+  await page.locator('.fi-header').getByRole('button', { name: 'Save', exact: true }).first().click();
   await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
 };
@@ -110,7 +112,7 @@ async function run(browser, viewport, scheme, saves) {
     await goto('/admin/simplify-themes');
     say('the Themes page opens', await page.locator('form.st').count() === 1, { url: page.url() });
     if (core && !phone) say('the page never scrolls (P-7)', await scrolls() <= 1, { overflow: await scrolls() });
-    // The overview: a card per theme (Simplify and Belzebub58 among them), light and dark side by side, who uses it,
+    // The overview: a card per theme (Simplify and Slate among them), light and dark side by side, who uses it,
     // and the theme this admin sees outlined.
     await page.waitForSelector('.st-card', { timeout: 10000 }).catch(() => {});
     const overview = await page.evaluate(() => {
@@ -123,7 +125,7 @@ async function run(browser, viewport, scheme, saves) {
         slots: [...document.querySelectorAll('.st-slot')].map((el) => el.dataset.slot + ': ' + el.querySelector('b').innerText.trim()), selected: [...document.querySelectorAll('.st-card.is-selected')].map((c) => c.dataset.themeCard),
         detail: document.querySelector('.st-detail')?.dataset.detail || null, preview: side.width > 200 && pv.height > 80, editor: !document.querySelector('.st-editor').hidden };
     });
-    say('Simplify, the standard look, is the first built-in card', overview.built[0] === 'Simplify' && overview.built.includes('Belzebub58'), { built: overview.built });
+    say('Simplify, the standard look, is the first built-in card', overview.built[0] === 'Simplify' && overview.built.includes('Slate'), { built: overview.built });
     // The home screen: what is in use now, then the panel's own themes and the built-in ones, with the selected
     // theme and its live preview in sight.
     say('the home screen has In use now, Your themes and Built in', overview.heads.slice(0, 3).join('|') === 'In use now|Your themes|Built in' && overview.slots.length === 3 && overview.own.length >= 3, overview);
@@ -138,7 +140,7 @@ async function run(browser, viewport, scheme, saves) {
       const room = await page.evaluate(() => { const form = document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
       say('on a phone the theme cards are centred, with room for the scroll bar', Math.abs(room.left - room.right) <= 2 && room.right >= 12, room);
     }
-    say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Belzebub58') && !overview.notInUse, overview);
+    say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Slate') && !overview.notInUse, overview);
     say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
     say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
     await shot('overview-themes');
@@ -176,8 +178,8 @@ async function run(browser, viewport, scheme, saves) {
       await page.locator('.st-wizard:not([hidden]) [data-wiz="template"]').waitFor({ timeout: 10000 }).catch(() => {});
       await settle(300);
       await page.locator('[data-wiz="template"]').click();
-      await page.locator('.st-tpl[data-template="Belzebub58"] .st-card-open').click();
-      await page.locator('.st-tpl[data-template="Belzebub58"].is-selected').waitFor({ timeout: 10000 }).catch(() => {});
+      await page.locator('.st-tpl[data-template="Slate"] .st-card-open').click();
+      await page.locator('.st-tpl[data-template="Slate"].is-selected').waitFor({ timeout: 10000 }).catch(() => {});
       await settle(300);
       const fromTpl = await page.evaluate(() => getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim());
       await page.locator('.st-wiz-next').click();
@@ -489,7 +491,7 @@ async function hubShots(browser) {
   }
 }
 
-// Belzebub58, the built-in theme after a beta tester's overview: used for everyone, then the overview with five
+// Slate, the built-in theme after a beta tester's overview: used for everyone, then the overview with five
 // servers that have their own pictures (the test panel has none: cards in the core's own markup, art drawn here). At
 // twice the pixels (belzebub58-*.png); afterwards the theme everyone had before comes back.
 const SERVERS = [
@@ -511,7 +513,7 @@ async function belzebubShots(browser) {
       await login();
       await goto('/admin/simplify-themes');
       const before = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
-      await openTheme('Belzebub58');
+      await openTheme('Slate');
       say('a built-in theme opens read-only', await page.locator('fieldset.st-edit[disabled]').count() === 1);
       // TH-B23: a theme that cannot be changed says so above the editor, with Duplicate as the way out, and its
       // controls look locked instead of live.
@@ -536,10 +538,10 @@ async function belzebubShots(browser) {
         const h3 = on.querySelector('.ps-card-title-row h3').getBoundingClientRect();
         return { on: look(on), off: look(off), players, title: { width: Math.round(h3.width), height: Math.round(h3.height), text: on.querySelector('h3').textContent }, bg: getComputedStyle(document.body).backgroundColor };
       }, [SERVERS, SERVERS.map((sv, i) => art(sv[5], sv[6], i))]);
-      say('Belzebub58: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
-      say('Belzebub58: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
-      say('Belzebub58: the player count sits top left, where the icon was', !!cards.players && cards.players.left < 30 && cards.players.top < 30 && cards.players.icon === 'hidden', cards.players);
-      say('Belzebub58: no name on the card, the banner shows it (still there for screen readers)', !!cards.title && cards.title.width <= 1 && cards.title.height <= 1 && cards.title.text === 'Enshrouded', cards.title);
+      say('Slate: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
+      say('Slate: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
+      say('Slate: the player count sits top left, where the icon was', !!cards.players && cards.players.left < 30 && cards.players.top < 30 && cards.players.icon === 'hidden', cards.players);
+      say('Slate: no name on the card, the banner shows it (still there for screen readers)', !!cards.title && cards.title.width <= 1 && cards.title.height <= 1 && cards.title.text === 'Enshrouded', cards.title);
       await sleep(800);
       await page.screenshot({ path: path.join(out, `belzebub58-${scheme}.png`) });
       await goto('/admin/simplify-themes');

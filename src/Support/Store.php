@@ -39,7 +39,8 @@ final class Store
 
         return self::$themes = DB::table(self::THEMES)->orderBy('id')->get()->map(fn ($row) => [
             'id' => (int) $row->id,
-            'name' => (string) $row->name,
+            // A built-in theme also has the name this version gives it (Belzebub58 is Slate), before Themes opens.
+            'name' => isset($row->builtin, $built[$row->builtin]) ? $built[$row->builtin][0] : (string) $row->name,
             'data' => Theme::clean(isset($row->builtin, $built[$row->builtin]) ? $built[$row->builtin][1] : (array) json_decode((string) $row->data, true), $fonts, $images),
             'builtin' => isset($row->builtin) ? (string) $row->builtin : null,
             // A theme the New theme wizard has not finished: only the Themes page shows it.
