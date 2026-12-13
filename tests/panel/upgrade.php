@@ -80,6 +80,6 @@ $must(Store::activeId($member) === Store::choice((int) $member->id) && Store::ac
 $count = DB::table('simplify_themes')->count();
 Store::addBuiltIn();
 Store::addBuiltIn();
-$must(DB::table('simplify_themes')->count() === $count + 1, 'Belzebub58 is added once, next to the old themes');
+$must(DB::table('simplify_themes')->count() === $count + 1, 'Slate is added once, next to the old themes');
 echo $failures === [] ? "All steps passed\n" : "Some steps failed\n";
 exit($failures === [] ? 0 : 1);

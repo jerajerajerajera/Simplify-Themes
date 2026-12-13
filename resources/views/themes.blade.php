@@ -619,7 +619,7 @@
                                     <button type="button" class="st-btn st-usefor" x-on:click="open = !open" :aria-expanded="open"><x-filament::icon icon="tabler-users" class="st-i" />{{ $t('use_for') }}</button>
                                     <div class="st-menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
                                         @foreach (['me' => 'you', 'admins' => 'admins', 'everyone' => 'everyone'] as $who => $tag)
-                                            <button type="button" data-use="{{ $who }}" wire:click="useFor('{{ $who }}')" aria-pressed="{{ in_array($tag, $sel['used'], true) ? 'true' : 'false' }}"><x-filament::icon :icon="in_array($tag, $sel['used'], true) ? 'tabler-circle-check' : 'tabler-circle'" class="st-i" />{{ $t('use_'.$who) }}</button>
+                                            <button type="button" data-use="{{ $who }}" wire:click="useFor('{{ $who }}')" aria-pressed="{{ $this->pendingUse()[$who] ? 'true' : 'false' }}"><x-filament::icon :icon="$this->pendingUse()[$who] ? 'tabler-circle-check' : 'tabler-circle'" class="st-i" />{{ $t('use_'.$who) }}</button>
                                         @endforeach
                                     </div>
                                 </div>

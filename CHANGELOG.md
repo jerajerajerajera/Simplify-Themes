@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Changed: Use for… (Me, Admins, Everyone) now waits for Save, like every other change on the page: it shows "Changes made" first.
+- Changed: the built-in theme Belzebub58 is now called Slate. Panels that use it keep it.
+
 ## 2.0.0-rc.3
 
 - Changed: updates come from pelican.dev, the Pelican Hub's new address. Panels with the Hub key get beta updates again.

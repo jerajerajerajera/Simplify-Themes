@@ -48,11 +48,12 @@ final class Presets
 
     /**
      * Themes that ship with the add-on and stay as they are: added once, kept in step with the add-on, used and copied
-     * but never changed or deleted. Belzebub58 follows a beta tester's own overview: dark slate, each server's
-     * picture filling its card, frosted glass, and a red game-style accent.
+     * but never changed or deleted. Slate follows a beta tester's own overview: dark slate, each server's picture
+     * filling its card, frosted glass, and a red game-style accent. Its key stays belzebub58, so a panel that has it
+     * keeps it; it was called Belzebub58 until the stable check (13-12) asked for an ordinary name.
      */
     public const BUILT_IN = [
-        'belzebub58' => ['Belzebub58', [
+        'belzebub58' => ['Slate', [
             'light' => ['accent' => '#c8102e', 'bg' => '#e7e9ed', 'surface' => '#f7f8fa', 'raised' => '#dde1e6', 'ink' => '#1c2027', 'muted' => '#5a626e', 'line' => '#c9ced6', 'ok' => '#15803d', 'warn' => '#a16207', 'danger' => '#c8102e'],
             'dark' => ['accent' => '#e5484d', 'bg' => '#21252b', 'surface' => '#272b32', 'raised' => '#30353d', 'ink' => '#e9ecf0', 'muted' => '#9aa3ae', 'line' => '#3a4049', 'ok' => '#4ade80', 'warn' => '#facc15', 'danger' => '#f87171'],
             'gray' => '#6b7280', 'radius' => 10, 'shadow' => 'none', 'lines' => 'subtle', 'cards' => 'picture', 'glass' => 30,
