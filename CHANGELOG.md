@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: with a theme whose console follows the theme (Forest, Paper), the console's title **Live console** and the
+  icons beside it were dark on a dark card in dark mode. They now take the dark colours.
+
 ## 2.0.0-rc.3
 
 - Changed: updates come from pelican.dev, the Pelican Hub's new address. Panels with the Hub key get beta updates again.

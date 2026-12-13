@@ -97,6 +97,9 @@ check(str_contains($pic, 'html:root:not(.dark)::before') && str_contains($pic, '
 check(str_contains($css, '.fi-main-ctn{background:var(--ps-surface) !important') && str_contains($pic, '.fi-main .fi-header{background:var(--ps-surface) !important'), 'over a gradient or picture the admin page is one card with its title band');
 check(! str_contains($plain, '--ps-console-card') && str_contains(Css::build($clean(['console' => 'follow']), $url, [], []), '--ps-console-card:#ffffff'), 'the console card and its command line get one colour');
 check(! str_contains($plain, 'fi-main-ctn'), 'over a plain background the admin page stays as Simplify draws it');
+// TH-B25: the light palette never reaches a piece inside a dark page (the console's title row has no dark class of its own).
+$forest = Css::build($clean(['console' => 'follow']), $url, [], []);
+check(preg_match('/(^|[},])\s*:root:root :is\(\.ps, \.ps-ui\):not\(\.dark\)/', $forest) !== 1 && str_contains($forest, ':root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)'), 'the light colours stay out of a dark page');
 // Light and dark each have their own background; a theme from before keeps one for both.
 $img = '/simplify-themes/file/'.str_repeat('b', 32).'.webp';
 $split = Css::build($clean(['bg' => 'gradient', 'bg_dark' => 'image', 'image' => 3]), $url, [], [3 => $img]);

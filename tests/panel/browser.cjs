@@ -449,6 +449,17 @@ async function run(browser, viewport, scheme, saves) {
     const grey = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gray-400').trim());
     const chroma = parseFloat((grey.match(/^oklch\(\s*[\d.]+%?\s+([\d.]+)/) || [])[1]);
     say('the panel\'s greys stay grey', !(chroma > .085), { grey });
+    // TH-B25: a piece of Simplify without a dark class of its own (the console's title row) follows the page, so its
+    // text is never the light theme's dark ink on a dark card.
+    const piece = await page.evaluate(() => {
+      const el = Object.assign(document.createElement('div'), { className: 'ps-ui' });
+      document.body.append(el);
+      const ink = (node) => getComputedStyle(node).getPropertyValue('--ps-ink').trim();
+      const out = { page: ink(document.documentElement), piece: ink(el) };
+      el.remove();
+      return out;
+    });
+    say('a piece without its own dark class takes the page\'s colours', piece.piece === piece.page, piece);
     say('the panel wears the saved gradient', await page.evaluate(() => getComputedStyle(document.documentElement).backgroundImage.includes('gradient')));
     // Behind everything: the middle of the page is never the effect's canvas, so every click still lands.
     say('the effect never covers what people click', await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id !== 'simplify-themes-fx'));

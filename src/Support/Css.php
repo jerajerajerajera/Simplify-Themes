@@ -16,7 +16,9 @@ final class Css
 
     private const DENSITY = ['compact' => .85, 'normal' => 1.0, 'roomy' => 1.1];
 
-    private const LIGHT = ':root:root:root:not(.dark), :root:root :is(.ps, .ps-ui):not(.dark)';
+    // The light palette is for a light page only. A piece inside a dark page that has no dark class of its own (the
+    // console's title row) takes the page's dark colours, not the light ones (TH-B25).
+    private const LIGHT = ':root:root:root:not(.dark), :root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)';
 
     private const DARK = ':root:root:root.dark, :root:root :is(.ps, .ps-ui).dark';
 
