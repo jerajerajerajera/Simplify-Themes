@@ -61,6 +61,13 @@ final class Css
         $css .= self::rule(':root:root:root, :root:root :is(.ps, .ps-ui)', $shared);
         $css .= self::rule(self::LIGHT, self::palette($t, 'light'));
         $css .= self::rule(self::DARK, self::palette($t, 'dark'));
+        // A page without the dashboard (the Create server popup, an add-on without the core) has no accent of
+        // Simplify's own: the core leaves it empty there, and an add-on's fallback puts white text on Filament's
+        // primary, which is too light to read on a light accent. Such a page gets the theme's accent of its mode and
+        // the text colour that reads on it (TH-B26). The dashboard keeps its own accents per server and group.
+        foreach (['light' => ':not(.dark)', 'dark' => '.dark'] as $mode => $is) {
+            $css .= self::rule(':root:root:root:root'.$is.':not(:has(.ps))', ['--ps-accent' => $t[$mode]['accent'], '--ps-on-accent' => Colour::on($t[$mode]['accent'])]);
+        }
         // OLED keeps its pure black background and darker cards, as in the core.
         $css .= self::rule(':root:root:root.ps-oled.dark, :root.ps-oled:root.dark :is(.ps, .ps-ui), :root.ps-oled:root :is(.ps, .ps-ui).dark', ['--ps-bg' => '#000', '--ps-field' => '#0a0a0c']);
 

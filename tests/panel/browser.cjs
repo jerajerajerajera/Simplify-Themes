@@ -460,6 +460,22 @@ async function run(browser, viewport, scheme, saves) {
       return out;
     });
     say('a piece without its own dark class takes the page\'s colours', piece.piece === piece.page, piece);
+    // TH-B26: a page without the dashboard (the Create server popup is one) gets the theme's accent with text that
+    // reads on it. Measured on a page of that kind made here: the same document, without the dashboard in it.
+    const popup = await page.evaluate(async () => {
+      const frame = Object.assign(document.createElement('iframe'), { style: 'position:fixed;width:10px;height:10px;opacity:0' });
+      document.body.append(frame);
+      const doc = frame.contentDocument, sheet = document.getElementById('simplify-themes');
+      doc.documentElement.className = document.documentElement.className;
+      doc.head.append(Object.assign(doc.createElement('style'), { textContent: sheet ? sheet.textContent : '' }));
+      const s = frame.contentWindow.getComputedStyle(doc.documentElement), out = { accent: s.getPropertyValue('--ps-accent').trim(), on: s.getPropertyValue('--ps-on-accent').trim() };
+      frame.remove();
+      const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+      if (/^#[0-9a-f]{6}$/i.test(out.accent) && /^#[0-9a-f]{6}$/i.test(out.on)) { const [a, b] = [lum(out.accent), lum(out.on)].sort((x, y) => y - x); out.contrast = Math.round((a + .05) / (b + .05) * 10) / 10; }
+      return out;
+    });
+    // The better of dark and white text is never under 4.3:1, whatever the accent; white on Forest's green was 1.9:1.
+    say('a page without the dashboard gets the accent with text that reads on it', popup.contrast >= 4.3, popup);
     say('the panel wears the saved gradient', await page.evaluate(() => getComputedStyle(document.documentElement).backgroundImage.includes('gradient')));
     // Behind everything: the middle of the page is never the effect's canvas, so every click still lands.
     say('the effect never covers what people click', await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id !== 'simplify-themes-fx'));

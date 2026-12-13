@@ -100,6 +100,10 @@ check(! str_contains($plain, 'fi-main-ctn'), 'over a plain background the admin 
 // TH-B25: the light palette never reaches a piece inside a dark page (the console's title row has no dark class of its own).
 $forest = Css::build($clean(['console' => 'follow']), $url, [], []);
 check(preg_match('/(^|[},])\s*:root:root :is\(\.ps, \.ps-ui\):not\(\.dark\)/', $forest) !== 1 && str_contains($forest, ':root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)') && str_contains($forest, ':root:root.dark :is(.ps, .ps-ui),'), 'a piece without its own dark class gets the page\'s palette, light or dark');
+// TH-B26: a page without the dashboard (the Create server popup) gets the theme's accent and text that reads on it.
+$popup = Css::build($clean(['light' => ['accent' => '#3f7d3a'], 'dark' => ['accent' => '#8fcf7a']]), $url, [], []);
+check(str_contains($popup, ':root:root:root:root.dark:not(:has(.ps)){--ps-accent:#8fcf7a;--ps-on-accent:#111118;}') && str_contains($popup, ':root:root:root:root:not(.dark):not(:has(.ps)){--ps-accent:#3f7d3a;--ps-on-accent:#ffffff;}'), 'a page without the dashboard gets the accent and readable text on it');
+check(Colour::contrast('#111118', '#8fcf7a') >= 4.5 && Colour::contrast('#ffffff', '#8fcf7a') < 3, 'on Forest\'s light green accent dark text reads, white does not');
 // Light and dark each have their own background; a theme from before keeps one for both.
 $img = '/simplify-themes/file/'.str_repeat('b', 32).'.webp';
 $split = Css::build($clean(['bg' => 'gradient', 'bg_dark' => 'image', 'image' => 3]), $url, [], [3 => $img]);

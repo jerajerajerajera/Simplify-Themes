@@ -4,6 +4,8 @@
 
 - Fixed: with a theme whose console follows the theme (Forest, Paper), the console's title **Live console** and the
   icons beside it were dark on a dark card in dark mode. They now take the dark colours.
+- Fixed: the **Create server** button in Server Maker's popup looked switched off with a theme that has a light accent
+  (Forest in dark mode): white text on light green. The popup now gets the theme's accent with text that reads on it.
 
 ## 2.0.0-rc.3
 
