@@ -99,7 +99,7 @@ check(! str_contains($plain, '--ps-console-card') && str_contains(Css::build($cl
 check(! str_contains($plain, 'fi-main-ctn'), 'over a plain background the admin page stays as Simplify draws it');
 // TH-B25: the light palette never reaches a piece inside a dark page (the console's title row has no dark class of its own).
 $forest = Css::build($clean(['console' => 'follow']), $url, [], []);
-check(preg_match('/(^|[},])\s*:root:root :is\(\.ps, \.ps-ui\):not\(\.dark\)/', $forest) !== 1 && str_contains($forest, ':root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)'), 'the light colours stay out of a dark page');
+check(preg_match('/(^|[},])\s*:root:root :is\(\.ps, \.ps-ui\):not\(\.dark\)/', $forest) !== 1 && str_contains($forest, ':root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)') && str_contains($forest, ':root:root.dark :is(.ps, .ps-ui),'), 'a piece without its own dark class gets the page\'s palette, light or dark');
 // Light and dark each have their own background; a theme from before keeps one for both.
 $img = '/simplify-themes/file/'.str_repeat('b', 32).'.webp';
 $split = Css::build($clean(['bg' => 'gradient', 'bg_dark' => 'image', 'image' => 3]), $url, [], [3 => $img]);

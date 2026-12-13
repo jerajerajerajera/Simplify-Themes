@@ -16,11 +16,12 @@ final class Css
 
     private const DENSITY = ['compact' => .85, 'normal' => 1.0, 'roomy' => 1.1];
 
-    // The light palette is for a light page only. A piece inside a dark page that has no dark class of its own (the
-    // console's title row) takes the page's dark colours, not the light ones (TH-B25).
+    // A piece of Simplify inside the page (the console's title row, a popup's layer) often has no dark class of its
+    // own. It takes the page's palette: the light one only in a light page, the dark one anywhere in a dark page.
+    // The pieces are named because the core gives them colours of their own when a theme is active (TH-B25).
     private const LIGHT = ':root:root:root:not(.dark), :root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)';
 
-    private const DARK = ':root:root:root.dark, :root:root :is(.ps, .ps-ui).dark';
+    private const DARK = ':root:root:root.dark, :root:root.dark :is(.ps, .ps-ui), :root:root :is(.ps, .ps-ui).dark';
 
     /**
      * @param  array<string, mixed>  $t  a clean theme
@@ -61,7 +62,7 @@ final class Css
         $css .= self::rule(self::LIGHT, self::palette($t, 'light'));
         $css .= self::rule(self::DARK, self::palette($t, 'dark'));
         // OLED keeps its pure black background and darker cards, as in the core.
-        $css .= self::rule(':root:root:root.ps-oled.dark, :root.ps-oled:root :is(.ps, .ps-ui).dark', ['--ps-bg' => '#000', '--ps-field' => '#0a0a0c']);
+        $css .= self::rule(':root:root:root.ps-oled.dark, :root.ps-oled:root.dark :is(.ps, .ps-ui), :root.ps-oled:root :is(.ps, .ps-ui).dark', ['--ps-bg' => '#000', '--ps-field' => '#0a0a0c']);
 
         if ($t['head'] !== 'inter') {
             $css .= ':is(h1, h2, h3, .fi-header-heading, .fi-section-header-heading, .fi-modal-heading){font-family:'.Fonts::stack($t['head'], $names).'}';
