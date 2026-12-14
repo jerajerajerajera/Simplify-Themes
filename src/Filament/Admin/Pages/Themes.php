@@ -17,6 +17,7 @@ use RuntimeException;
 use Simplify\Themes\Support\Colour;
 use Simplify\Themes\Support\Files;
 use Simplify\Themes\Support\Fonts;
+use Simplify\Themes\Support\Head;
 use Simplify\Themes\Support\Presets;
 use Simplify\Themes\Support\StatusPage;
 use Simplify\Themes\Support\Store;
@@ -220,6 +221,31 @@ final class Themes extends Page
         $this->wizard = false;
         $this->load($id);
         $this->editing = true;
+    }
+
+    /**
+     * Easy › Pick a look: the open theme takes the look of another theme. Nothing is stored: the editor shows
+     * "Changes made" and Save keeps it (P-38). The name stays.
+     */
+    public function look(int $id): void
+    {
+        $source = $id > 0 ? Store::find($id) : null;
+        if (! $this->editing || ! $this->editable() || ($id > 0 && ($source === null || $source['draft']))) {
+            return;
+        }
+        $this->data['theme'] = $source['data'] ?? Presets::simplify();
+    }
+
+    /**
+     * Developer › The CSS your options make: the style block of the theme as it stands in the editor, own CSS left out.
+     *
+     * @param  array<string, mixed>  $theme
+     */
+    public function optionCss(array $theme): string
+    {
+        $clean = Theme::clean($theme, Theme::fontKeys(Store::uploadedFonts()), array_column(Files::all('image'), 'id'));
+
+        return Head::css(['css' => null] + $clean);
     }
 
     /** Whether the theme in the editor can be changed: not Simplify's own look, not a built-in theme. */

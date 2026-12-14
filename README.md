@@ -38,6 +38,12 @@ shadows, see-through cards and the console.
   pick first, then the admins' theme (for admins), then the theme for everyone.
 - **Built-in themes**: Simplify's own look, and Slate (dark slate, each server's picture filling its card, frosted
   glass and a red accent, after a beta tester's own overview). Use them as they are or duplicate them to change them.
+- **Easy, Advanced, Developer**: an open theme shows as much as you want. It opens in **Easy** every time: pick a look
+  (another theme's, the name stays), a colour, a font, a background and the sizes (text size with a Simplify that
+  has `--ps-text-scale`, spacing, buttons, corners). **Advanced** has the tabs below, with every colour, background,
+  font, shape and the server cards. **Developer** has the theme's own CSS, the names Simplify keeps stable per page
+  (with a Simplify that has that list; click a name to start a rule) and, read only, the CSS the options make. The
+  level is not part of the theme and nothing is lost by switching: Easy says when a theme has things it does not show.
 - **Colours**: with Simplify ten roles (accent, background, cards, raised, text, muted text, lines, running, warning,
   danger), each with a light and a dark value, and a readability check against WCAG AA (4.5:1). Without Simplify five
   colours (accent, grey tint, running, warning, danger), from which Pelican makes its full palette. A warning never

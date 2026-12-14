@@ -57,6 +57,8 @@ final class Theme
     /** min, max */
     public const RANGES = [
         'dim' => [0, 80], 'blur' => [0, 20], 'glass' => [0, 50], 'radius' => [0, 22],
+        // Text size in percent of the core's own (its --ps-text-scale, add-on API 17).
+        'text_scale' => [85, 125],
         // The moving background (Effects): percentages, and the direction in degrees (0 up, 90 right, 180 down).
         'fx_amount' => [20, 250], 'fx_speed' => [10, 250], 'fx_size' => [50, 250], 'fx_strength' => [10, 100], 'fx_glow' => [0, 100], 'fx_dir' => [0, 359],
         // Picture cards: how dark the top and bottom edges are, and how dark the glass behind labels is (percentages).

@@ -15,7 +15,7 @@ final class Presets
         'dark' => ['accent' => '#3b82f6', 'bg' => '#101012', 'surface' => '#1a1a1f', 'raised' => '#25252c', 'ink' => '#ededf2', 'muted' => '#b0b0bb', 'line' => '#33333c', 'ok' => '#86cf9d', 'warn' => '#f3be78', 'danger' => '#f3a6ae'],
         'gray' => '#71717a', 'bg' => 'plain', 'bg_dark' => 'plain', 'image' => null, 'image_dark' => null, 'dim' => 10, 'blur' => 0, 'fit' => 'fill', 'glass' => 0,
         'font' => 'inter', 'head' => 'inter', 'mono' => 'inter',
-        'radius' => 14, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
+        'radius' => 14, 'text_scale' => 100, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
         'radius_card' => null, 'radius_btn' => null, 'radius_field' => null, 'radius_badge' => null, 'radius_popup' => null,
         'btn_style' => 'solid', 'btn_size' => 'normal', 'btn_colour' => null, 'btn_colour_dark' => null,
         'card_title' => 'left', 'card_offline' => 'grey', 'card_offline_image' => null, 'card_offline_label' => 'glass', 'card_offline_label_colour' => null, 'layout_full' => 'off', 'layout_columns' => 'auto', 'layout_card' => 'normal', 'layout_game' => 'on',

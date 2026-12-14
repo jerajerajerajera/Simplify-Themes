@@ -53,6 +53,10 @@ final class Css
         if ($t['font'] !== 'inter') {
             $shared['--ps-font'] = $shared['--font-family'] = Fonts::stack($t['font'], $names);
         }
+        // Every text size of the core follows one number (add-on API 17); 100% is the core's own and sets nothing.
+        if ($core && $t['text_scale'] !== 100) {
+            $shared['--ps-text-scale'] = (string) round($t['text_scale'] / 100, 2);
+        }
         if ($t['shadow'] === 'none') {
             $shared += ['--ps-shadow-sm' => 'none', '--ps-shadow' => 'none', '--ps-shadow-lg' => 'none'];
         }
