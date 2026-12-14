@@ -240,7 +240,9 @@ async function run(browser, viewport, scheme, saves) {
       }
       if (tab === 'cards') {
         say('Offline servers offers Coloured picture', await page.locator('button', { hasText: 'Coloured picture' }).count() > 0 || !(await page.locator('.st-field', { hasText: 'Offline servers' }).first().isVisible().catch(() => false)));
-        say('the Offline label can be red or an own colour', await page.locator('.st-field', { hasText: 'Offline label' }).locator('button').count() === 2);
+        // Jeroen 14-12: Standard (as it was) first and chosen, then Red and Own colour.
+        const label = page.locator('.st-field', { hasText: 'Offline label' }).locator('button');
+        say('the Offline label is Standard, or red or an own colour', await label.count() === 3 && (await label.first().textContent()).trim() === 'Standard');
       }
       await shot(`editor-${tab}`);
     }
