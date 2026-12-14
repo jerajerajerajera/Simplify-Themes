@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline-label',
     'card_offline_label_red' => 'Rood',
     'card_offline_label_own' => 'Eigen kleur',
+    'card_offline_label_glass' => 'Standaard',
     'card_offline_label_help' => 'De kleur van het Offline-label op een serverkaart. Rood is de foutkleur van het thema.',
     'card_offline_image' => 'Afbeelding voor offline servers',
     'layout' => 'Indeling van het overzicht',

@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline 标签',
     'card_offline_label_red' => '红色',
     'card_offline_label_own' => '自定义颜色',
+    'card_offline_label_glass' => '标准',
     'card_offline_label_help' => '服务器卡片上 Offline 标签的颜色。红色是主题的错误颜色。',
     'card_offline_image' => '离线服务器图片',
     'layout' => '概览布局',

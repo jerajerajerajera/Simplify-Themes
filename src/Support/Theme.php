@@ -30,7 +30,7 @@ final class Theme
         'card_title' => ['left', 'centre', 'logo', 'hidden'],
         'card_offline' => ['grey', 'dark', 'picture', 'drawing', 'coloured'],
         // The colour of an offline server's label: the theme's colour for errors (red), or one of its own.
-        'card_offline_label' => ['red', 'own'],
+        'card_offline_label' => ['glass', 'red', 'own'],
         // The overview's starting layout; each person can still change it under Customize (Simplify's own choices).
         'layout_full' => ['off', 'on'],
         'layout_columns' => ['auto', '2', '3', '4', '5', '6'],
@@ -126,7 +126,7 @@ final class Theme
         $label = is_string($in['card_offline_label_colour'] ?? null) ? strtolower(trim($in['card_offline_label_colour'])) : null;
         $out['card_offline_label_colour'] = Colour::valid($label) ? $label : null;
         if ($out['card_offline_label'] === 'own' && $out['card_offline_label_colour'] === null) {
-            $out['card_offline_label'] = 'red';
+            $out['card_offline_label'] = 'glass';
         }
         $out['css'] = self::css($in['css'] ?? null);
         if ($out['card_offline'] === 'picture' && $out['card_offline_image'] === null) {

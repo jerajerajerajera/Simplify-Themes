@@ -206,12 +206,19 @@ check(str_contains($own, ':has(.ps-status.offline){background:url("'.$img.'") ce
 check($clean(['cards' => 'picture', 'card_offline' => 'picture'])['card_offline'] === 'grey' && $clean(['card_offline_image' => 99])['card_offline_image'] === null, 'Own picture without an uploaded picture falls back to grey');
 check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => 3]), 3, 'image') && ! Files::usedBy($clean(['cards' => 'picture', 'card_offline_image' => 3]), 3, 'image'), 'an offline card picture counts as in use only while it shows');
 // Coloured picture and the Offline label (tester Markus, 14-12).
-$coloured = $off(['card_offline' => 'coloured']);
+$coloured = $off(['card_offline' => 'coloured', 'card_offline_label' => 'red']);
 check($clean(['card_offline' => 'coloured'])['card_offline'] === 'coloured' && ! str_contains($coloured, ':has(.ps-status.offline) > .ps-card-background{filter'), 'Coloured picture keeps an offline card in full colour');
 check(str_contains($coloured, '.ps-badge.ps-status.offline{background:#be3348 !important') && str_contains($coloured, 'color:#ffffff}'), 'on a picture card the Offline label is filled red (the theme\'s strong colour for errors) with white text');
 $ownLabel = $clean(['card_offline_label' => 'own', 'card_offline_label_colour' => '#FDE047']);
 check($ownLabel['card_offline_label'] === 'own' && $ownLabel['card_offline_label_colour'] === '#fde047', 'an own label colour is kept, in lower case');
-check($clean(['card_offline_label' => 'own'])['card_offline_label'] === 'red' && $clean(['card_offline_label' => 'blue'])['card_offline_label'] === 'red' && $clean(['card_offline_label_colour' => 'red;}'])['card_offline_label_colour'] === null, 'Own colour without a real colour, or another word, falls back to red');
+check($clean(['card_offline_label' => 'own'])['card_offline_label'] === 'glass' && $clean(['card_offline_label' => 'blue'])['card_offline_label'] === 'glass' && $clean(['card_offline_label_colour' => 'red;}'])['card_offline_label_colour'] === null, 'Own colour without a real colour, or another word, falls back to Standard');
+// Jeroen 14-12: the Offline label is not red by default; Standard is the look from before, for every theme.
+$old = $off(['card_offline' => 'grey']);
+$std = Css::build($clean([]), $url, [], []);
+check($clean(['cards' => 'picture'])['card_offline_label'] === 'glass' && Presets::SIMPLIFY['card_offline_label'] === 'glass' && Presets::builtIn()['belzebub58'][1]['card_offline_label'] === 'glass', 'every theme, new ones and Slate included, starts with the Offline label as it was (Standard)');
+check(! str_contains($old, '.ps-status.offline{') && ! str_contains($std, '.ps-status.offline{') && ! str_contains($old.$std, '--ps-offline'), 'Standard adds nothing: picture cards keep it on glass, standard cards as the core draws it');
+$red = Css::build($clean(['card_offline_label' => 'red']), $url, [], []);
+check(str_contains($red, ':root:root .ps-server-card .ps-badge.ps-status.offline{background:#be3348 !important'), 'Red fills the label on standard cards too');
 $ownCss = $off(['card_offline_label' => 'own', 'card_offline_label_colour' => '#fde047']);
 check(str_contains($ownCss, '--ps-offline:#fde047') && str_contains($ownCss, '.ps-badge.ps-status.offline{background:#fde047 !important') && str_contains($ownCss, 'color:#111118}'), 'an own colour reaches every Offline label (--ps-offline) and the picture card, with readable text');
 check(! str_contains($cardsCss, '--ps-offline'), 'red needs no token: the core uses its colour for errors');

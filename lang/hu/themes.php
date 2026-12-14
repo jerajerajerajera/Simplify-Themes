@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline címke',
     'card_offline_label_red' => 'Piros',
     'card_offline_label_own' => 'Saját szín',
+    'card_offline_label_glass' => 'Alapértelmezett',
     'card_offline_label_help' => 'Az Offline címke színe a szerverkártyán. A piros a téma hibaszíne.',
     'card_offline_image' => 'Kép az offline szerverekhez',
     'layout' => 'Az áttekintés elrendezése',

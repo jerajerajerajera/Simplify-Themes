@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Метка Offline',
     'card_offline_label_red' => 'Чырвоны',
     'card_offline_label_own' => 'Свой колер',
+    'card_offline_label_glass' => 'Стандартна',
     'card_offline_label_help' => 'Колер меткі Offline на картцы сервера. Чырвоны — колер памылак тэмы.',
     'card_offline_image' => 'Выява для сервераў па-за сеткай',
     'layout' => 'Раскладка агляду',

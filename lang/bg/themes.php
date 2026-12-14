@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Етикет Offline',
     'card_offline_label_red' => 'Червено',
     'card_offline_label_own' => 'Собствен цвят',
+    'card_offline_label_glass' => 'Стандартно',
     'card_offline_label_help' => 'Цветът на етикета Offline върху картата на сървъра. Червеното е цветът за грешки на темата.',
     'card_offline_image' => 'Картина за офлайн сървъри',
     'layout' => 'Оформление на прегледа',

@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Label Offline',
     'card_offline_label_red' => 'Merah',
     'card_offline_label_own' => 'Warna sendiri',
+    'card_offline_label_glass' => 'Standar',
     'card_offline_label_help' => 'Warna label Offline di kartu server. Merah adalah warna galat tema.',
     'card_offline_image' => 'Gambar untuk server offline',
     'layout' => 'Tata letak ringkasan',

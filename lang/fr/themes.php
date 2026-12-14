@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Étiquette Hors ligne',
     'card_offline_label_red' => 'Rouge',
     'card_offline_label_own' => 'Couleur personnalisée',
+    'card_offline_label_glass' => 'Standard',
     'card_offline_label_help' => 'La couleur de l\'étiquette Hors ligne sur une carte de serveur. Le rouge est la couleur d\'erreur du thème.',
     'card_offline_image' => 'Image des serveurs hors ligne',
     'layout' => 'Disposition de la vue d\'ensemble',

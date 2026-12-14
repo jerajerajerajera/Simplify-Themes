@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline label',
     'card_offline_label_red' => 'Red',
     'card_offline_label_own' => 'Own colour',
+    'card_offline_label_glass' => 'Standard',
     'card_offline_label_help' => 'The colour of the Offline label on a server card. Red is the theme\'s colour for errors.',
     'card_offline_image' => 'Picture for offline servers',
     'layout' => 'Overview layout',

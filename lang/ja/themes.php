@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline ラベル',
     'card_offline_label_red' => '赤',
     'card_offline_label_own' => '独自の色',
+    'card_offline_label_glass' => '標準',
     'card_offline_label_help' => 'サーバーカードの Offline ラベルの色。赤はテーマのエラー色です。',
     'card_offline_image' => 'オフラインサーバー用の画像',
     'layout' => '概要のレイアウト',

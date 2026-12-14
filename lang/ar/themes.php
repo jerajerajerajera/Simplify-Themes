@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'وسم Offline',
     'card_offline_label_red' => 'أحمر',
     'card_offline_label_own' => 'لون مخصص',
+    'card_offline_label_glass' => 'قياسي',
     'card_offline_label_help' => 'لون وسم Offline على بطاقة الخادم. الأحمر هو لون الأخطاء في السمة.',
     'card_offline_image' => 'صورة للخوادم غير المتصلة',
     'layout' => 'تخطيط النظرة العامة',

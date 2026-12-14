@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline 標籤',
     'card_offline_label_red' => '紅色',
     'card_offline_label_own' => '自訂顏色',
+    'card_offline_label_glass' => '標準',
     'card_offline_label_help' => '伺服器卡片上 Offline 標籤的顏色。紅色是主題的錯誤顏色。',
     'card_offline_image' => '離線伺服器圖片',
     'layout' => '概覽版面',

@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Мітка Offline',
     'card_offline_label_red' => 'Червоний',
     'card_offline_label_own' => 'Власний колір',
+    'card_offline_label_glass' => 'Стандартна',
     'card_offline_label_help' => 'Колір мітки Offline на картці сервера. Червоний — колір помилок теми.',
     'card_offline_image' => 'Зображення для серверів офлайн',
     'layout' => 'Розкладка огляду',
