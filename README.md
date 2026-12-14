@@ -56,9 +56,13 @@ shadows, see-through cards and the console.
 - **Server cards** (with Simplify): Picture lets each server's background picture fill its card on the overview's grid,
   with status, players and CPU/RAM on frosted glass. A server's picture is set on its page (the pencil on its icon).
   The title on a card sits left, centred, as the server's logo or hidden (for banners that show the game's title).
-  An offline server's picture is greyed, darkened, replaced by one picture of your own, or drawn as Simplify draws it.
+  An offline server's picture is greyed, darkened, kept in full colour, replaced by one picture of your own, or drawn
+  as Simplify draws it. The Offline label on every card is red, or a colour of the theme's own.
   **Overview layout** (with a Simplify that asks add-ons for it): full width, columns and card width as the starting
   point for everyone who sees the theme; each person can still change it under Customize on the overview.
+- **CSS**: your own CSS on top of the theme, on every panel page that uses it (not on the login page). Only root
+  administrators edit themes. Every `<` is removed, so it stays CSS; up to 50 KB. Add `?nocss` to the address to see a
+  page without it.
 - **For everyone**, on the overview: **Let people pick**: when you turn it on, everyone can choose one of the themes for themselves under **My theme** in
   their account menu. It is off by default.
 - **Status page** (with a Simplify that offers add-on API 11): the public status page (/status and its own address) wears
@@ -71,8 +75,8 @@ shadows, see-through cards and the console.
   allowed to use on your panel.
 - **Pictures**: PNG, JPG or WebP, up to 5 MB. Every picture is drawn again and saved as WebP (at most 2560 pixels), so
   nothing else that was in the file is kept. This needs PHP's GD extension with WebP.
-- Files are stored in the panel's private storage under a random name. A theme never holds free CSS: every value is
-  checked against a fixed list.
+- Files are stored in the panel's private storage under a random name. Every value of a theme is checked against a fixed
+  list; the only free text is the CSS tab, and that can never contain a `<`.
 
 ## What it sends where
 

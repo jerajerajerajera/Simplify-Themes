@@ -50,7 +50,34 @@ final class Head
             return new HtmlString('');
         }
 
-        return new HtmlString('<style id="simplify-themes">'.self::css($theme['data']).'</style>');
+        return new HtmlString('<style id="simplify-themes">'.self::css($theme['data']).'</style>'.self::own($theme['data']));
+    }
+
+    /**
+     * The theme's own CSS (CSS tab), after its other styles so it wins. Never on the login pages, which keep their own
+     * look, and not with ?nocss in the address, for when it breaks a page. Theme::css took every "<" out already.
+     *
+     * @param  array<string, mixed>  $data  a clean theme
+     */
+    public static function own(array $data): string
+    {
+        $css = Theme::css($data['css'] ?? null);
+        try {
+            $request = request();
+            if ($css === null || $request->query->has('nocss') || self::isLogin((string) $request->route()?->getName())) {
+                return '';
+            }
+        } catch (Throwable) {
+            return '';
+        }
+
+        return '<style id="simplify-themes-css">'.$css.'</style>';
+    }
+
+    /** Filament's sign-in, registration and password pages (filament.<panel>.auth.*). */
+    public static function isLogin(string $route): bool
+    {
+        return preg_match('/^filament\.[^.]+\.auth\./', $route) === 1;
     }
 
     /** The moving background at the end of the page, when the theme has one. */

@@ -9,7 +9,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
-const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards'] : ['colours', 'background', 'fonts'];
+const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards', 'css'] : ['colours', 'background', 'fonts', 'css'];
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -232,6 +232,15 @@ async function run(browser, viewport, scheme, saves) {
         // A background and its own settings first, the effect that lies over any of them last.
         const order = await page.evaluate(() => [...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null) ? [...[...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null).querySelectorAll('h3')].map((h) => h.innerText.trim()) : []);
         say('Background ends with the effect, after the pictures', order.indexOf('Effect') > order.indexOf('Your pictures') && order.indexOf('Your pictures') > -1 && order.indexOf('Effect') === order.length - 1, { order });
+      }
+      if (tab === 'css') {
+        // The theme's own CSS (Jeroen 14-12): a code field, with and without Simplify.
+        const field = page.locator('textarea.st-css');
+        say('the CSS tab has a code field you can type in', (await field.isVisible()) && (await field.isEditable()));
+      }
+      if (tab === 'cards') {
+        say('Offline servers offers Coloured picture', await page.locator('button', { hasText: 'Coloured picture' }).count() > 0 || !(await page.locator('.st-field', { hasText: 'Offline servers' }).first().isVisible().catch(() => false)));
+        say('the Offline label can be red or an own colour', await page.locator('.st-field', { hasText: 'Offline label' }).locator('button').count() === 2);
       }
       await shot(`editor-${tab}`);
     }

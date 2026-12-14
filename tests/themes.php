@@ -4,7 +4,7 @@
 // tokens, and a font upload is recognised by its bytes. Run: php tests/themes.php
 declare(strict_types=1);
 
-foreach (['Colour', 'Fonts', 'Presets', 'Theme', 'Gradient', 'Css', 'Effects', 'Files'] as $class) {
+foreach (['Colour', 'Fonts', 'Presets', 'Theme', 'Gradient', 'Css', 'Effects', 'Files', 'Head'] as $class) {
     require __DIR__."/../src/Support/$class.php";
 }
 
@@ -14,6 +14,7 @@ use Simplify\Themes\Support\Effects;
 use Simplify\Themes\Support\Files;
 use Simplify\Themes\Support\Fonts;
 use Simplify\Themes\Support\Gradient;
+use Simplify\Themes\Support\Head;
 use Simplify\Themes\Support\Presets;
 use Simplify\Themes\Support\Theme;
 
@@ -204,6 +205,25 @@ $own = $off(['card_offline' => 'picture', 'card_offline_image' => 3], [3 => $img
 check(str_contains($own, ':has(.ps-status.offline){background:url("'.$img.'") center/cover') && str_contains($own, ', :has(.ps-status.offline))'), 'Own picture shows on every offline card, also one without a banner');
 check($clean(['cards' => 'picture', 'card_offline' => 'picture'])['card_offline'] === 'grey' && $clean(['card_offline_image' => 99])['card_offline_image'] === null, 'Own picture without an uploaded picture falls back to grey');
 check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => 3]), 3, 'image') && ! Files::usedBy($clean(['cards' => 'picture', 'card_offline_image' => 3]), 3, 'image'), 'an offline card picture counts as in use only while it shows');
+// Coloured picture and the Offline label (tester Markus, 14-12).
+$coloured = $off(['card_offline' => 'coloured']);
+check($clean(['card_offline' => 'coloured'])['card_offline'] === 'coloured' && ! str_contains($coloured, ':has(.ps-status.offline) > .ps-card-background{filter'), 'Coloured picture keeps an offline card in full colour');
+check(str_contains($coloured, '.ps-badge.ps-status.offline{background:#be3348 !important') && str_contains($coloured, 'color:#ffffff}'), 'on a picture card the Offline label is filled red (the theme\'s strong colour for errors) with white text');
+$ownLabel = $clean(['card_offline_label' => 'own', 'card_offline_label_colour' => '#FDE047']);
+check($ownLabel['card_offline_label'] === 'own' && $ownLabel['card_offline_label_colour'] === '#fde047', 'an own label colour is kept, in lower case');
+check($clean(['card_offline_label' => 'own'])['card_offline_label'] === 'red' && $clean(['card_offline_label' => 'blue'])['card_offline_label'] === 'red' && $clean(['card_offline_label_colour' => 'red;}'])['card_offline_label_colour'] === null, 'Own colour without a real colour, or another word, falls back to red');
+$ownCss = $off(['card_offline_label' => 'own', 'card_offline_label_colour' => '#fde047']);
+check(str_contains($ownCss, '--ps-offline:#fde047') && str_contains($ownCss, '.ps-badge.ps-status.offline{background:#fde047 !important') && str_contains($ownCss, 'color:#111118}'), 'an own colour reaches every Offline label (--ps-offline) and the picture card, with readable text');
+check(! str_contains($cardsCss, '--ps-offline'), 'red needs no token: the core uses its colour for errors');
+// The theme's own CSS: only CSS, never a "<", at most 50 KB (Jeroen 14-12).
+check($clean(['css' => '  .ps-server-card > a { color: red; }  '])['css'] === '.ps-server-card > a { color: red; }', 'own CSS stays as written, trimmed, child combinators too');
+check(! str_contains((string) $clean(['css' => 'a{}</style><script>alert(1)</script>'])['css'], '<') && ! str_contains((string) Theme::css("a{}<\0/STYLE>"), '<'), 'every "<" is taken out, so own CSS can never close its <style> element');
+check($clean([])['css'] === null && $clean(['css' => '   '])['css'] === null && $clean(['css' => ['a']])['css'] === null, 'no own CSS is null');
+check(strlen((string) Theme::css(str_repeat('é', 40000))) <= Theme::CSS_MAX && mb_check_encoding((string) Theme::css(str_repeat('é', 40000)), 'UTF-8'), 'own CSS is cut at 50 KB without breaking a character');
+check(! str_contains(Css::build($clean(['css' => '.x{color:red}']), $url, [], []), '.x{color:red}'), 'own CSS is not part of the checked style block (Head adds it after, in its own element)');
+check(Head::isLogin('filament.app.auth.login') && Head::isLogin('filament.admin.auth.password-reset.request') && ! Head::isLogin('filament.app.pages.dashboard') && ! Head::isLogin(''), 'own CSS stays off the login and password pages');
+$head = file_get_contents(__DIR__.'/../src/Support/Head.php');
+check(strpos($head, "'</style>'.self::own(") !== false && str_contains($head, "has('nocss')"), 'own CSS comes after the theme\'s style block, and ?nocss leaves it out');
 $b = $clean(Presets::BUILT_IN['belzebub58'][1]);
 check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Slate hides the title and starts full width with 4 wide columns');
 check($clean(['layout_columns' => '9', 'layout_card' => 'huge'])['layout_columns'] === 'auto' && $clean([])['layout_card'] === 'normal', 'an unknown layout falls back to the overview as it is');

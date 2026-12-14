@@ -11,7 +11,7 @@
         $groups = ['brand' => ['accent'], 'backgrounds' => ['bg', 'surface', 'raised'], 'text' => ['ink', 'muted', 'line'], 'status' => ['ok', 'warn', 'danger']];
         $parts = \Simplify\Themes\Support\Theme::PARTS;
         $round = \Simplify\Themes\Support\Theme::ROUND;
-        $tabs = ['colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []);
+        $tabs = ['colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []) + ['css' => 'tabler-code'];
         // The overview's starting layout needs a Simplify that asks add-ons for it.
         $layout = $core && method_exists('Simplify\Core\Addons\Addon', 'overviewDefaults');
     @endphp
@@ -535,11 +535,25 @@
                             <div class="st-field" x-show="data.theme.cards === 'picture'"><span>{{ $t('card_offline') }}</span>
                                 <div>
                                     <div class="st-seg">
-                                        @foreach (['grey', 'dark', 'picture', 'drawing'] as $option)
+                                        @foreach (['grey', 'dark', 'picture', 'drawing', 'coloured'] as $option)
                                             <button type="button" x-on:click="offline('{{ $option }}')" :aria-pressed="data.theme.card_offline === '{{ $option }}'">{{ $t('card_offline_'.$option) }}</button>
                                         @endforeach
                                     </div>
                                     <p class="st-hint">{{ $t('card_offline_help') }}</p>
+                                </div>
+                            </div>
+                            {{-- The Offline label on every card: red, or a colour of the theme's own (tester Markus, 14-12). --}}
+                            <div class="st-field"><span>{{ $t('card_offline_label') }}</span>
+                                <div>
+                                    <div class="st-fx-colour">
+                                        <div class="st-seg">
+                                            @foreach (['red', 'own'] as $option)
+                                                <button type="button" x-on:click="data.theme.card_offline_label = '{{ $option }}'; if ('{{ $option }}' === 'own' && !data.theme.card_offline_label_colour) data.theme.card_offline_label_colour = '#dc2626'" :aria-pressed="data.theme.card_offline_label === '{{ $option }}'">{{ $t('card_offline_label_'.$option) }}</button>
+                                            @endforeach
+                                        </div>
+                                        <input type="color" x-show="data.theme.card_offline_label === 'own'" :value="data.theme.card_offline_label_colour || '#dc2626'" x-on:input="data.theme.card_offline_label_colour = $event.target.value" aria-label="{{ $t('card_offline_label') }}">
+                                    </div>
+                                    <p class="st-hint">{{ $t('card_offline_label_help') }}</p>
                                 </div>
                             </div>
                         </div>
@@ -587,6 +601,14 @@
                 @else
                     <p class="st-note"><x-filament::icon icon="tabler-info-circle" class="st-i" />{{ $t('needs_simplify') }}</p>
                 @endif
+                {{-- Own CSS: the root administrator's own rules on top of the theme (Jeroen 14-12, tester Markus). --}}
+                <section x-show="tab === 'css'" x-cloak>
+                    <div class="st-sec">
+                        <h3>{{ $t('css_heading') }}</h3>
+                        <p class="st-hint">{{ $t('css_help') }}</p>
+                        <textarea class="st-css" rows="16" spellcheck="false" dir="ltr" maxlength="{{ \Simplify\Themes\Support\Theme::CSS_MAX }}" x-model="data.theme.css" placeholder=".ps-server-card { border-color: #ff3b3b; }" aria-label="{{ $t('css_heading') }}"></textarea>
+                    </div>
+                </section>
             </fieldset>
 
             {{-- Live preview: only this box wears the theme until Save --}}

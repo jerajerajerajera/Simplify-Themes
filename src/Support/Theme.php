@@ -7,7 +7,8 @@ namespace Simplify\Themes\Support;
 /**
  * What a theme holds, and the one place that checks it. Every value that reaches a style passes clean(): a colour is
  * #rrggbb, a number lies in its range, a choice is one of a fixed list. Anything else falls back to Simplify's own
- * look, so a stored theme can never carry CSS of its own.
+ * look. The one exception is the root administrator's own CSS (css), which may only be CSS: every "<" is taken out,
+ * so it can never leave its <style> element (Jeroen 14-12, tester Markus).
  */
 final class Theme
 {
@@ -27,7 +28,9 @@ final class Theme
         'cards' => ['standard', 'picture'],
         // Server cards tab: the server's name on a grid card, and how an offline server's picture card looks.
         'card_title' => ['left', 'centre', 'logo', 'hidden'],
-        'card_offline' => ['grey', 'dark', 'picture', 'drawing'],
+        'card_offline' => ['grey', 'dark', 'picture', 'drawing', 'coloured'],
+        // The colour of an offline server's label: the theme's colour for errors (red), or one of its own.
+        'card_offline_label' => ['red', 'own'],
         // The overview's starting layout; each person can still change it under Customize (Simplify's own choices).
         'layout_full' => ['off', 'on'],
         'layout_columns' => ['auto', '2', '3', '4', '5', '6'],
@@ -62,6 +65,9 @@ final class Theme
     public const UPLOADS = ['image', 'image_dark', 'card_offline_image'];
 
     public const NAME_MAX = 40;
+
+    /** The longest own CSS of a theme, in bytes (50 KB). */
+    public const CSS_MAX = 51200;
 
     /**
      * A clean theme from anything: a stored row, a form, an imported file.
@@ -117,6 +123,12 @@ final class Theme
         if (! in_array($in['bg_dark'] ?? null, self::CHOICES['bg_dark'], true)) {
             $out['bg_dark'] = $out['bg'];
         }
+        $label = is_string($in['card_offline_label_colour'] ?? null) ? strtolower(trim($in['card_offline_label_colour'])) : null;
+        $out['card_offline_label_colour'] = Colour::valid($label) ? $label : null;
+        if ($out['card_offline_label'] === 'own' && $out['card_offline_label_colour'] === null) {
+            $out['card_offline_label'] = 'red';
+        }
+        $out['css'] = self::css($in['css'] ?? null);
         if ($out['card_offline'] === 'picture' && $out['card_offline_image'] === null) {
             $out['card_offline'] = 'grey';
         }
@@ -128,6 +140,20 @@ final class Theme
         }
 
         return $out;
+    }
+
+    /**
+     * The theme's own CSS as it may go into a <style> element: no "<" and no NUL, trimmed, at most CSS_MAX bytes; null
+     * when nothing is left.
+     */
+    public static function css(mixed $css): ?string
+    {
+        if (! is_string($css)) {
+            return null;
+        }
+        $css = trim(mb_strcut(str_replace(['<', "\0"], '', $css), 0, self::CSS_MAX, 'UTF-8'));
+
+        return $css === '' ? null : $css;
     }
 
     /**
