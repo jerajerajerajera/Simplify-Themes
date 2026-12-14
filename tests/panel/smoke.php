@@ -103,8 +103,8 @@ step('the Themes page renders for a root admin and adds the ready-made and built
     must(str_contains($html, 's-fit') && str_contains($html, 'data-simplify-unsaved="data"'), 'the editor is not s-fit or has no unsaved guard');
     // TH-B4: the fonts and pictures are no argument of x-data, so an upload does not start the editor again.
     must((bool) preg_match('/x-data="simplifyThemes\((true|false)\)"/', $html), 'the editor\'s x-data holds more than the core flag');
-    // Easy · Advanced · Developer: the switch, Easy's page and the theme's own CSS are in the editor.
-    must(substr_count($html, 'data-level="') === 3 && str_contains($html, 'class="st-easy"') && str_contains($html, 'st-made-show'), 'the editor has no level switch, Easy page or Developer CSS');
+    // Easy · Advanced · Developer: Easy's page and the theme's own CSS are in the editor; the switch comes with an open theme.
+    must(substr_count($html, 'data-level="') === 0 && str_contains($html, 'class="st-easy"') && str_contains($html, 'st-made-show'), 'the editor has no Easy page or Developer CSS, or shows the level switch without an open theme');
     // Server cards › Card layout: every part of a card has its settings (with Simplify only).
     must(! $simplify || (str_contains($html, 'data-cl-start="neon"') && substr_count($html, 'data-cl-props=') === count(Theme::CARD_PARTS)), 'the card layout editor does not show every part');
     must(DB::table(Store::THEMES)->count() === 5, 'the ready-made and built-in themes were not added: '.DB::table(Store::THEMES)->count());
@@ -148,6 +148,7 @@ step('Easy › Pick a look changes the open theme only after Save; Developer rea
     $before = Store::find($id);
     $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id)->call('look', $slate['id']);
+    must(substr_count($page->html(), 'data-level="') === 3, 'an open theme has no switch with three levels');
     must($page->get('data.theme.dark.bg') === $slate['data']['dark']['bg'] && $page->get('data.name') === $before['name'], 'a look was not taken over, or it changed the name');
     Store::flush();
     must(Store::find($id)['data'] === $before['data'], 'a look was stored before Save');
