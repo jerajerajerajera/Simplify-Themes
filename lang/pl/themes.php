@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Etykieta Offline',
     'card_offline_label_red' => 'Czerwony',
     'card_offline_label_own' => 'Własny kolor',
-    'card_offline_label_glass' => 'Szkło',
+    'card_offline_label_glass' => 'Standardowa',
     'card_offline_label_help' => 'Kolor etykiety Offline na karcie serwera. Czerwony to kolor błędów motywu.',
     'card_offline_image' => 'Obraz dla serwerów offline',
     'layout' => 'Układ przeglądu',

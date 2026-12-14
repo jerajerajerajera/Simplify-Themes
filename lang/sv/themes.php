@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Offline-etikett',
     'card_offline_label_red' => 'Röd',
     'card_offline_label_own' => 'Egen färg',
-    'card_offline_label_glass' => 'Glas',
+    'card_offline_label_glass' => 'Standard',
     'card_offline_label_help' => 'Färgen på Offline-etiketten på ett serverkort. Röd är temats färg för fel.',
     'card_offline_image' => 'Bild för servrar offline',
     'layout' => 'Översiktens layout',

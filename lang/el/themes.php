@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Ετικέτα Offline',
     'card_offline_label_red' => 'Κόκκινο',
     'card_offline_label_own' => 'Δικό σας χρώμα',
-    'card_offline_label_glass' => 'Γυαλί',
+    'card_offline_label_glass' => 'Τυπικό',
     'card_offline_label_help' => 'Το χρώμα της ετικέτας Offline σε μια κάρτα διακομιστή. Το κόκκινο είναι το χρώμα σφαλμάτων του θέματος.',
     'card_offline_image' => 'Εικόνα για διακομιστές εκτός σύνδεσης',
     'layout' => 'Διάταξη επισκόπησης',

@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Eticheta Offline',
     'card_offline_label_red' => 'Roșu',
     'card_offline_label_own' => 'Culoare proprie',
-    'card_offline_label_glass' => 'Sticlă',
+    'card_offline_label_glass' => 'Standard',
     'card_offline_label_help' => 'Culoarea etichetei Offline pe un card de server. Roșul este culoarea de eroare a temei.',
     'card_offline_image' => 'Imagine pentru servere offline',
     'layout' => 'Aspectul prezentării generale',

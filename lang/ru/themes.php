@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Метка Offline',
     'card_offline_label_red' => 'Красный',
     'card_offline_label_own' => 'Свой цвет',
-    'card_offline_label_glass' => 'Стекло',
+    'card_offline_label_glass' => 'Стандартная',
     'card_offline_label_help' => 'Цвет метки Offline на карточке сервера. Красный — цвет ошибок темы.',
     'card_offline_image' => 'Картинка для серверов офлайн',
     'layout' => 'Раскладка обзора',

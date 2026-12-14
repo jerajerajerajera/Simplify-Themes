@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Offline 라벨',
     'card_offline_label_red' => '빨강',
     'card_offline_label_own' => '직접 고른 색',
-    'card_offline_label_glass' => '유리',
+    'card_offline_label_glass' => '기본',
     'card_offline_label_help' => '서버 카드의 Offline 라벨 색입니다. 빨강은 테마의 오류 색입니다.',
     'card_offline_image' => '오프라인 서버용 사진',
     'layout' => '개요 레이아웃',

@@ -68,9 +68,16 @@ final class Css
             $css .= ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:'.Fonts::stack($t['head'], $names).'}';
         }
 
-        // An offline server's label in a colour of the theme's own (the core reads --ps-offline; else the colour for errors).
+        // An offline server's label: Standard leaves it as the core draws it (Jeroen 14-12: not red by default). Red or
+        // a colour of the theme's own fills the label on every server card (picture cards: cards()); an own colour also
+        // reaches the core's other Offline labels through --ps-offline.
         if ($t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null) {
             $css .= self::rule(':root:root:root, :root:root :is(.ps, .ps-ui)', ['--ps-offline' => $t['card_offline_label_colour']]);
+        }
+        if ($t['card_offline_label'] !== 'glass') {
+            $fill = self::offlineFill($t);
+            $css .= ':root:root .ps-server-card .ps-badge.ps-status.offline{background:'.$fill.' !important;border-color:transparent !important;color:'.Colour::on($fill).' !important}'
+                .':root:root .ps-server-card .ps-badge.ps-status.offline > i{background:currentColor}';
         }
 
         return $css.($core ? self::parts($t, $tokens).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
@@ -193,6 +200,16 @@ final class Css
     }
 
     /**
+     * The Offline label's fill: an own colour, or red (the theme's strong colour for errors, light mode's).
+     *
+     * @param  array<string, mixed>  $t
+     */
+    private static function offlineFill(array $t): string
+    {
+        return $t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null ? $t['card_offline_label_colour'] : $t['light']['danger'];
+    }
+
+    /**
      * The overview's server cards (Server cards tab, with Simplify), only on the card grid, not the list or compact view.
      * Title: the server's name left (as the core draws it), centred, the server's logo in its place, or hidden for a
      * banner that shows the game's title (still read out by screen readers). Picture: the background picture a server
@@ -231,7 +248,7 @@ final class Css
         };
 
         // Red is the theme's strong colour for errors (light mode's: dark mode's is a soft pink for text on dark).
-        $fill = $t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null ? $t['card_offline_label_colour'] : $t['light']['danger'];
+        $fill = self::offlineFill($t);
         $offline = match (true) {
             $own !== null => $card.$off.'{background:url("'.addcslashes($own, '"\\').'") center/cover no-repeat}'.$card.$off.' > .ps-card-background{display:none !important}',
             $t['card_offline'] === 'dark' => $card.$off.' > .ps-card-background{filter:brightness(.45) !important}',

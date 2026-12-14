@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Etiqueta Offline',
     'card_offline_label_red' => 'Vermelho',
     'card_offline_label_own' => 'Cor própria',
-    'card_offline_label_glass' => 'Vidro',
+    'card_offline_label_glass' => 'Padrão',
     'card_offline_label_help' => 'A cor da etiqueta Offline num cartão de servidor. O vermelho é a cor de erro do tema.',
     'card_offline_image' => 'Imagem para servidores offline',
     'layout' => 'Esquema da vista geral',

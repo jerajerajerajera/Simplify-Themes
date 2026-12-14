@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Etiqueta Sin conexión',
     'card_offline_label_red' => 'Rojo',
     'card_offline_label_own' => 'Color propio',
-    'card_offline_label_glass' => 'Cristal',
+    'card_offline_label_glass' => 'Estándar',
     'card_offline_label_help' => 'El color de la etiqueta Sin conexión en una tarjeta de servidor. El rojo es el color de error del tema.',
     'card_offline_image' => 'Imagen para servidores apagados',
     'layout' => 'Diseño del resumen',

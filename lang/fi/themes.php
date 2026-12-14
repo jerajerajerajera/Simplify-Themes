@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Offline-merkki',
     'card_offline_label_red' => 'Punainen',
     'card_offline_label_own' => 'Oma väri',
-    'card_offline_label_glass' => 'Lasi',
+    'card_offline_label_glass' => 'Vakio',
     'card_offline_label_help' => 'Palvelinkortin Offline-merkin väri. Punainen on teeman virheväri.',
     'card_offline_image' => 'Kuva offline-palvelimille',
     'layout' => 'Yleiskatsauksen asettelu',

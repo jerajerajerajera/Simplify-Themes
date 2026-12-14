@@ -198,7 +198,7 @@ return [
     'card_offline_label' => 'Oznaka Offline',
     'card_offline_label_red' => 'Crvena',
     'card_offline_label_own' => 'Sopstvena boja',
-    'card_offline_label_glass' => 'Стакло',
+    'card_offline_label_glass' => 'Стандардна',
     'card_offline_label_help' => 'Boja oznake Offline na kartici servera. Crvena je boja grešaka teme.',
     'card_offline_image' => 'Slika za servere van mreže',
     'layout' => 'Raspored pregleda',
