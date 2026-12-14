@@ -14,6 +14,13 @@
         $tabs = ['colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []) + ['css' => 'tabler-code'];
         // The overview's starting layout needs a Simplify that asks add-ons for it.
         $layout = $core && method_exists('Simplify\Core\Addons\Addon', 'overviewDefaults');
+        // The card layout: the parts with their looks, and whether this Simplify gives every part its class.
+        $cardLooks = \Simplify\Themes\Support\Theme::CARD_PARTS;
+        $cardSize = \Simplify\Themes\Support\Theme::CARD_SIZE;
+        $cardParts = \Simplify\Themes\Support\Head::cardParts();
+        // Words the editor already has are used again for the card layout.
+        $cl = fn (string $key) => $t(['card_layout_standard' => 'cards_standard', 'cl_start_standard' => 'cards_standard', 'cl_part_title' => 'card_title', 'cl_part_game' => 'layout_game',
+            'cl_at_l' => 'card_title_left', 'cl_at_c' => 'card_title_centre', 'cl_look_logo' => 'card_title_logo', 'cl_look_text' => 'font_text', 'cl_size' => 'fx_size'][$key] ?? $key);
     @endphp
 
     <style>
@@ -522,7 +529,7 @@
                                     <p class="st-hint">{{ $t('cards_help') }}</p>
                                 </div>
                             </div>
-                            <div class="st-field"><span>{{ $t('card_title') }}</span>
+                            <div class="st-field" x-show="data.theme.card_layout !== 'own'"><span>{{ $t('card_title') }}</span>
                                 <div>
                                     <div class="st-seg">
                                         @foreach (['left', 'centre', 'logo', 'hidden'] as $option)
@@ -556,6 +563,9 @@
                                     <p class="st-hint">{{ $t('card_offline_label_help') }}</p>
                                 </div>
                             </div>
+                            @foreach (['card_shade' => 100, 'card_glass' => 80] as $key => $max)
+                                <div class="st-field" x-show="data.theme.cards === 'picture'"><span>{{ $t($key) }}</span><div class="st-range"><input type="range" min="0" max="{{ $max }}" x-model.number="data.theme.{{ $key }}" aria-label="{{ $t($key) }}"><output x-text="data.theme.{{ $key }} + '%'"></output></div></div>
+                            @endforeach
                         </div>
                         <div class="st-sec" x-show="data.theme.cards === 'picture' && data.theme.card_offline === 'picture'">
                             <div class="st-sec-head"><h3>{{ $t('card_offline_image') }}</h3>
@@ -570,6 +580,123 @@
                             @empty
                                 <p class="st-empty">{{ $t('pictures_none') }}</p>
                             @endforelse
+                        </div>
+                        {{-- Card layout: every part of a server card where the theme puts it. The card is a sample; parts are
+                             dragged freely and guide lines show only while one lines up (Jeroen 14-12). --}}
+                        <div class="st-sec st-cl">
+                            <h3>{{ $t('card_layout') }}</h3>
+                            <p class="st-hint">{{ $t('card_layout_help') }}</p>
+                            @unless ($cardParts)
+                                <p class="st-note"><x-filament::icon icon="tabler-info-circle" class="st-i" />{{ $t('card_layout_needs') }}</p>
+                            @endunless
+                            <div class="st-field"><span>{{ $t('card_layout') }}</span>
+                                <div class="st-seg">
+                                    @foreach (['standard', 'own'] as $option)
+                                        <button type="button" class="st-cl-mode-{{ $option }}" x-on:click="data.theme.card_layout = '{{ $option }}'" :aria-pressed="data.theme.card_layout === '{{ $option }}'">{{ $cl('card_layout_'.$option) }}</button>
+                                    @endforeach
+                                </div>
+                            </div>
+                            <div class="st-cl-edit" x-show="data.theme.card_layout === 'own'" x-cloak>
+                                <div class="st-field"><span>{{ $t('cl_start') }}</span>
+                                    <div class="st-cl-starts">
+                                        @foreach (['standard', 'neon', 'picture', 'players'] as $start)
+                                            <button type="button" class="st-btn" data-cl-start="{{ $start }}" x-on:click="clStart('{{ $start }}')">{{ $cl('cl_start_'.$start) }}</button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                                <div class="st-cl-grid">
+                                    <div class="st-cl-parts" role="list">
+                                        @foreach (array_keys($cardLooks) as $part)
+                                            <div class="st-cl-row" role="listitem" :class="{ 'is-sel': cl.sel === '{{ $part }}', 'is-off': !clP('{{ $part }}').on }">
+                                                <button type="button" class="st-cl-eye" data-cl-eye="{{ $part }}" x-on:click="clEye('{{ $part }}')" :aria-pressed="!clP('{{ $part }}').on" :aria-label="(clP('{{ $part }}').on ? @js($t('cl_hide')) : @js($t('cl_show'))) + ': ' + @js($cl('cl_part_'.$part))" :title="clP('{{ $part }}').on ? @js($t('cl_hide')) : @js($t('cl_show'))">
+                                                    <span x-show="clP('{{ $part }}').on"><x-filament::icon icon="tabler-eye" class="st-i" /></span><span x-show="!clP('{{ $part }}').on" x-cloak><x-filament::icon icon="tabler-eye-off" class="st-i" /></span>
+                                                </button>
+                                                <button type="button" class="st-cl-name" data-cl-pick="{{ $part }}" x-on:click="clPick('{{ $part }}')">{{ $cl('cl_part_'.$part) }}<small x-show="clP('{{ $part }}').when !== 'always'" x-text="clP('{{ $part }}').when === 'running' ? @js($t('pv_running')) : @js($t('pv_offline'))"></small></button>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                    <div class="st-cl-board">
+                                        <div class="st-cl-top">
+                                            <div class="st-seg">
+                                                <button type="button" x-on:click="cl.state = 'running'" :aria-pressed="cl.state === 'running'">{{ $t('pv_running') }}</button>
+                                                <button type="button" class="st-cl-offline" x-on:click="cl.state = 'offline'" :aria-pressed="cl.state === 'offline'">{{ $t('pv_offline') }}</button>
+                                            </div>
+                                            <label class="st-cl-snap"><input type="checkbox" x-model="cl.snap">{{ $t('cl_snap') }}</label>
+                                        </div>
+                                        <div class="st-cl-card" x-ref="clCard" tabindex="0" aria-label="{{ $t('card_layout') }}" :style="{ ...vars(), ...clTone() }" :class="['is-' + cl.state, data.theme.cards === 'picture' ? 'is-picture' : '', 'is-' + data.theme.card_offline]"
+                                            :data-glass="data.theme.card_glass" x-on:pointerdown="clDown($event)" x-on:pointermove="clMove($event)" x-on:pointerup="clUp()" x-on:pointercancel="clUp()" x-on:keydown="clKey($event)">
+                                            <span class="st-cl-art" aria-hidden="true"></span>
+                                            <span class="st-cl-shade" aria-hidden="true" :style="clShade()"></span>
+                                            @foreach (array_keys($cardLooks) as $part)
+                                                <div class="st-cl-p st-cl-{{ $part }}" data-part="{{ $part }}" x-show="clShown('{{ $part }}')" :style="clPlace('{{ $part }}')" :class="[clP('{{ $part }}').look ? 'is-' + clP('{{ $part }}').look : '', cl.sel === '{{ $part }}' ? 'is-sel' : '', cl.drag?.moved && cl.drag.k === '{{ $part }}' ? 'is-drag' : '']">
+                                                    @switch($part)
+                                                        @case('icon')<x-filament::icon icon="tabler-server" class="st-i" />@break
+                                                        @case('egg')<x-filament::icon icon="tabler-egg" class="st-i" />@break
+                                                        @case('title')<b class="st-cl-name-text">Northreach</b><span class="st-cl-logo">LOGO</span>@break
+                                                        @case('motd')<span>A Minecraft Server</span>@break
+                                                        @case('status')<i></i><span x-text="cl.state === 'running' ? @js($t('pv_running')) : @js($t('pv_offline'))"></span>@break
+                                                        @case('dot')@break
+                                                        @case('game')Minecraft @break
+                                                        @case('badge')1.21.4 @break
+                                                        @case('extras')Paper @break
+                                                        @case('players')<span x-text="cl.state === 'running' ? '3 / 20' : '0 / 20'"></span>@break
+                                                        @case('cpu')<span class="st-cl-m"><span>CPU</span><strong x-text="cl.state === 'running' ? '38%' : '0%'"></strong></span><span class="st-cl-bars"><i style="height: 30%"></i><i style="height: 55%"></i><i style="height: 40%"></i><i style="height: 70%"></i></span>@break
+                                                        @case('ram')<span class="st-cl-m"><span>RAM</span><strong x-text="cl.state === 'running' ? '4.1 GB' : '0 MB'"></strong></span><span class="st-cl-bars"><i style="height: 50%"></i><i style="height: 52%"></i><i style="height: 55%"></i><i style="height: 58%"></i></span>@break
+                                                        @case('open')<x-filament::icon icon="tabler-chevron-right" class="st-i" />@break
+                                                    @endswitch
+                                                </div>
+                                            @endforeach
+                                            <template x-for="g in cl.guides" :key="g.t + g.at"><i class="st-cl-guide" :class="'is-' + g.t" :style="(g.t === 'v' ? 'left:' : 'top:') + g.at + 'px'"></i></template>
+                                        </div>
+                                        <p class="st-hint">{{ $t('cl_drag_help') }}</p>
+                                    </div>
+                                    <div class="st-cl-props">
+                                        @foreach ($cardLooks as $part => $looks)
+                                            <div x-show="cl.sel === '{{ $part }}'" data-cl-props="{{ $part }}">
+                                                <div class="st-cl-ph"><b>{{ $cl('cl_part_'.$part) }}</b>
+                                                    <button type="button" class="st-cl-eye" x-on:click="clEye('{{ $part }}')" :aria-pressed="!clP('{{ $part }}').on" :aria-label="clP('{{ $part }}').on ? @js($t('cl_hide')) : @js($t('cl_show'))" :title="clP('{{ $part }}').on ? @js($t('cl_hide')) : @js($t('cl_show'))">
+                                                        <span x-show="clP('{{ $part }}').on"><x-filament::icon icon="tabler-eye" class="st-i" /></span><span x-show="!clP('{{ $part }}').on" x-cloak><x-filament::icon icon="tabler-eye-off" class="st-i" /></span>
+                                                    </button>
+                                                </div>
+                                                <div class="st-cl-f"><span>{{ $t('cl_position') }}</span>
+                                                    <div class="st-cl-anchor">
+                                                        @foreach (['t', 'm', 'b'] as $ay)
+                                                            @foreach (['l', 'c', 'r'] as $ax)
+                                                                <button type="button" data-cl-anchor="{{ $ax.$ay }}" x-on:click="clAnchor('{{ $part }}', '{{ $ax }}', '{{ $ay }}')" :aria-pressed="clP('{{ $part }}').ax === '{{ $ax }}' && clP('{{ $part }}').ay === '{{ $ay }}'" aria-label="{{ $cl('cl_at_'.$ay) }} · {{ $cl('cl_at_'.$ax) }}" title="{{ $cl('cl_at_'.$ay) }} · {{ $cl('cl_at_'.$ax) }}"><i></i></button>
+                                                            @endforeach
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                                <div class="st-cl-f"><span>{{ $t('cl_width') }}</span>
+                                                    <div class="st-seg">
+                                                        @foreach (['auto', 'half', 'full'] as $option)
+                                                            <button type="button" x-on:click="clP('{{ $part }}').wd = '{{ $option }}'" :aria-pressed="clP('{{ $part }}').wd === '{{ $option }}'">{{ $t('cl_width_'.$option) }}</button>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                                <div class="st-cl-f"><span>{{ $t('cl_when') }}</span>
+                                                    <div class="st-seg">
+                                                        @foreach (['always' => $t('cl_when_always'), 'running' => $t('pv_running'), 'offline' => $t('pv_offline')] as $option => $label)
+                                                            <button type="button" data-cl-when="{{ $option }}" x-on:click="clWhen('{{ $part }}', '{{ $option }}')" :aria-pressed="clP('{{ $part }}').when === '{{ $option }}'">{{ $label }}</button>
+                                                        @endforeach
+                                                    </div>
+                                                </div>
+                                                @if ($looks !== [])
+                                                    <div class="st-cl-f"><span>{{ $t('cl_look') }}</span>
+                                                        <div class="st-seg">
+                                                            @foreach ($looks as $look)
+                                                                <button type="button" data-cl-look="{{ $look }}" x-on:click="clP('{{ $part }}').look = '{{ $look }}'" :aria-pressed="clP('{{ $part }}').look === '{{ $look }}'">{{ $cl('cl_look_'.$look) }}</button>
+                                                            @endforeach
+                                                        </div>
+                                                    </div>
+                                                @endif
+                                                <div class="st-cl-f"><span>{{ $cl('cl_size') }}</span><div class="st-range"><input type="range" min="{{ $cardSize[0] }}" max="{{ $cardSize[1] }}" step="5" x-model.number="clP('{{ $part }}').size" aria-label="{{ $cl('cl_size') }}"><output x-text="clP('{{ $part }}').size + '%'"></output></div></div>
+                                                <div class="st-cl-f"><span>{{ $t('cl_class') }}</span><code class="st-cl-code">.ps-card-part-{{ $part }}</code></div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                         @if ($layout)
                             <div class="st-sec">
@@ -945,6 +1072,101 @@
                     else if (detail.image) { this.mode = detail.dark ? 'dark' : 'light'; this.usePicture(detail.image); }
                     this.$nextTick(() => window.SimplifyUnsaved?.check());
                 }, 300);
+            },
+            // Card layout (Server cards): the sample card's parts are dragged freely. A place is kept from the nearest
+            // corner, edge or the middle in percent of the card, in steps of a half (Theme::cardParts, Css::place).
+            cl: { sel: 'status', state: 'offline', snap: true, drag: null, guides: [] },
+            clBase: @js(\Simplify\Themes\Support\Presets::CARD),
+            clP(k) { return this.data.theme.card_parts?.[k] || this.clBase[k]; },
+            clShown(k) { const p = this.clP(k); return p.on && (p.when === 'always' || p.when === this.cl.state); },
+            clPlace(k) {
+                const p = this.clP(k), w = { half: '43%', full: '90%' }[p.wd];
+                return (p.ax === 'r' ? 'right:' + p.x + '%' : 'left:' + (p.ax === 'c' ? 50 + p.x : p.x) + '%') + ';' + (p.ay === 'b' ? 'bottom:' + p.y + '%' : 'top:' + (p.ay === 'm' ? 50 + p.y : p.y) + '%')
+                    + ';translate:' + (p.ax === 'c' ? '-50%' : '0') + ' ' + (p.ay === 'm' ? '-50%' : '0') + (w ? ';width:' + w : '') + ';zoom:' + p.size / 100 + ';text-align:' + { l: 'start', c: 'center', r: 'end' }[p.ax];
+            },
+            // The Offline label's colour, only where the theme picked one (Offline label: Red or Own colour).
+            clTone() { const t = this.data.theme, c = t.card_offline_label === 'own' ? t.card_offline_label_colour : t.card_offline_label === 'red' ? this.palette().danger : null; return c ? { '--st-cl-off': c } : {}; },
+            clShade() { const s = this.data.theme.cards === 'picture' ? this.data.theme.card_shade / 100 : 0; return 'box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / ' + s * .9 + '),inset 0 -130px 80px -50px rgb(0 0 0 / ' + Math.min(1, s * 1.1) + ')'; },
+            // A part that only shows while running or offline: the sample card switches to that state.
+            clSee(k) { const p = this.clP(k); if (p.on && p.when !== 'always') this.cl.state = p.when; },
+            clPick(k) { this.cl.sel = k; this.clSee(k); },
+            clEye(k) { const p = this.clP(k); p.on = !p.on; this.cl.sel = k; this.clSee(k); },
+            clWhen(k, when) { this.clP(k).when = when; this.clSee(k); },
+            clAnchor(k, ax, ay) { Object.assign(this.clP(k), { ax, ay, x: ax === 'c' ? 0 : 5, y: ay === 'm' ? 0 : 5.5 }); },
+            // A finished layout to start from: the standard one with a few changes.
+            clStart(name) {
+                const b = JSON.parse(JSON.stringify(this.clBase)), set = (k, v) => Object.assign(b[k], v);
+                if (name === 'neon') {
+                    ['icon', 'egg', 'game', 'motd', 'badge', 'extras'].forEach((k) => set(k, { on: false }));
+                    set('players', { ay: 't', x: 4, y: 4, look: 'pill' }); set('dot', { on: true }); set('title', { ax: 'c', x: 0, y: 22, wd: 'auto' });
+                    set('status', { ax: 'c', ay: 'm', x: 0, y: 6, look: 'neon', size: 190, when: 'offline' }); set('cpu', { when: 'running' }); set('ram', { when: 'running' });
+                } else if (name === 'picture') {
+                    Object.keys(b).forEach((k) => set(k, { on: false }));
+                    set('dot', { on: true }); set('status', { on: true, ax: 'c', ay: 'b', x: 0, y: 6, when: 'offline' });
+                } else if (name === 'players') {
+                    ['cpu', 'ram', 'open'].forEach((k) => set(k, { on: false }));
+                    set('players', { ax: 'c', x: 0, y: 12, look: 'text', size: 220 });
+                }
+                this.data.theme.card_parts = b;
+            },
+            // A box in pixels within the card becomes a kept place; the third of the card its middle is in says from what.
+            clSet(k, l, t, w, h) {
+                const c = this.$refs.clCard, W = c.clientWidth, H = c.clientHeight, p = this.clP(k), half = (v) => Math.round(v * 2) / 2;
+                l = Math.max(0, Math.min(W - w, l)); t = Math.max(0, Math.min(H - h, t));
+                const cx = (l + w / 2) / W, cy = (t + h / 2) / H;
+                p.ax = cx < .36 ? 'l' : cx > .64 ? 'r' : 'c'; p.ay = cy < .36 ? 't' : cy > .64 ? 'b' : 'm';
+                p.x = half((p.ax === 'l' ? l : p.ax === 'r' ? W - l - w : l + w / 2 - W / 2) / W * 100);
+                p.y = half((p.ay === 't' ? t : p.ay === 'b' ? H - t - h : t + h / 2 - H / 2) / H * 100);
+            },
+            clBox(el) { const c = this.$refs.clCard.getBoundingClientRect(), r = el.getBoundingClientRect(); return { l: r.left - c.left - this.$refs.clCard.clientLeft, t: r.top - c.top - this.$refs.clCard.clientTop, w: r.width, h: r.height }; },
+            clDown(e) {
+                const el = e.target.closest('.st-cl-p');
+                if (!el) return;
+                const b = this.clBox(el);
+                this.cl.sel = el.dataset.part;
+                this.cl.drag = { k: el.dataset.part, moved: false, x0: e.clientX, y0: e.clientY, l: b.l, t: b.t, w: b.w, h: b.h, hx: null, hy: null };
+                this.$refs.clCard.setPointerCapture(e.pointerId);
+            },
+            // Guides: the card's edge (5%) and middle, and the edges and middle of the other parts. A line catches
+            // within 8 pixels and lets go at 12, so a part does not flicker at the border. Alt places without them.
+            clMove(e) {
+                const d = this.cl.drag;
+                if (!d || (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4)) return;
+                d.moved = true;
+                const c = this.$refs.clCard, W = c.clientWidth, H = c.clientHeight;
+                let l = d.l + e.clientX - d.x0, t = d.t + e.clientY - d.y0;
+                const guides = [];
+                if (this.cl.snap && !e.altKey) {
+                    const xs = [W * .05, W / 2, W * .95], ys = [H * .055, H / 2, H * .945];
+                    c.querySelectorAll('.st-cl-p').forEach((o) => {
+                        if (o.dataset.part === d.k || o.offsetParent === null) return;
+                        const b = this.clBox(o); xs.push(b.l, b.l + b.w / 2, b.l + b.w); ys.push(b.t, b.t + b.h / 2, b.t + b.h);
+                    });
+                    const snap = (points, lines, held) => {
+                        let best = null;
+                        for (const line of lines) for (const point of points) {
+                            const by = line - point, reach = held !== null && Math.abs(line - held) < .5 ? 12 : 8;
+                            if (Math.abs(by) <= reach && (!best || Math.abs(by) < Math.abs(best.by))) best = { by, line };
+                        }
+                        return best;
+                    };
+                    const sx = snap([l, l + d.w / 2, l + d.w], xs, d.hx), sy = snap([t, t + d.h / 2, t + d.h], ys, d.hy);
+                    d.hx = sx ? sx.line : null; d.hy = sy ? sy.line : null;
+                    if (sx) { l += sx.by; guides.push({ t: 'v', at: Math.round(sx.line) }); }
+                    if (sy) { t += sy.by; guides.push({ t: 'h', at: Math.round(sy.line) }); }
+                }
+                this.cl.guides = guides;
+                this.clSet(d.k, l, t, d.w, d.h);
+            },
+            clUp() { this.cl.drag = null; this.cl.guides = []; },
+            // Arrow keys move the selected part half a percent, with Shift five times as far.
+            clKey(e) {
+                const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+                const el = by && this.$refs.clCard.querySelector('.st-cl-p[data-part="' + this.cl.sel + '"]');
+                if (!el || el.offsetParent === null) return;
+                e.preventDefault();
+                const b = this.clBox(el), c = this.$refs.clCard, step = (e.shiftKey ? 2.5 : .5) / 100;
+                this.clSet(this.cl.sel, b.l + by[0] * step * c.clientWidth, b.t + by[1] * step * c.clientHeight, b.w, b.h);
             },
             // Own picture needs a picture: until one is picked, the first uploaded one (none yet: upload one).
             offline(option) {

@@ -58,6 +58,14 @@ shadows, see-through cards and the console.
   The title on a card sits left, centred, as the server's logo or hidden (for banners that show the game's title).
   An offline server's picture is greyed, darkened, kept in full colour, replaced by one picture of your own, or drawn
   as Simplify draws it. The Offline label on every card is red, or a colour of the theme's own.
+  **Card layout** (with a Simplify that gives every part of a card its own class): Own layout places every part of a
+  card yourself: icon, software icon, title, MOTD, status label, status dot, game, add-on labels, players, CPU, RAM
+  and the arrow. Drag a part on the sample card (guide lines show when it lines up; Alt places freely, the arrow keys
+  take small steps), hide it with its eye, and pick its look, its size, its width and whether it shows always, only
+  while running or only while offline. Start from a ready layout such as Neon offline. Places are kept in half
+  percents from a corner, a side or the middle, so the layout fits every card size. Every part has a fixed class,
+  `.ps-card-part-<name>` (shown with the part), for the CSS tab. Picture cards also get sliders for the edge darkening
+  and the glass behind text.
   **Overview layout** (with a Simplify that asks add-ons for it): full width, columns and card width as the starting
   point for everyone who sees the theme; each person can still change it under Customize on the overview.
 - **CSS**: your own CSS on top of the theme, on every panel page that uses it (not on the login page). Only root

@@ -91,14 +91,26 @@ final class Head
     /** The core has the tokens per part (--ps-radius-card and the others): add-on API 13. */
     private static function partTokens(): bool
     {
+        return self::coreApi() >= 13;
+    }
+
+    /** The core gives every part of a server card its own class (ps-card-part-*): add-on API 16. */
+    public static function cardParts(): bool
+    {
+        return self::coreApi() >= 16;
+    }
+
+    /** The add-on API of the core that is installed; 0 without Simplify. */
+    private static function coreApi(): int
+    {
         $addon = 'Simplify\\Core\\Addons\\Addon';
         if (! class_exists($addon)) {
-            return false;
+            return 0;
         }
         // Read at run time: the number belongs to the core that is installed, not to the one this was written against.
         $api = (new ReflectionClass($addon))->getConstant('API');
 
-        return is_int($api) && $api >= 13;
+        return is_int($api) ? $api : 0;
     }
 
     /** @param array<string, mixed> $data a clean theme; $status: the core's public status page instead of the panel */
@@ -116,6 +128,6 @@ final class Head
 
         $font = fn (string $file) => url('/simplify-themes/font/'.$file);
 
-        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\Addons\Addon'), self::partTokens());
+        return $status ? Css::status($data, $font, $uploaded, $images) : Css::build($data, $font, $uploaded, $images, class_exists('Simplify\Core\Addons\Addon'), self::partTokens(), self::cardParts());
     }
 }

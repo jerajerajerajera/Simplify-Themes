@@ -284,6 +284,32 @@ check(Files::imageMegabytes('2M', '8M') === 2, 'PHP\'s 2 MB upload limit is the 
 check(Files::imageMegabytes('64M', '8M') === 8, 'a smaller post_max_size counts too');
 check(Files::imageMegabytes('0', '0') === 10, 'no limit in PHP: 10 MB');
 
+// Card layout: every part of a server card has its own place, look and moment (Server cards › Card layout).
+$parts = Theme::cardParts(['status' => ['on' => true, 'ax' => 'c', 'ay' => 'm', 'x' => 3.26, 'y' => -80, 'when' => 'offline', 'look' => 'neon', 'size' => 900, 'wd' => 'wide'],
+    'cpu' => ['on' => false, 'ax' => 'x', 'look' => 'neon'], 'evil' => ['on' => true], 'title' => 'no']);
+check(array_keys($parts) === array_keys(Presets::CARD) && array_keys($parts) === array_keys(Theme::CARD_PARTS), 'a card layout always has every part and no other');
+check($parts['status']['x'] === 3.5 && $parts['status']['y'] === -50.0 && $parts['status']['size'] === 250 && $parts['status']['wd'] === Presets::CARD['status']['wd'], 'places are kept in half percents, inside the card, with a known width and size');
+check($parts['cpu']['on'] === false && $parts['cpu']['ax'] === Presets::CARD['cpu']['ax'] && $parts['cpu']['look'] === 'graph', 'an unknown side or look falls back to the standard one');
+check($parts['title'] == Presets::CARD['title'] && Theme::cardParts('x') == Presets::CARD && Theme::cardParts(Theme::cardParts('x')) === Theme::cardParts('x'), 'a broken part or layout is the standard one');
+check($clean([])['card_layout'] === 'standard' && $clean(['card_layout' => 'free'])['card_layout'] === 'standard' && $clean([])['card_parts'] == Presets::CARD, 'a theme starts with the standard card layout');
+$own = $clean(['card_layout' => 'own', 'cards' => 'picture', 'card_parts' => ['status' => ['ax' => 'c', 'ay' => 'm', 'x' => 0, 'y' => 6, 'when' => 'offline', 'look' => 'neon', 'size' => 190], 'icon' => ['on' => false], 'title' => ['on' => false], 'players' => ['ay' => 'b', 'y' => 5.5]]]);
+$layout = Css::build($own, $url, [], [], true, true, true);
+$five = fn (string $part) => str_repeat('.ps-card-part-'.$part, 5);
+check(substr_count($layout, '{') === substr_count($layout, '}') && ! str_contains($layout, '<'), 'a card layout is tidy CSS');
+check(str_contains($layout, $five('status').'{position:absolute;z-index:2;margin:0;inset-inline:50% auto;top:56%;bottom:auto;translate:-50% -50%;max-width:90%;text-align:center;zoom:1.9}'), 'a part is one rule: its place in percent, its width and its size');
+check(str_contains($layout, ':not([data-status="offline"]) '.$five('status').'{display:none !important}'), 'a part for offline servers only is hidden on a running one');
+check(str_contains($layout, $five('icon').'{display:none !important}') && str_contains($layout, $five('title').'{position:absolute !important;width:1px'), 'a hidden part is gone; a hidden title stays for screen readers');
+check(str_contains($layout, 'bottom:calc(5.5% + var(--ps-power-room, 0px))'), 'a part kept from the bottom stays above the quick actions');
+check(! str_contains($layout, '.ps-card-bottom > span:first-child'), 'with an own layout the player count is placed by its own class only');
+check(! str_contains(Css::build($own, $url, [], [], true, true, false), 'ps-card-part-'), 'on a Simplify without the part classes the cards keep the standard layout');
+check(! str_contains(Css::build($clean(['cards' => 'picture']), $url, [], [], true, true, true), 'ps-card-part-status'), 'the standard layout places nothing');
+// Jeroen 14-12: the Offline label is never red by itself, only where the theme picked Red or a colour of its own.
+$asIs = ['card_offline_label' => 'standard'] + $own;
+check(! str_contains(Css::build($asIs, $url, [], [], true, true, true), '.offline{--st-tone:'), 'a neon label keeps the core\'s own offline colour unless the theme picked one');
+check(str_contains(Css::build(['card_offline_label' => 'own', 'card_offline_label_colour' => '#ff00aa'] + $own, $url, [], [], true, true, true), '.offline{--st-tone:#ff00aa}') && str_contains(Css::build(['card_offline_label' => 'red'] + $own, $url, [], [], true, true, true), '.offline{--st-tone:'.$own['light']['danger'].'}'), 'Red or an own colour for the Offline label colours the neon label too');
+$shade = fn (array $in) => Css::build($clean(['cards' => 'picture'] + $in), $url, [], [], true, true, true);
+check($shade([]) === $shade(['card_shade' => 50, 'card_glass' => 42]) && $shade([]) !== $shade(['card_shade' => 0]) && $shade([]) !== $shade(['card_glass' => 0]), 'edge darkening and glass start at the look picture cards had');
+
 if ($failures) {
     echo count($failures)." checks failed\n";
     exit(1);
