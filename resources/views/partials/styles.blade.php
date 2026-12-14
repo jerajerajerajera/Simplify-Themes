@@ -40,6 +40,7 @@
     .st-sec h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
     .st-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .st-hint { margin: 0 0 10px; color: var(--st-muted); font-size: 13px; }
+    .st-css { display: block; width: 100%; min-height: 280px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: var(--ps-radius, 10px); background: var(--st-field); color: var(--st-ink); font: 13px/1.55 var(--ps-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); tab-size: 2; white-space: pre; resize: vertical; }
     .st-tab-hint { margin: 16px 20px 0 0; }
     .st-pelican .st-tab-hint { margin: 0 0 12px; }
     .st-empty { color: var(--st-muted); font-size: 13px; margin: 6px 0; }

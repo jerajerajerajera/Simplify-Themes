@@ -68,6 +68,11 @@ final class Css
             $css .= ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:'.Fonts::stack($t['head'], $names).'}';
         }
 
+        // An offline server's label in a colour of the theme's own (the core reads --ps-offline; else the colour for errors).
+        if ($t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null) {
+            $css .= self::rule(':root:root:root, :root:root :is(.ps, .ps-ui)', ['--ps-offline' => $t['card_offline_label_colour']]);
+        }
+
         return $css.($core ? self::parts($t, $tokens).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
     }
 
@@ -225,6 +230,8 @@ final class Css
             default => $grid.' .ps-server-card:has(> '.$pic.')',
         };
 
+        // Red is the theme's strong colour for errors (light mode's: dark mode's is a soft pink for text on dark).
+        $fill = $t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null ? $t['card_offline_label_colour'] : $t['light']['danger'];
         $offline = match (true) {
             $own !== null => $card.$off.'{background:url("'.addcslashes($own, '"\\').'") center/cover no-repeat}'.$card.$off.' > .ps-card-background{display:none !important}',
             $t['card_offline'] === 'dark' => $card.$off.' > .ps-card-background{filter:brightness(.45) !important}',
@@ -238,6 +245,9 @@ final class Css
             .$card.' .ps-server-open{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / .75);box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / .45),inset 0 -130px 80px -50px rgb(0 0 0 / .55)}'
             .$card.' :is(.ps-card-title-row h3, .ps-card-bottom, .ps-card-usage-label, .ps-card-usage-label strong){color:#fff}'
             .$card.' :is(.ps-card-mini-metric, .ps-badge){background:rgb(0 0 0 / .42) !important;border-color:rgb(255 255 255 / .16) !important;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}'
+            // The Offline label stays where it is, filled with its colour so it stands out on a picture in full colour.
+            .$card.' .ps-badge.ps-status.offline{background:'.$fill.' !important;border-color:transparent !important;color:'.Colour::on($fill).'}'
+            .$card.' .ps-badge.ps-status.offline > i{background:currentColor}'
             .$card.' .ps-card-graph{color:rgb(255 255 255 / .75)}'
             .$card.' .ps-card-icons{visibility:hidden}'
             .$card.' .ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px;z-index:2;padding:2px 9px;border:1px solid rgb(255 255 255 / .16);border-radius:99px;background:rgb(0 0 0 / .42);color:#fff;font-size:12px;font-weight:700;line-height:1.5;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}';

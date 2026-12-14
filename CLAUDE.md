@@ -31,7 +31,8 @@ Bij verschil tussen dit bestand, de chat en `docs/regels.md` geldt `docs/regels.
   zelf onder My theme. Ontwerp: `plannen/rapporten/simplify-themes/2026-11-22-ontwerpvoorstel.md` (V66).
 - Werkt zonder kern (Pelican-look: Filament-kleuren en lettertypen); vormen, ruimte, schaduwen, doorzichtige kaarten
   en consolekleuren alleen met kern (de `--ps-*`-tokens).
-- Veiligheid: nooit vrije CSS; elke waarde door `Theme::clean`. Lettertypen alleen WOFF2/TTF, herkend op hun bytes;
+- Veiligheid: geen vrije CSS behalve het CSS-tabblad (Jeroen 14-12; alleen root admins, `Theme::css`: geen `<`, max 50 KB,
+  niet op de loginpagina, `?nocss` als noodknop); elke andere waarde door `Theme::clean`. Lettertypen alleen WOFF2/TTF, herkend op hun bytes;
   plaatjes opnieuw getekend als WebP. Bestanden op de privé-schijf onder een willekeurige naam, alleen via de route
   met vast patroon. Geen lettertype of bestand van een andere site (alles meegeleverd, OFL in `resources/fonts`).
 - Unit-tests zonder Laravel: `php tests/themes.php` (in `tests/run.sh`). In CI: `tests/panel/smoke.php` en op rc.4
