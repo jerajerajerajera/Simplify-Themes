@@ -19,8 +19,29 @@ final class Presets
         'radius_card' => null, 'radius_btn' => null, 'radius_field' => null, 'radius_badge' => null, 'radius_popup' => null,
         'btn_style' => 'solid', 'btn_size' => 'normal', 'btn_colour' => null, 'btn_colour_dark' => null,
         'card_title' => 'left', 'card_offline' => 'grey', 'card_offline_image' => null, 'card_offline_label' => 'glass', 'card_offline_label_colour' => null, 'layout_full' => 'off', 'layout_columns' => 'auto', 'layout_card' => 'normal', 'layout_game' => 'on',
+        'card_layout' => 'standard', 'card_parts' => self::CARD, 'card_shade' => 50, 'card_glass' => 42,
         'effect' => 'none', 'fx_amount' => 100, 'fx_speed' => 100, 'fx_size' => 100, 'fx_strength' => 75, 'fx_glow' => 0, 'fx_dir' => 180, 'fx_colour' => null,
         'css' => null,
+    ];
+
+    /**
+     * The standard place of every part of a server card (Server cards › Own layout starts from it): close to where the
+     * core draws them. Distances in percent of the card from what the part is kept from (Theme::cardParts).
+     */
+    public const CARD = [
+        'icon' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'egg' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 24, 'y' => 8.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'title' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 30, 'when' => 'always', 'look' => 'name', 'size' => 100, 'wd' => 'full'],
+        'motd' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 54, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'full'],
+        'status' => ['on' => true, 'ax' => 'r', 'ay' => 't', 'x' => 4, 'y' => 13.5, 'when' => 'always', 'look' => 'pill', 'size' => 100, 'wd' => 'auto'],
+        'dot' => ['on' => false, 'ax' => 'r', 'ay' => 't', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'game' => ['on' => true, 'ax' => 'r', 'ay' => 't', 'x' => 4, 'y' => 4, 'when' => 'always', 'look' => 'pill', 'size' => 100, 'wd' => 'auto'],
+        'badge' => ['on' => true, 'ax' => 'r', 'ay' => 't', 'x' => 4, 'y' => 23, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'extras' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 44, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'full'],
+        'players' => ['on' => true, 'ax' => 'l', 'ay' => 'b', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => 'text', 'size' => 100, 'wd' => 'auto'],
+        'cpu' => ['on' => true, 'ax' => 'l', 'ay' => 'b', 'x' => 5, 'y' => 15, 'when' => 'always', 'look' => 'graph', 'size' => 100, 'wd' => 'half'],
+        'ram' => ['on' => true, 'ax' => 'r', 'ay' => 'b', 'x' => 5, 'y' => 15, 'when' => 'always', 'look' => 'graph', 'size' => 100, 'wd' => 'half'],
+        'open' => ['on' => true, 'ax' => 'r', 'ay' => 'b', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
     ];
 
     /** name => changes on top of SIMPLIFY. */

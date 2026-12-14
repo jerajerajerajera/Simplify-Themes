@@ -29,8 +29,10 @@ final class Css
      *                      other shapes (they would reach Pelican's own buttons and fields)
      * @param  bool  $tokens  the core has the tokens per part (Addon::API 13): its own classes follow those, so only
      *                        Filament's classes get a corner written on them
+     * @param  bool  $cardParts  the core gives every part of a server card its own class (Addon::API 16): only then
+     *                           can a theme's own card layout be written
      */
-    public static function build(array $t, callable $bundledUrl, array $uploaded, array $images, bool $core = true, bool $tokens = false): string
+    public static function build(array $t, callable $bundledUrl, array $uploaded, array $images, bool $core = true, bool $tokens = false, bool $cardParts = false): string
     {
         $names = array_map(fn (array $f) => $f['name'], $uploaded);
         $css = self::faces($t, $bundledUrl, $uploaded);
@@ -80,7 +82,10 @@ final class Css
                 .':root:root .ps-server-card .ps-badge.ps-status.offline > i{background:currentColor}';
         }
 
-        return $css.($core ? self::parts($t, $tokens).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images).Effects::css($t);
+        // The theme's own card layout needs the core's class on every part of a card.
+        $layout = $cardParts && $t['card_layout'] === 'own';
+
+        return $css.($core ? self::parts($t, $tokens).self::buttons($t) : '').self::background($t, $images).self::card($t).self::halo($t).self::cards($t, $images, $layout).($layout ? self::layout($t) : '').Effects::css($t);
     }
 
     /**
@@ -221,12 +226,13 @@ final class Css
      * @param  array<string, mixed>  $t
      * @param  array<int, string>  $images
      */
-    private static function cards(array $t, array $images): string
+    private static function cards(array $t, array $images, bool $own = false): string
     {
         $grid = '.ps-server-grid:not(.is-list):not(.is-compact)';
         $hide = '{position:absolute !important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}';
         $logo = '.ps-card-logo[src]:not([src=""])';
-        $css = match ($t['card_title']) {
+        // With a layout of its own the Title part says where the name is and whether the logo shows (layout()).
+        $css = match ($own ? 'left' : $t['card_title']) {
             'centre' => $grid.' .ps-card-title{text-align:center}'.$grid.' .ps-card-title-row{justify-content:center}',
             'hidden' => $grid.' .ps-card-title-row h3'.$hide,
             'logo' => $grid.' '.$logo.'{display:block !important;max-width:80%;max-height:64px;margin:0 auto;object-fit:contain}'
@@ -237,11 +243,16 @@ final class Css
             return $css;
         }
         $pic = '.ps-card-background[src]:not([src=""])';
+        // Darken edges and Glass behind labels (Server cards): 50 and 42 are the look picture cards always had.
+        // 0.45 is written .45, as everywhere in this style block.
+        $alpha = fn (float $value): string => ltrim((string) round(min(1, $value), 2), '0') ?: '0';
+        $shade = fn (float $part): string => $alpha($t['card_shade'] / 100 * $part);
+        $glass = $alpha($t['card_glass'] / 100);
         $off = ':has(.ps-status.offline)';
-        $own = $t['card_offline'] === 'picture' && isset($images[$t['card_offline_image']]) ? $images[$t['card_offline_image']] : null;
+        $picture = $t['card_offline'] === 'picture' && isset($images[$t['card_offline_image']]) ? $images[$t['card_offline_image']] : null;
         $card = match (true) {
             // An offline server shows the theme's own picture, with or without a banner of its own.
-            $own !== null => $grid.' .ps-server-card:is(:has(> '.$pic.'), '.$off.')',
+            $picture !== null => $grid.' .ps-server-card:is(:has(> '.$pic.'), '.$off.')',
             // An offline server is drawn as the core draws it.
             $t['card_offline'] === 'drawing' => $grid.' .ps-server-card:has(> '.$pic.'):not('.$off.')',
             default => $grid.' .ps-server-card:has(> '.$pic.')',
@@ -250,7 +261,7 @@ final class Css
         // Red is the theme's strong colour for errors (light mode's: dark mode's is a soft pink for text on dark).
         $fill = self::offlineFill($t);
         $offline = match (true) {
-            $own !== null => $card.$off.'{background:url("'.addcslashes($own, '"\\').'") center/cover no-repeat}'.$card.$off.' > .ps-card-background{display:none !important}',
+            $picture !== null => $card.$off.'{background:url("'.addcslashes($picture, '"\\').'") center/cover no-repeat}'.$card.$off.' > .ps-card-background{display:none !important}',
             $t['card_offline'] === 'dark' => $card.$off.' > .ps-card-background{filter:brightness(.45) !important}',
             $t['card_offline'] === 'grey' => $card.$off.' > .ps-card-background{filter:grayscale(.7) brightness(.6) !important}',
             default => '',
@@ -259,15 +270,102 @@ final class Css
         return $css.$card.' > '.$pic.'{display:block !important;inset:0 !important;width:100% !important;height:100% !important;object-fit:cover;object-position:center;opacity:1 !important;filter:none !important;-webkit-mask-image:none !important;mask-image:none !important}'
             .$offline
             .$card.' .ps-offline-artwork{display:none !important}'
-            .$card.' .ps-server-open{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / .75);box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / .45),inset 0 -130px 80px -50px rgb(0 0 0 / .55)}'
+            .$card.' .ps-server-open{color:#fff;text-shadow:0 1px 3px rgb(0 0 0 / .75);box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / '.$shade(.9).'),inset 0 -130px 80px -50px rgb(0 0 0 / '.$shade(1.1).')}'
             .$card.' :is(.ps-card-title-row h3, .ps-card-bottom, .ps-card-usage-label, .ps-card-usage-label strong){color:#fff}'
-            .$card.' :is(.ps-card-mini-metric, .ps-badge){background:rgb(0 0 0 / .42) !important;border-color:rgb(255 255 255 / .16) !important;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}'
+            .$card.' :is(.ps-card-mini-metric, .ps-badge'.($own ? ', .ps-card-part-players' : '').'){background:rgb(0 0 0 / '.$glass.') !important;border-color:rgb(255 255 255 / .16) !important;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}'
             // The Offline label stays where it is, filled with its colour so it stands out on a picture in full colour.
-            .($t['card_offline_label'] === 'glass' ? '' : $card.' .ps-badge.ps-status.offline{background:'.$fill.' !important;border-color:transparent !important;color:'.Colour::on($fill).'}'
+            .($t['card_offline_label'] === 'glass' || ($own && $t['card_parts']['status']['look'] !== 'pill') ? '' : $card.' .ps-badge.ps-status.offline{background:'.$fill.' !important;border-color:transparent !important;color:'.Colour::on($fill).'}'
                 .$card.' .ps-badge.ps-status.offline > i{background:currentColor}')
             .$card.' .ps-card-graph{color:rgb(255 255 255 / .75)}'
-            .$card.' .ps-card-icons{visibility:hidden}'
-            .$card.' .ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px;z-index:2;padding:2px 9px;border:1px solid rgb(255 255 255 / .16);border-radius:99px;background:rgb(0 0 0 / .42);color:#fff;font-size:12px;font-weight:700;line-height:1.5;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}';
+            // With a layout of its own the icon and the player count are where the theme puts them (layout()).
+            .($own ? '' : $card.' .ps-card-icons{visibility:hidden}'
+            .$card.' .ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px;z-index:2;padding:2px 9px;border:1px solid rgb(255 255 255 / .16);border-radius:99px;background:rgb(0 0 0 / '.$glass.');color:#fff;font-size:12px;font-weight:700;line-height:1.5;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}');
+    }
+
+    /** A part's width on the card: as wide as it needs, or half or the whole card inside the edge. */
+    private const CARD_WIDTH = ['half' => '43%', 'full' => '90%'];
+
+    /**
+     * The theme's own card layout (Server cards › Own layout), on the card grid of a core that gives every part its
+     * class (ps-card-part-*, Addon::API 16). The boxes around the parts dissolve and every part gets one rule: where
+     * it is, kept from a corner, an edge or the middle in percent of the card, so it holds on every card width; how
+     * wide and how large it is; and its look. A part that is off is hidden, the name only from sight (screen readers
+     * still read it). Sizes use zoom, so a part grows whole, with its padding and icon.
+     *
+     * @param  array<string, mixed>  $t
+     */
+    private static function layout(array $t): string
+    {
+        $card = '.ps-server-grid:not(.is-list):not(.is-compact) .ps-server-card';
+        $hide = 'position:absolute !important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+        $logo = '.ps-card-logo[src]:not([src=""])';
+        $css = $card.' :is(.ps-card-head,.ps-card-icons,.ps-card-title,.ps-card-usage,.ps-card-badges,.ps-card-bottom){display:contents}';
+        // A status in its own colour; an offline server in the Offline label's colour: the theme's strong red for
+        // errors (light mode's: dark mode's is a soft pink for text on dark), or the colour of its own.
+        $offline = $t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null ? $t['card_offline_label_colour'] : $t['light']['danger'];
+        $status = $card.' '.str_repeat('.ps-card-part-status', 5);
+        $tone = $status.'{--st-tone:var(--ps-tone)}'.$status.'.offline{--st-tone:'.$offline.'}';
+        foreach ($t['card_parts'] as $name => $p) {
+            // Five times the class: stronger than the core's and the picture card's own rules for the part.
+            $class = str_repeat('.ps-card-part-'.$name, 5);
+            $part = $card.' '.$class;
+            if (! $p['on']) {
+                $css .= $part.'{'.($name === 'title' ? $hide : 'display:none !important').'}';
+
+                continue;
+            }
+            $place = self::place($p);
+            $css .= $part.'{'.$place.'}';
+            if ($p['ax'] === 'c') {
+                // Right to left the distance counts from the right, so the part moves back the other way.
+                $css .= '[dir="rtl"] '.$part.'{translate:50% '.($p['ay'] === 'm' ? '-50%' : '0').'}';
+            }
+            if ($p['when'] !== 'always') {
+                $css .= $card.($p['when'] === 'running' ? '[data-status="offline"]' : ':not([data-status="offline"])').' '.$class.'{display:none !important}';
+            }
+            $css .= match ($name.':'.$p['look']) {
+                // The server's own logo in the name's place, where it has one; the name stays for screen readers.
+                'title:logo' => $card.' '.$logo.'{display:block !important;max-width:80%;max-height:64px;object-fit:contain;'.$place.'}'
+                    .($p['ax'] === 'c' ? '[dir="rtl"] '.$card.' '.$logo.'{translate:50% '.($p['ay'] === 'm' ? '-50%' : '0').'}' : '')
+                    .$card.':has('.$logo.') '.$part.' h3{'.$hide.'}',
+                'status:neon' => $tone.$part.'{border:2px solid var(--st-tone) !important;border-radius:8px;background:color-mix(in srgb,var(--st-tone) 22%,rgb(0 0 0 / .45)) !important;color:#fff !important;font-weight:800;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 6px var(--st-tone),0 0 14px var(--st-tone);box-shadow:0 0 10px var(--st-tone),inset 0 0 10px color-mix(in srgb,var(--st-tone) 60%,transparent);-webkit-backdrop-filter:none;backdrop-filter:none}'
+                    .$part.' > i{display:none}',
+                'status:text' => $tone.$part.'{padding:0;border-color:transparent !important;background:none !important;color:var(--st-tone) !important;font-weight:800;-webkit-backdrop-filter:none;backdrop-filter:none}',
+                'status:dot' => $tone.$part.'{padding:0;border-color:transparent !important;background:none !important;-webkit-backdrop-filter:none;backdrop-filter:none}'
+                    .$part.' > span{'.$hide.'}'.$part.' > i{width:10px;height:10px;background:var(--st-tone)}',
+                'game:text' => $part.'{padding:0;border-color:transparent !important;background:none !important;-webkit-backdrop-filter:none;backdrop-filter:none}',
+                'players:pill' => $part.'{padding:2px 9px;border:1px solid var(--ps-line);border-radius:99px;background:var(--ps-raised);font-size:12px;font-weight:700;line-height:1.5}',
+                'cpu:text', 'ram:text' => $part.'{padding:0;border-color:transparent !important;background:none !important;-webkit-backdrop-filter:none;backdrop-filter:none}'.$part.' .ps-card-graph{display:none}',
+                'dot:' => $part.'{display:block}',
+                // An add-on's badge and the birthday cake share the place; the cake sits under the badge.
+                'badge:' => $part.'.ps-season-cake{margin-block-start:26px}',
+                default => '',
+            };
+        }
+
+        return $css;
+    }
+
+    /** Where a part is, how wide and how large: the one rule of a part in a card layout. @param array<string, mixed> $p */
+    private static function place(array $p): string
+    {
+        $x = self::percent($p['ax'] === 'c' ? 50 + $p['x'] : $p['x']);
+        $y = self::percent($p['ay'] === 'm' ? 50 + $p['y'] : $p['y']);
+        // The quick actions (Start, Stop) take room at the bottom of a card: a part kept from the bottom stays above.
+        $css = 'position:absolute;z-index:2;margin:0;'
+            .($p['ax'] === 'r' ? 'inset-inline:auto '.$x : 'inset-inline:'.$x.' auto').';'
+            .($p['ay'] === 'b' ? 'top:auto;bottom:calc('.$y.' + var(--ps-power-room, 0px))' : 'top:'.$y.';bottom:auto').';'
+            .'translate:'.($p['ax'] === 'c' ? '-50%' : '0').' '.($p['ay'] === 'm' ? '-50%' : '0').';'
+            .(isset(self::CARD_WIDTH[$p['wd']]) ? 'box-sizing:border-box;width:'.self::CARD_WIDTH[$p['wd']].';' : '').'max-width:90%'
+            .($p['ax'] === 'l' ? '' : ';text-align:'.($p['ax'] === 'c' ? 'center' : 'end'));
+
+        return $p['size'] === 100 ? $css : $css.';zoom:'.round($p['size'] / 100, 2);
+    }
+
+    /** A half-step percentage without a needless ".0". */
+    private static function percent(float|int $value): string
+    {
+        return rtrim(rtrim(number_format((float) $value, 1, '.', ''), '0'), '.').'%';
     }
 
     /** Text that lies straight on the page's background: the menu, the logo, the filter and the footer. */

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: Server cards › Card layout. With Own layout you place every part of a server card yourself: drag it on a sample card with guide lines, hide it with its eye, and pick its look, size, width and when it shows (always, running or offline). Start from Standard, Neon offline, Picture only or Players first. Every part has a fixed class, `.ps-card-part-<name>`, for the CSS tab. Needs a Simplify that has those classes; until then cards keep the standard layout. Thanks to Markus for the idea.
+- New: Server cards › Edge darkening and Glass behind text, two sliders for Picture cards.
 - New: a CSS tab. Your own CSS goes on top of the theme, on every panel page that uses the theme (not on the login page). Only root administrators edit themes; HTML is removed and it can be up to 50 KB. Add `?nocss` to the address to see a page without it. Thanks to Markus for the idea.
 - New: Server cards › Offline servers › Coloured picture keeps an offline server's picture in full colour.
 - New: Server cards › Offline label: Standard (as it was), Red or a colour of the theme's own. Red and an own colour fill the label on every server card, so an offline server stands out at a glance. Every theme, Slate included, stays on Standard until you choose otherwise.

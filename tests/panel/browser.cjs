@@ -243,6 +243,28 @@ async function run(browser, viewport, scheme, saves) {
         // Jeroen 14-12: Standard (as it was) first and chosen, then Red and Own colour.
         const label = page.locator('.st-field', { hasText: 'Offline label' }).locator('button');
         say('the Offline label is Standard, or red or an own colour', await label.count() === 3 && (await label.first().textContent()).trim() === 'Standard');
+        if (saves) {
+          // Card layout: an own layout shows a sample card; a part is dragged with guide lines, hidden with its eye, and
+          // kept from a side in half percents. Save (further on) puts it on the panel where the core has the part classes.
+          await page.locator('.st-cl-mode-own').click();
+          await page.locator('[data-cl-start="neon"]').click();
+          await sleep(200);
+          say('Own layout shows the sample card, Neon offline its large label', await page.locator('.st-cl-card').isVisible() && await page.locator('.st-cl-status.is-neon').isVisible());
+          await page.locator('[data-cl-eye="dot"]').click();
+          say('the eye hides a part', !(await page.locator('.st-cl-p[data-part="dot"]').isVisible()));
+          await page.locator('[data-cl-eye="dot"]').click();
+          if (!phone) {
+            const card = await page.locator('.st-cl-card').boundingBox(), title = await page.locator('.st-cl-p[data-part="title"]').boundingBox();
+            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(card.x + card.width / 2 + 3, card.y + card.height * .3, { steps: 6 });
+            const guides = await page.locator('.st-cl-guide').count();
+            await page.mouse.up();
+            const place = await page.locator('.st-cl-p[data-part="title"]').getAttribute('style') || '';
+            say('a dragged part catches the middle line and is kept in half percents', guides >= 1 && /left:\s*50%/.test(place) && await page.locator('.st-cl-guide').count() === 0, { guides, place });
+          }
+          await shot('editor-card-layout');
+        }
       }
       await shot(`editor-${tab}`);
     }
@@ -293,6 +315,7 @@ async function run(browser, viewport, scheme, saves) {
         await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
         await editor();
         const panel = await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '');
+        say('Save puts an own card layout on the panel, where Simplify has a class for every part', !panel.includes('ps-card-part-') || panel.includes('.ps-card-part-status.ps-card-part-status'), { has: panel.includes('ps-card-part-') });
         say('Save puts the part\'s corners and the button style on the panel', panel.includes('--ps-radius-btn:999px') && panel.includes('.ps-btn.is-primary{background:transparent'), { has: panel.includes('--ps-radius-btn') });
         // A button of the core itself: by the core's token where it has one (add-on API 13), by the add-on's own rule on an older core.
         const real = await page.evaluate(() => { const b = document.querySelector('.ps-btn:not(.is-sm)'); return b ? getComputedStyle(b).borderTopLeftRadius : null; });
