@@ -377,8 +377,8 @@
     .st-cl-card.is-picture.is-offline:is(.is-grey, .is-drawing) .st-cl-art { filter: grayscale(1) brightness(.75); }
     .st-cl-card.is-picture.is-offline.is-dark .st-cl-art { filter: brightness(.4); }
     .st-cl-p { position: absolute; z-index: 1; max-width: 90%; box-sizing: border-box; white-space: nowrap; cursor: grab; border-radius: 6px; outline: 1px dashed transparent; outline-offset: 3px; --st-tone: var(--pv-ok); }
-    /* Offline: the core's own muted tone, unless the theme picked a colour for the Offline label (--st-cl-off). */
-    .st-cl-card.is-offline .st-cl-p { --st-tone: var(--st-cl-off, var(--pv-muted)); }
+    /* Offline: the tone the core gives the status, unless the theme picked a colour for the Offline label (--st-cl-off). */
+    .st-cl-card.is-offline .st-cl-p { --st-tone: var(--st-cl-off, var(--pv-danger)); }
     .st-cl-p:hover { outline-color: color-mix(in srgb, currentColor 45%, transparent); }
     .st-cl-p.is-sel { outline: 2px solid var(--st-primary); }
     .st-cl-p.is-drag { cursor: grabbing; z-index: 3; }
