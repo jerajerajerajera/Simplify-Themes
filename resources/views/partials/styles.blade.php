@@ -351,7 +351,8 @@
         .st-peek span { display: none; }
     }
     /* Easy · Advanced · Developer, in the strip of an open theme; Easy's one page; Developer's read-only CSS. */
-    .st-namebar > .st-levels { flex: none; max-width: none; }
+    /* Never wider than the bar: with long words the levels wrap inside their own box. */
+    .st-namebar > .st-levels { flex: none; max-width: 100%; }
     .st-levels .st-i { width: 15px; height: 15px; margin-inline-end: 5px; }
     .st-bar-what { flex: 1; min-width: 0; padding: 9px 4px; color: var(--st-muted); font-size: 13px; }
     .st-easy-more { flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: var(--st-r); }
