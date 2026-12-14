@@ -31,12 +31,13 @@ const onTop = (locator) => locator.evaluate((el) => {
 }).catch(() => false);
 
 // The box that scrolls around the editor (with Simplify: the Admin page's card), scrolled to its end.
-const scrollEditorToEnd = () => page.evaluate(() => {
+const scrollEditorTo = (top) => page.evaluate((to) => {
   let el = document.querySelector('form.st');
   while (el && el !== document.documentElement && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
-  if (el) el.scrollTop = el.scrollHeight;
+  if (el) el.scrollTop = to === null ? el.scrollHeight : to;
   return el ? el.className : null;
-});
+}, top);
+const scrollEditorToEnd = () => scrollEditorTo(null);
 // What paints right behind a piece of text: the first box around it with a colour or picture of its own.
 const behind = (selector) => page.evaluate((sel) => {
   for (let el = document.querySelector(sel); el; el = el.parentElement) {
@@ -254,6 +255,9 @@ async function run(browser, viewport, scheme, saves) {
           say('the eye hides a part', !(await page.locator('.st-cl-p[data-part="dot"]').isVisible()));
           await page.locator('[data-cl-eye="dot"]').click();
           if (!phone) {
+            // The clicks above scrolled the editor: bring the sample card back under the pointer first.
+            await page.locator('.st-cl-card').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+            await sleep(200);
             const card = await page.locator('.st-cl-card').boundingBox(), title = await page.locator('.st-cl-p[data-part="title"]').boundingBox();
             await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
             await page.mouse.down();
@@ -264,6 +268,9 @@ async function run(browser, viewport, scheme, saves) {
             say('a dragged part catches the middle line and is kept in half percents', guides >= 1 && /left:\s*50%/.test(place) && await page.locator('.st-cl-guide').count() === 0, { guides, place });
           }
           await shot('editor-card-layout');
+          // Back to the top, so the next tab is checked where a person finds it.
+          await scrollEditorTo(0);
+          await sleep(200);
         }
       }
       await shot(`editor-${tab}`);
