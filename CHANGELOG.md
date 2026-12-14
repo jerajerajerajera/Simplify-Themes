@@ -4,7 +4,7 @@
 
 - New: a CSS tab. Your own CSS goes on top of the theme, on every panel page that uses the theme (not on the login page). Only root administrators edit themes; HTML is removed and it can be up to 50 KB. Add `?nocss` to the address to see a page without it. Thanks to Markus for the idea.
 - New: Server cards › Offline servers › Coloured picture keeps an offline server's picture in full colour.
-- New: Server cards › Offline label: the Offline label on a card is red, or a colour of the theme's own. On picture cards it is filled with that colour, so an offline server stands out at a glance.
+- New: Server cards › Offline label: the Offline label on a card is red, or a colour of the theme's own. On picture cards it is filled with that colour, so an offline server stands out at a glance. Themes you already have, Slate included, keep the label on glass as before; pick Red or Own colour to change it. New themes start red.
 - Changed: Use for… (Me, Admins, Everyone) now waits for Save, like every other change on the page: it shows "Changes made" first.
 - Changed: the built-in theme Belzebub58 is now called Slate. Panels that use it keep it.
 

@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Etichetta Offline',
     'card_offline_label_red' => 'Rosso',
     'card_offline_label_own' => 'Colore personalizzato',
+    'card_offline_label_glass' => 'Vetro',
     'card_offline_label_help' => 'Il colore dell\'etichetta Offline su una scheda server. Il rosso è il colore di errore del tema.',
     'card_offline_image' => 'Immagine per i server offline',
     'layout' => 'Layout della panoramica',

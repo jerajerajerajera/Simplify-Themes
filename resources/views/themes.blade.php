@@ -547,8 +547,8 @@
                                 <div>
                                     <div class="st-fx-colour">
                                         <div class="st-seg">
-                                            @foreach (['red', 'own'] as $option)
-                                                <button type="button" x-on:click="data.theme.card_offline_label = '{{ $option }}'; if ('{{ $option }}' === 'own' && !data.theme.card_offline_label_colour) data.theme.card_offline_label_colour = '#dc2626'" :aria-pressed="data.theme.card_offline_label === '{{ $option }}'">{{ $t('card_offline_label_'.$option) }}</button>
+                                            @foreach (['red', 'own', 'glass'] as $option)
+                                                <button type="button" @if ($option === 'glass') x-show="data.theme.cards === 'picture' || data.theme.card_offline_label === 'glass'" @endif x-on:click="data.theme.card_offline_label = '{{ $option }}'; if ('{{ $option }}' === 'own' && !data.theme.card_offline_label_colour) data.theme.card_offline_label_colour = '#dc2626'" :aria-pressed="data.theme.card_offline_label === '{{ $option }}'">{{ $t('card_offline_label_'.$option) }}</button>
                                             @endforeach
                                         </div>
                                         <input type="color" x-show="data.theme.card_offline_label === 'own'" :value="data.theme.card_offline_label_colour || '#dc2626'" x-on:input="data.theme.card_offline_label_colour = $event.target.value" aria-label="{{ $t('card_offline_label') }}">

@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline etiketi',
     'card_offline_label_red' => 'Kırmızı',
     'card_offline_label_own' => 'Özel renk',
+    'card_offline_label_glass' => 'Cam',
     'card_offline_label_help' => 'Sunucu kartındaki Offline etiketinin rengi. Kırmızı, temanın hata rengidir.',
     'card_offline_image' => 'Çevrimdışı sunucular için resim',
     'layout' => 'Genel bakış düzeni',

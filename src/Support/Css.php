@@ -246,8 +246,8 @@ final class Css
             .$card.' :is(.ps-card-title-row h3, .ps-card-bottom, .ps-card-usage-label, .ps-card-usage-label strong){color:#fff}'
             .$card.' :is(.ps-card-mini-metric, .ps-badge){background:rgb(0 0 0 / .42) !important;border-color:rgb(255 255 255 / .16) !important;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}'
             // The Offline label stays where it is, filled with its colour so it stands out on a picture in full colour.
-            .$card.' .ps-badge.ps-status.offline{background:'.$fill.' !important;border-color:transparent !important;color:'.Colour::on($fill).'}'
-            .$card.' .ps-badge.ps-status.offline > i{background:currentColor}'
+            .($t['card_offline_label'] === 'glass' ? '' : $card.' .ps-badge.ps-status.offline{background:'.$fill.' !important;border-color:transparent !important;color:'.Colour::on($fill).'}'
+                .$card.' .ps-badge.ps-status.offline > i{background:currentColor}')
             .$card.' .ps-card-graph{color:rgb(255 255 255 / .75)}'
             .$card.' .ps-card-icons{visibility:hidden}'
             .$card.' .ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px;z-index:2;padding:2px 9px;border:1px solid rgb(255 255 255 / .16);border-radius:99px;background:rgb(0 0 0 / .42);color:#fff;font-size:12px;font-weight:700;line-height:1.5;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}';

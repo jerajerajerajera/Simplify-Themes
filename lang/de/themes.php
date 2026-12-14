@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline-Label',
     'card_offline_label_red' => 'Rot',
     'card_offline_label_own' => 'Eigene Farbe',
+    'card_offline_label_glass' => 'Glas',
     'card_offline_label_help' => 'Die Farbe des Offline-Labels auf einer Serverkarte. Rot ist die Fehlerfarbe des Themes.',
     'card_offline_image' => 'Bild für Offline-Server',
     'layout' => 'Layout der Übersicht',

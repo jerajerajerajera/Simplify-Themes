@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Žyma Offline',
     'card_offline_label_red' => 'Raudona',
     'card_offline_label_own' => 'Sava spalva',
+    'card_offline_label_glass' => 'Stiklas',
     'card_offline_label_help' => 'Žymos Offline spalva serverio kortelėje. Raudona yra temos klaidų spalva.',
     'card_offline_image' => 'Paveikslėlis neprisijungusiems serveriams',
     'layout' => 'Apžvalgos išdėstymas',

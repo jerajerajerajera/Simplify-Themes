@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Nhãn Offline',
     'card_offline_label_red' => 'Đỏ',
     'card_offline_label_own' => 'Màu riêng',
+    'card_offline_label_glass' => 'Kính',
     'card_offline_label_help' => 'Màu của nhãn Offline trên thẻ máy chủ. Đỏ là màu báo lỗi của chủ đề.',
     'card_offline_image' => 'Ảnh cho máy chủ ngoại tuyến',
     'layout' => 'Bố cục tổng quan',

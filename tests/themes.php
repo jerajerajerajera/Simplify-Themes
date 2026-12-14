@@ -59,7 +59,7 @@ check($c['bg'] === 'plain', 'a background that is not a known choice falls back'
 check($c['font'] === 'inter' && $c['head'] === 'u7' && $c['mono'] === 'inter', 'only known fonts, uploaded ones by id');
 check($c['image'] === null, 'a picture that does not exist is dropped');
 check($clean(['bg' => 'image', 'image' => 3])['bg'] === 'image' && $clean(['bg' => 'image'])['bg'] === 'plain', 'a picture background needs a picture');
-check($clean([]) === $clean(Presets::SIMPLIFY), "an empty theme is Simplify's own look");
+check(array_replace($clean([]), ['card_offline_label' => 'red']) === $clean(Presets::SIMPLIFY), "an empty theme is Simplify's own look (apart from the Offline label: a theme without it is from before it, glass)");
 check(array_keys($clean([])) === array_keys($clean($c)), 'a clean theme always has the same keys');
 foreach (Presets::ready() as $name => $theme) {
     check($clean($theme) == $theme, "ready-made theme $name is clean as it is");
@@ -206,12 +206,17 @@ check(str_contains($own, ':has(.ps-status.offline){background:url("'.$img.'") ce
 check($clean(['cards' => 'picture', 'card_offline' => 'picture'])['card_offline'] === 'grey' && $clean(['card_offline_image' => 99])['card_offline_image'] === null, 'Own picture without an uploaded picture falls back to grey');
 check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => 3]), 3, 'image') && ! Files::usedBy($clean(['cards' => 'picture', 'card_offline_image' => 3]), 3, 'image'), 'an offline card picture counts as in use only while it shows');
 // Coloured picture and the Offline label (tester Markus, 14-12).
-$coloured = $off(['card_offline' => 'coloured']);
+$coloured = $off(['card_offline' => 'coloured', 'card_offline_label' => 'red']);
 check($clean(['card_offline' => 'coloured'])['card_offline'] === 'coloured' && ! str_contains($coloured, ':has(.ps-status.offline) > .ps-card-background{filter'), 'Coloured picture keeps an offline card in full colour');
 check(str_contains($coloured, '.ps-badge.ps-status.offline{background:#be3348 !important') && str_contains($coloured, 'color:#ffffff}'), 'on a picture card the Offline label is filled red (the theme\'s strong colour for errors) with white text');
 $ownLabel = $clean(['card_offline_label' => 'own', 'card_offline_label_colour' => '#FDE047']);
 check($ownLabel['card_offline_label'] === 'own' && $ownLabel['card_offline_label_colour'] === '#fde047', 'an own label colour is kept, in lower case');
 check($clean(['card_offline_label' => 'own'])['card_offline_label'] === 'red' && $clean(['card_offline_label' => 'blue'])['card_offline_label'] === 'red' && $clean(['card_offline_label_colour' => 'red;}'])['card_offline_label_colour'] === null, 'Own colour without a real colour, or another word, falls back to red');
+// Jeroen 14-12: a theme saved before the Offline label could be set looks exactly as before (glass, no token).
+$old = $off(['card_offline' => 'grey']);
+check($clean(['cards' => 'picture'])['card_offline_label'] === 'glass' && ! str_contains($old, '.ps-badge.ps-status.offline{') && ! str_contains($old, '--ps-offline'), 'an existing theme keeps its Offline label on glass, as before');
+check(Presets::builtIn()['belzebub58'][1]['card_offline_label'] === 'glass', 'Slate (built in, picture cards) keeps its Offline label on glass, as before');
+check($clean(['card_offline_label' => 'glass'])['card_offline_label'] === 'glass' && Presets::SIMPLIFY['card_offline_label'] === 'red', 'Glass can be chosen; a new theme starts red');
 $ownCss = $off(['card_offline_label' => 'own', 'card_offline_label_colour' => '#fde047']);
 check(str_contains($ownCss, '--ps-offline:#fde047') && str_contains($ownCss, '.ps-badge.ps-status.offline{background:#fde047 !important') && str_contains($ownCss, 'color:#111118}'), 'an own colour reaches every Offline label (--ps-offline) and the picture card, with readable text');
 check(! str_contains($cardsCss, '--ps-offline'), 'red needs no token: the core uses its colour for errors');

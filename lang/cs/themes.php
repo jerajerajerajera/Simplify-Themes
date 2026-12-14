@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Štítek Offline',
     'card_offline_label_red' => 'Červená',
     'card_offline_label_own' => 'Vlastní barva',
+    'card_offline_label_glass' => 'Sklo',
     'card_offline_label_help' => 'Barva štítku Offline na kartě serveru. Červená je barva chyb motivu.',
     'card_offline_image' => 'Obrázek pro servery offline',
     'layout' => 'Rozložení přehledu',

@@ -198,6 +198,7 @@ return [
     'card_offline_label' => 'Offline-mærke',
     'card_offline_label_red' => 'Rød',
     'card_offline_label_own' => 'Egen farve',
+    'card_offline_label_glass' => 'Glas',
     'card_offline_label_help' => 'Farven på Offline-mærket på et serverkort. Rød er temaets farve for fejl.',
     'card_offline_image' => 'Billede til offline servere',
     'layout' => 'Oversigtens layout',
