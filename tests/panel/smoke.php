@@ -104,7 +104,7 @@ step('the Themes page renders for a root admin and adds the ready-made and built
     // TH-B4: the fonts and pictures are no argument of x-data, so an upload does not start the editor again.
     must((bool) preg_match('/x-data="simplifyThemes\((true|false)\)"/', $html), 'the editor\'s x-data holds more than the core flag');
     // Server cards › Card layout: every part of a card has its settings (with Simplify only).
-    must(! $simplify || (str_contains($html, 'data-cl-start="neon"') && substr_count($html, 'data-cl-props=') === count(\Simplify\Themes\Support\Theme::CARD_PARTS)), 'the card layout editor does not show every part');
+    must(! $simplify || (str_contains($html, 'data-cl-start="neon"') && substr_count($html, 'data-cl-props=') === count(Theme::CARD_PARTS)), 'the card layout editor does not show every part');
     must(DB::table(Store::THEMES)->count() === 5, 'the ready-made and built-in themes were not added: '.DB::table(Store::THEMES)->count());
     visit($admin, $url);
     must(DB::table(Store::THEMES)->count() === 5, 'the themes were added twice');
