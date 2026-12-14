@@ -303,6 +303,10 @@ check(str_contains($layout, 'bottom:calc(5.5% + var(--ps-power-room, 0px))'), 'a
 check(! str_contains($layout, '.ps-card-bottom > span:first-child'), 'with an own layout the player count is placed by its own class only');
 check(! str_contains(Css::build($own, $url, [], [], true, true, false), 'ps-card-part-'), 'on a Simplify without the part classes the cards keep the standard layout');
 check(! str_contains(Css::build($clean(['cards' => 'picture']), $url, [], [], true, true, true), 'ps-card-part-status'), 'the standard layout places nothing');
+// Jeroen 14-12: the Offline label is never red by itself, only where the theme picked Red or a colour of its own.
+$asIs = ['card_offline_label' => 'standard'] + $own;
+check(! str_contains(Css::build($asIs, $url, [], [], true, true, true), '.offline{--st-tone:'), 'a neon label keeps the core\'s own offline colour unless the theme picked one');
+check(str_contains(Css::build(['card_offline_label' => 'own', 'card_offline_label_colour' => '#ff00aa'] + $own, $url, [], [], true, true, true), '.offline{--st-tone:#ff00aa}') && str_contains(Css::build(['card_offline_label' => 'red'] + $own, $url, [], [], true, true, true), '.offline{--st-tone:'.$own['light']['danger'].'}'), 'Red or an own colour for the Offline label colours the neon label too');
 $shade = fn (array $in) => Css::build($clean(['cards' => 'picture'] + $in), $url, [], [], true, true, true);
 check($shade([]) === $shade(['card_shade' => 50, 'card_glass' => 42]) && $shade([]) !== $shade(['card_shade' => 0]) && $shade([]) !== $shade(['card_glass' => 0]), "edge darkening and glass start at the look picture cards had");
 

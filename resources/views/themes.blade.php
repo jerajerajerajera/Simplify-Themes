@@ -623,7 +623,7 @@
                                             </div>
                                             <label class="st-cl-snap"><input type="checkbox" x-model="cl.snap">{{ $t('cl_snap') }}</label>
                                         </div>
-                                        <div class="st-cl-card" x-ref="clCard" tabindex="0" aria-label="{{ $t('card_layout') }}" :style="vars()" :class="['is-' + cl.state, data.theme.cards === 'picture' ? 'is-picture' : '', 'is-' + data.theme.card_offline]"
+                                        <div class="st-cl-card" x-ref="clCard" tabindex="0" aria-label="{{ $t('card_layout') }}" :style="{ ...vars(), ...clTone() }" :class="['is-' + cl.state, data.theme.cards === 'picture' ? 'is-picture' : '', 'is-' + data.theme.card_offline]"
                                             :data-glass="data.theme.card_glass" x-on:pointerdown="clDown($event)" x-on:pointermove="clMove($event)" x-on:pointerup="clUp()" x-on:pointercancel="clUp()" x-on:keydown="clKey($event)">
                                             <span class="st-cl-art" aria-hidden="true"></span>
                                             <span class="st-cl-shade" aria-hidden="true" :style="clShade()"></span>
@@ -1084,6 +1084,8 @@
                 return (p.ax === 'r' ? 'right:' + p.x + '%' : 'left:' + (p.ax === 'c' ? 50 + p.x : p.x) + '%') + ';' + (p.ay === 'b' ? 'bottom:' + p.y + '%' : 'top:' + (p.ay === 'm' ? 50 + p.y : p.y) + '%')
                     + ';translate:' + (p.ax === 'c' ? '-50%' : '0') + ' ' + (p.ay === 'm' ? '-50%' : '0') + (w ? ';width:' + w : '') + ';zoom:' + p.size / 100 + ';text-align:' + { l: 'start', c: 'center', r: 'end' }[p.ax];
             },
+            // The Offline label's colour, only where the theme picked one (Offline label: Red or Own colour).
+            clTone() { const t = this.data.theme, c = t.card_offline_label === 'own' ? t.card_offline_label_colour : t.card_offline_label === 'red' ? this.palette().danger : null; return c ? { '--st-cl-off': c } : {}; },
             clShade() { const s = this.data.theme.cards === 'picture' ? this.data.theme.card_shade / 100 : 0; return 'box-shadow:inset 0 110px 70px -50px rgb(0 0 0 / ' + s * .9 + '),inset 0 -130px 80px -50px rgb(0 0 0 / ' + Math.min(1, s * 1.1) + ')'; },
             // A part that only shows while running or offline: the sample card switches to that state.
             clSee(k) { const p = this.clP(k); if (p.on && p.when !== 'always') this.cl.state = p.when; },

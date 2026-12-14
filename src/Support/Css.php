@@ -300,11 +300,16 @@ final class Css
         $hide = 'position:absolute !important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
         $logo = '.ps-card-logo[src]:not([src=""])';
         $css = $card.' :is(.ps-card-head,.ps-card-icons,.ps-card-title,.ps-card-usage,.ps-card-badges,.ps-card-bottom){display:contents}';
-        // A status in its own colour; an offline server in the Offline label's colour: the theme's strong red for
-        // errors (light mode's: dark mode's is a soft pink for text on dark), or the colour of its own.
-        $offline = $t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null ? $t['card_offline_label_colour'] : $t['light']['danger'];
+        // A status in its own colour, as the core gives it. An offline server only gets another colour where the theme
+        // picked one for the Offline label: its strong red for errors (light mode's: dark mode's is a soft pink for
+        // text on dark), or a colour of its own.
+        $offline = match (true) {
+            $t['card_offline_label'] === 'own' && $t['card_offline_label_colour'] !== null => $t['card_offline_label_colour'],
+            $t['card_offline_label'] === 'red' => $t['light']['danger'],
+            default => null,
+        };
         $status = $card.' '.str_repeat('.ps-card-part-status', 5);
-        $tone = $status.'{--st-tone:var(--ps-tone)}'.$status.'.offline{--st-tone:'.$offline.'}';
+        $tone = $status.'{--st-tone:var(--ps-tone)}'.($offline === null ? '' : $status.'.offline{--st-tone:'.$offline.'}');
         foreach ($t['card_parts'] as $name => $p) {
             // Five times the class: stronger than the core's and the picture card's own rules for the part.
             $class = str_repeat('.ps-card-part-'.$name, 5);
