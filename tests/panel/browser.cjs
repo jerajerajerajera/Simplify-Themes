@@ -284,6 +284,46 @@ async function run(browser, viewport, scheme, saves) {
     await toLevel('developer');
     const field = page.locator('textarea.st-css');
     say('Developer has a code field you can type in', (await field.isVisible()) && (await field.isEditable()) && !(await page.locator('.st-tabs').isVisible()));
+    // Jeroen 14-12: Developer shows what you type at once, in the panel itself, and keeps nothing until Save.
+    // Pelican forbids every frame; Simplify allows the panel's own, so the example comes with Simplify.
+    if (core) {
+      const typed = await field.inputValue();
+      const inFrame = (fn, arg) => page.locator('.st-live-frame').evaluate((el, [code, value]) => { const doc = el.contentDocument; return doc && doc.body ? new Function('doc', 'value', 'return (' + code + ')(doc, value)')(doc, value) : null; }, [fn.toString(), arg]).catch(() => null);
+      let framed = false;
+      for (let i = 0; i < 40 && !framed; i++) { framed = await inFrame((doc) => !!doc.getElementById('simplify-themes-css') && doc.readyState === 'complete'); if (!framed) await sleep(500); }
+      if (phone) { await page.locator('.st-peek').click(); await sleep(400); }
+      await field.fill(typed + '\nbody { outline-color: rgb(1, 2, 3); }');
+      await sleep(300);
+      const live = await inFrame((doc) => ({ colour: getComputedStyle(doc.body).outlineColor, options: (doc.getElementById('simplify-themes') || {}).textContent.length > 0, page: doc.location.pathname }));
+      say('Developer shows the CSS you type at once in the panel itself', framed && !!live && live.colour === 'rgb(1, 2, 3)' && live.options, { framed, live });
+      await shot('editor-developer-live');
+      if (core) {
+        // Pick in the example: a click on a part of the panel gives its name and starts a rule for it.
+        const names = await page.evaluate(() => Alpine.$data(document.querySelector('form.st')).hooks.blocks.flatMap((b) => [b.class, ...b.parts.map((p) => p.class)]).map((c) => c.replace(/^\./, '')));
+        const target = await inFrame((doc, list) => {
+          // A part that is in sight and on top in the frame, so the pointer really lands on it.
+          const view = doc.defaultView;
+          for (const name of list) for (const el of doc.querySelectorAll('.' + name)) {
+            const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+            if (!box.width || !box.height || x < 0 || y < 0 || x > view.innerWidth || y > view.innerHeight) continue;
+            const hit = doc.elementFromPoint(x, y);
+            if (hit && (hit === el || el.contains(hit))) { el.setAttribute('data-st-pick', '1'); return name; }
+          }
+          return null;
+        }, names);
+        await page.locator('.st-live-pick').click();
+        const beforePick = await field.inputValue();
+        const clicked = target ? await page.frameLocator('.st-live-frame').locator('[data-st-pick]').first().click({ timeout: 8000 }).then(() => true).catch((error) => String(error.message).slice(0, 160)) : false;
+        await sleep(300);
+        const afterPick = await field.inputValue();
+        say('Pick in the example gives the name of the part you click', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick) && (await page.locator('.st-live-pick').getAttribute('aria-pressed')) === 'false', { target, clicked, added: afterPick.slice(beforePick.length) });
+      }
+      if (phone) { await page.locator('.st-close').click(); await sleep(300); }
+      await field.fill(typed);
+      // On a phone the example is the sheet: the editor keeps the whole width.
+      const wide = await page.evaluate(() => Math.round(document.querySelector('textarea.st-css').getBoundingClientRect().width / innerWidth * 100));
+      say('with the live example the CSS field keeps its room', phone ? wide >= 80 : wide >= 25, { wide });
+    } else say('without Simplify Developer says the live example needs it', await page.locator('.st-live-needs').isVisible() && await page.locator('.st-live-frame').count() === 0);
     await page.locator('.st-made-show').click();
     const made = await page.locator('.st-made-css').waitFor({ state: 'visible', timeout: 10000 }).then(() => page.locator('.st-made-css').textContent()).catch(() => '');
     say('Developer shows the CSS the options make', made.includes('--') && made.includes('{'), { made: made.slice(0, 120) });
@@ -295,7 +335,8 @@ async function run(browser, viewport, scheme, saves) {
       await sleep(200);
       const row = page.locator('.st-hook[data-hook="ps-server-card"] .st-hook-row');
       const rows = await row.count();
-      if (rows) await row.first().click();
+      // In the middle of the screen, clear of the bar with Save at its foot.
+      if (rows) { await row.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await row.first().click(); }
       say('Developer lists Simplify\'s names per page, and a click writes a rule for one', rows === 1 && (await field.inputValue()).includes('.ps-card-part-status {'), { rows });
       await field.fill(before);
       await page.locator('.st-hooks-find').fill('');
@@ -415,7 +456,8 @@ async function run(browser, viewport, scheme, saves) {
       await field.waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
       await sleep(300);
       await field.setInputFiles({ name: 'harbour.png', mimeType: 'image/png', buffer: png }).catch(() => {});
-      const uploaded = await page.locator('.fi-modal .filepond--item[data-filepond-item-state="processing-complete"]').waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+      // The first upload of a run takes 10 to 20 seconds on the CI's one PHP process; 20 was too tight.
+      const uploaded = await page.locator('.fi-modal .filepond--item[data-filepond-item-state="processing-complete"]').waitFor({ timeout: 45000 }).then(() => true).catch(() => false);
       say('a picture reaches the upload field', uploaded, uploaded ? undefined : await page.evaluate(() => ({ modals: document.querySelectorAll('.fi-modal').length, fields: document.querySelectorAll('.fi-modal input.filepond--browser').length, items: [...document.querySelectorAll('.filepond--item')].map((el) => el.getAttribute('data-filepond-item-state')), status: [...document.querySelectorAll('.filepond--file-status-main')].map((el) => el.textContent.trim()) })));
       await page.locator('.fi-modal-footer-actions button[type="submit"]:visible, .fi-modal-footer-actions button:visible').first().click().catch(() => {});
       await field.waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
