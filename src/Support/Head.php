@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Simplify\Themes\Support;
 
+use App\Models\Server;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\HtmlString;
@@ -157,6 +158,29 @@ final class Head
         }
 
         return $out;
+    }
+
+    /**
+     * The pages Developer's live example can show: the overview, a server's page when there is a server, and the admin
+     * pages. Each is the panel's own page, opened in a frame on the same site.
+     *
+     * @return array<string, string>
+     */
+    public static function livePages(): array
+    {
+        $pages = ['overview' => url('/'), 'server' => '', 'admin' => ''];
+        foreach (['server', 'admin'] as $page) {
+            try {
+                $server = $page === 'server' ? Server::query()->orderBy('id')->first() : null;
+                if ($page === 'admin' || $server !== null) {
+                    $pages[$page] = (string) filament()->getPanel($page)->getUrl($server);
+                }
+            } catch (Throwable) {
+                // A panel without that page: the example keeps the pages it has.
+            }
+        }
+
+        return array_filter($pages, fn (string $url) => $url !== '');
     }
 
     /** The add-on API of the core that is installed; 0 without Simplify. */

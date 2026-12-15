@@ -24,6 +24,8 @@
         // Text size and the list of stable names for Developer need a Simplify that has them.
         $textScale = \Simplify\Themes\Support\Head::textScale();
         $hooks = \Simplify\Themes\Support\Head::hooks();
+        // Developer's live example: the panel's own pages, in a frame beside the CSS.
+        $liveUrls = \Simplify\Themes\Support\Head::livePages();
         $textRange = \Simplify\Themes\Support\Theme::RANGES['text_scale'];
         // Words the editor already has are used again for the card layout.
         $cl = fn (string $key) => $t(['card_layout_standard' => 'cards_standard', 'cl_start_standard' => 'cards_standard', 'cl_part_title' => 'card_title', 'cl_part_game' => 'layout_game',
@@ -101,7 +103,7 @@
             <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
         </div>
 
-        <div class="st-split">
+        <div class="st-split" :class="{ 'is-live': level === 'developer' && $wire.editing }">
             {{-- The home screen: which themes are in use now, the panel's own themes, the built-in ones, and the settings
                  that belong to no one theme. A click on a card selects it for the live preview beside the list. --}}
             <div class="st-overview" @unless ($view === 'home') hidden @endunless>
@@ -910,13 +912,34 @@
                 @endif
                 <div class="st-side-head">
                     <b>{{ $t('preview') }}</b>
-                    <div class="st-seg">
+                    <div class="st-seg" x-show="!(level === 'developer' && $wire.editing)">
                         <button type="button" x-on:click="mode = 'light'" :aria-pressed="mode === 'light'" aria-label="{{ $t('light') }}"><x-filament::icon icon="tabler-sun" class="st-i" /></button>
                         <button type="button" x-on:click="mode = 'dark'" :aria-pressed="mode === 'dark'" aria-label="{{ $t('dark') }}"><x-filament::icon icon="tabler-moon" class="st-i" /></button>
                     </div>
                     <button type="button" class="st-btn st-close" x-on:click="sheet = false" aria-label="{{ $t('close') }}"><x-filament::icon icon="tabler-x" class="st-i" /></button>
                 </div>
-                <div class="st-pv" :style="vars()" :data-mark="mark" :data-btn="core ? data.theme.btn_style : 'solid'">
+                {{-- Developer: the real panel with the open theme's options and the CSS being typed. Only this frame wears it; nothing is stored (P-38). --}}
+                @if ($editing)
+                    <div class="st-live" x-show="level === 'developer'" x-cloak wire:ignore>
+                        <div class="st-live-top">
+                            <div class="st-seg" role="group" aria-label="{{ $t('live') }}">
+                                @foreach ($liveUrls as $livePage => $liveUrl)
+                                    <button type="button" data-live-page="{{ $livePage }}" x-on:click="live.page = '{{ $livePage }}'" :aria-pressed="live.page === '{{ $livePage }}'">{{ $t('hooks_page_'.$livePage) }}</button>
+                                @endforeach
+                            </div>
+                            @if ($hooks['blocks'] !== [])
+                                <button type="button" class="st-btn st-live-pick" x-on:click="live.pick = !live.pick; live.none = false" :aria-pressed="live.pick"><x-filament::icon icon="tabler-pointer" class="st-i" />{{ $t('live_pick') }}</button>
+                            @endif
+                        </div>
+                        <p class="st-hint st-live-say" x-show="live.pick" x-cloak x-text="live.none ? @js($t('live_pick_none')) : @js($t('live_pick_on'))"></p>
+                        <div class="st-live-box" x-ref="liveBox" :class="{ 'is-pick': live.pick }">
+                            <iframe class="st-live-frame" x-ref="live" title="{{ $t('live') }}" :src="level === 'developer' ? liveUrls[live.page] : 'about:blank'" x-on:load="liveReady()"
+                                :style="{ width: (100 / live.k) + '%', height: (100 / live.k) + '%', transform: 'scale(' + live.k + ')' }"></iframe>
+                        </div>
+                        <p class="st-hint">{{ $t('live_help') }}</p>
+                    </div>
+                @endif
+                <div class="st-pv" x-show="!(level === 'developer' && $wire.editing)" :style="vars()" :data-mark="mark" :data-btn="core ? data.theme.btn_style : 'solid'">
                     <div class="st-pv-bg" x-show="data.theme[bgKey()] === 'image' && pictureUrl()" :style="{ backgroundImage: 'linear-gradient(' + veil() + ', ' + veil() + '), url(' + pictureUrl() + ')', filter: 'blur(' + data.theme.blur + 'px)', backgroundSize: data.theme.fit === 'fit' ? 'contain' : (data.theme.fit === 'tile' ? 'auto' : 'cover'), backgroundRepeat: data.theme.fit === 'tile' ? 'repeat' : 'no-repeat' }"></div>
                     <canvas class="st-pv-fx" aria-hidden="true"></canvas>
                     @if ($core)
@@ -1001,6 +1024,47 @@
             made: null,
             // Developer: the core's list of stable names, per page. A click on a name starts a rule with it.
             hk: { page: 'everywhere', find: '' },
+            live: { page: 'overview', pick: false, none: false, k: 1 },
+            liveUrls: @js($liveUrls),
+            liveDoc() { try { const doc = this.$refs.live?.contentDocument; return doc && doc.head && doc.location.href !== 'about:blank' ? doc : null; } catch { return null; } },
+            // The frame wears the open theme: the CSS its options make, then the CSS being typed (without "<", as it is saved).
+            async liveStyle(options = true) {
+                const doc = this.liveDoc();
+                if (!doc) return;
+                const put = (id, css) => { let el = doc.getElementById(id); if (!el) { el = doc.createElement('style'); el.id = id; doc.head.append(el); } el.textContent = css; };
+                if (options) put('simplify-themes', await $wire.optionCss(this.data.theme));
+                put('simplify-themes-css', (this.data.theme.css || '').replaceAll('<', ''));
+            },
+            // The frame is the panel at a desktop's width, made smaller to fit; on a narrow screen it is the phone's page.
+            liveFit() { const w = this.$refs.liveBox?.clientWidth || 0; if (w) this.live.k = w < 480 ? 1 : Math.min(1, w / 1100); },
+            // The names a pointer can find: every block and part of the core's list, the longest first.
+            liveNames() { return new Set(this.hooks.blocks.flatMap((b) => [b.class, ...b.parts.map((p) => p.class)]).map((c) => c.replace(/^\./, ''))); },
+            liveReady() {
+                const doc = this.liveDoc();
+                if (!doc) return;
+                this.liveFit();
+                this.liveStyle();
+                const names = this.liveNames(), mark = 'st-live-hit';
+                doc.head.append(Object.assign(doc.createElement('style'), { textContent: '.' + mark + '{outline:2px solid #f43f5e!important;outline-offset:2px!important;cursor:crosshair!important}' }));
+                const find = (el) => { for (; el && el.nodeType === 1; el = el.parentElement) { const hit = [...el.classList].filter((c) => names.has(c)).sort((a, b) => b.length - a.length)[0]; if (hit) return { el, name: '.' + hit }; } return null; };
+                const clear = () => doc.querySelectorAll('.' + mark).forEach((el) => el.classList.remove(mark));
+                doc.addEventListener('mouseover', (e) => { if (!this.live.pick) return; clear(); find(e.target)?.el.classList.add(mark); }, true);
+                doc.addEventListener('click', (e) => {
+                    if (!this.live.pick) return;
+                    e.preventDefault(); e.stopImmediatePropagation();
+                    const hit = find(e.target);
+                    clear();
+                    if (!hit) { this.live.none = true; return; }
+                    this.live.pick = false;
+                    this.livePicked(hit.name);
+                }, true);
+            },
+            // A picked part: its page and name in the list, and a rule for it in the CSS.
+            livePicked(name) {
+                const bare = name.slice(1), block = this.hooks.blocks.find((b) => b.class.replace(/^\./, '') === bare || b.parts.some((p) => p.class.replace(/^\./, '') === bare));
+                if (block) { this.hk.page = block.page; this.hk.find = bare; }
+                this.hookUse(name);
+            },
             hooks: @js($hooks),
             hooksShown() {
                 const find = this.hk.find.trim().toLowerCase(), has = (row) => !find || (row.name + ' ' + row.does).toLowerCase().includes(find);
@@ -1056,7 +1120,9 @@
                 if (stView.base) this.base = stView.base; else this.remember();
                 this.$watch('tab', (v) => { stView.tab = v; });
                 stView.open = $wire.themeId; stView.level = this.level;
-                this.$watch('level', (v) => { stView.level = v; });
+                this.$watch('level', (v) => { stView.level = v; this.live.pick = false; if (v === 'developer') this.$nextTick(() => { this.liveFit(); this.liveStyle(); }); });
+                this.$watch('data.theme.css', () => this.liveStyle(false));
+                window.addEventListener('resize', () => this.liveFit());
                 // Another theme opened: Easy again.
                 $wire.$watch('themeId', (id) => { stView.open = id; this.level = 'easy'; this.made = null; });
                 this.$watch('mode', (v) => { stView.mode = v; });

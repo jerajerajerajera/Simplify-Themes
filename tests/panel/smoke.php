@@ -149,6 +149,7 @@ step('Easy › Pick a look changes the open theme only after Save; Developer rea
     $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id)->call('look', $slate['id']);
     must(substr_count($page->html(), 'data-level="') === 3, 'an open theme has no switch with three levels');
+    must(str_contains($page->html(), 'st-live-frame') && str_contains($page->html(), 'data-live-page="overview"'), 'Developer has no live example of the panel');
     must($page->get('data.theme.dark.bg') === $slate['data']['dark']['bg'] && $page->get('data.name') === $before['name'], 'a look was not taken over, or it changed the name');
     Store::flush();
     must(Store::find($id)['data'] === $before['data'], 'a look was stored before Save');

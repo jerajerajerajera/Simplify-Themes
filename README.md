@@ -41,7 +41,8 @@ shadows, see-through cards and the console.
 - **Easy, Advanced, Developer**: an open theme shows as much as you want. It opens in **Easy** every time: pick a look
   (another theme's, the name stays), a colour, a font, a background and the sizes (text size with a Simplify that
   has `--ps-text-scale`, spacing, buttons, corners). **Advanced** has the tabs below, with every colour, background,
-  font, shape and the server cards. **Developer** has the theme's own CSS, the names Simplify keeps stable per page
+  font, shape and the server cards. **Developer** has the theme's own CSS with a live example beside it (the panel itself, showing
+  what you type at once; Pick in the example gives the name of a part you click), the names Simplify keeps stable per page
   (with a Simplify that has that list; click a name to start a rule) and, read only, the CSS the options make. The
   level is not part of the theme and nothing is lost by switching: Easy says when a theme has things it does not show.
 - **Colours**: with Simplify ten roles (accent, background, cards, raised, text, muted text, lines, running, warning,

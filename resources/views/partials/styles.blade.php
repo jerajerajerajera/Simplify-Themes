@@ -377,6 +377,16 @@
     .st-hook-row:hover { background: var(--st-raised); }
     .st-hook-row code { color: var(--st-primary); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
     .st-made h3 { display: flex; align-items: center; gap: 8px; }
+    /* Developer's live example: the panel itself in a frame, as wide as the editor beside it. */
+    .st-split.is-live { grid-template-columns: minmax(0, 1fr) minmax(360px, 48%); }
+    .st-split.is-live .st-side { height: calc(var(--s-fit, 100vh) - 60px); }
+    .st-live { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
+    .st-live-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .st-live-pick[aria-pressed="true"] { border-color: var(--st-primary); color: var(--st-primary); }
+    .st-live-say { margin: 0; }
+    .st-live-box { position: relative; flex: 1; min-height: 240px; overflow: hidden; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-raised); }
+    .st-live-box.is-pick { border-color: var(--st-primary); }
+    .st-live-frame { display: block; border: 0; transform-origin: 0 0; }
     .st-made-css { max-height: 320px; margin-top: 10px; padding: 10px 12px; overflow: auto; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-raised); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
     /* Server cards › Card layout: a sample card the parts are dragged on, a list of parts and the picked part's settings. */
     .st-cl-edit { display: grid; gap: 4px; }

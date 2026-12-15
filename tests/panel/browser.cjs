@@ -284,6 +284,30 @@ async function run(browser, viewport, scheme, saves) {
     await toLevel('developer');
     const field = page.locator('textarea.st-css');
     say('Developer has a code field you can type in', (await field.isVisible()) && (await field.isEditable()) && !(await page.locator('.st-tabs').isVisible()));
+    // Jeroen 14-12: Developer shows what you type at once, in the panel itself, and keeps nothing until Save.
+    const typed = await field.inputValue();
+    const inFrame = (fn, arg) => page.locator('.st-live-frame').evaluate((el, [code, value]) => { const doc = el.contentDocument; return doc && doc.body ? new Function('doc', 'value', 'return (' + code + ')(doc, value)')(doc, value) : null; }, [fn.toString(), arg]).catch(() => null);
+    let framed = false;
+    for (let i = 0; i < 40 && !framed; i++) { framed = await inFrame((doc) => !!doc.getElementById('simplify-themes-css') && doc.readyState === 'complete'); if (!framed) await sleep(500); }
+    if (phone) { await page.locator('.st-peek').click(); await sleep(400); }
+    await field.fill(typed + '\nbody { outline-color: rgb(1, 2, 3); }');
+    await sleep(300);
+    const live = await inFrame((doc) => ({ colour: getComputedStyle(doc.body).outlineColor, options: (doc.getElementById('simplify-themes') || {}).textContent.length > 0, page: doc.location.pathname }));
+    say('Developer shows the CSS you type at once in the panel itself', framed && !!live && live.colour === 'rgb(1, 2, 3)' && live.options, { framed, live });
+    await shot('editor-developer-live');
+    if (core) {
+      // Pick in the example: a click on a part of the panel gives its name and starts a rule for it.
+      const names = await page.evaluate(() => Alpine.$data(document.querySelector('form.st')).hooks.blocks.flatMap((b) => [b.class, ...b.parts.map((p) => p.class)]).map((c) => c.replace(/^\./, '')));
+      const target = await inFrame((doc, list) => list.find((name) => [...doc.querySelectorAll('.' + name)].some((el) => el.getClientRects().length > 0)) || null, names);
+      await page.locator('.st-live-pick').click();
+      const beforePick = await field.inputValue();
+      if (target) await page.frameLocator('.st-live-frame').locator('.' + target).first().click({ timeout: 5000 }).catch(() => {});
+      await sleep(300);
+      const afterPick = await field.inputValue();
+      say('Pick in the example gives the name of the part you click', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick) && (await page.locator('.st-live-pick').getAttribute('aria-pressed')) === 'false', { target, added: afterPick.slice(beforePick.length) });
+    }
+    if (phone) { await page.locator('.st-close').click(); await sleep(300); }
+    await field.fill(typed);
     await page.locator('.st-made-show').click();
     const made = await page.locator('.st-made-css').waitFor({ state: 'visible', timeout: 10000 }).then(() => page.locator('.st-made-css').textContent()).catch(() => '');
     say('Developer shows the CSS the options make', made.includes('--') && made.includes('{'), { made: made.slice(0, 120) });
