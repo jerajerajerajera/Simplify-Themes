@@ -310,6 +310,16 @@ check(str_contains(Css::build(['card_offline_label' => 'own', 'card_offline_labe
 $shade = fn (array $in) => Css::build($clean(['cards' => 'picture'] + $in), $url, [], [], true, true, true);
 check($shade([]) === $shade(['card_shade' => 50, 'card_glass' => 42]) && $shade([]) !== $shade(['card_shade' => 0]) && $shade([]) !== $shade(['card_glass' => 0]), 'edge darkening and glass start at the look picture cards had');
 
+// Easy › Text: one number for every text size (the core's --ps-text-scale); 100% sets nothing, so a theme saved before looks the same.
+check($clean([])['text_scale'] === 100 && $clean(['text_scale' => 300])['text_scale'] === 125 && $clean(['text_scale' => 'big'])['text_scale'] === 100, 'text size stays between 85 and 125 percent');
+check(! str_contains(Css::build($clean([]), $url, [], []), '--ps-text-scale') && str_contains(Css::build($clean(['text_scale' => 110]), $url, [], []), '--ps-text-scale:1.1;') && ! str_contains(Css::build($clean(['text_scale' => 110]), $url, [], [], false), '--ps-text-scale'), 'only another text size than the core\'s own is written, and only with Simplify');
+// Developer: the core's list of stable names is taken over as text only; without the list it is empty.
+check(Head::hooks() === ['tokens' => [], 'blocks' => []], 'without the core\'s list Developer has no names');
+require __DIR__.'/fixtures/ThemeHooks.php';
+$hooks = Head::hooks();
+check($hooks['tokens'] === [['name' => '--ps-accent', 'does' => 'Accent', 'kind' => 'colour']] && count($hooks['blocks']) === 1, 'a name without a name or class is left out');
+check($hooks['blocks'][0]['page'] === 'everywhere' && $hooks['blocks'][0]['does'] === '' && $hooks['blocks'][0]['parts'] === [['class' => '.ps-btn-icon', 'does' => 'Icon']] && $hooks['blocks'][0]['states'] === [] && $hooks['blocks'][0]['vars'] === [], 'a block keeps only its known text, on a known page');
+
 if ($failures) {
     echo count($failures)." checks failed\n";
     exit(1);

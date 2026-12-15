@@ -350,6 +350,34 @@
         .st-peek { flex: none; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
         .st-peek span { display: none; }
     }
+    /* Easy · Advanced · Developer, in the strip of an open theme; Easy's one page; Developer's read-only CSS. */
+    /* Never wider than the bar: with long words the levels wrap inside their own box. */
+    .st-namebar > .st-levels { flex: none; max-width: 100%; }
+    .st-levels .st-i { width: 15px; height: 15px; margin-inline-end: 5px; }
+    .st-bar-what { flex: 1; min-width: 0; padding: 9px 4px; color: var(--st-muted); font-size: 13px; }
+    .st-easy-more { flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: var(--st-r); }
+    .st-easy-more > span { flex: 1; min-width: 200px; }
+    .st-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+    .st-look { display: grid; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); color: var(--st-ink); font-size: 13px; text-align: start; cursor: pointer; }
+    .st-look:hover { border-color: var(--st-primary); }
+    .st-look .st-mini { width: 100%; }
+    .st-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .st-dot { width: 30px; height: 30px; padding: 0; border: 2px solid var(--st-surface); border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 1px var(--st-line); }
+    .st-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--st-primary); }
+    .st-easy-upload { margin-top: 8px; }
+    .st-easy-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .st-easy-next .st-hint { flex: 1; min-width: 180px; margin: 0; }
+    .st-hooks-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .st-hooks-find { flex: 1; min-width: 160px; max-width: 280px; }
+    .st-hooks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; max-height: 340px; margin-top: 10px; overflow: auto; }
+    .st-hook { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 8px; border: 1px solid var(--st-line); border-radius: var(--st-r); }
+    .st-hook-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 4px 4px; font-size: 13px; }
+    .st-hook-top small { color: var(--st-muted); }
+    .st-hook-row { display: grid; gap: 1px; min-width: 0; padding: 4px; border: 0; border-radius: 5px; background: none; color: var(--st-muted); font-size: 12px; text-align: start; cursor: pointer; }
+    .st-hook-row:hover { background: var(--st-raised); }
+    .st-hook-row code { color: var(--st-primary); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+    .st-made h3 { display: flex; align-items: center; gap: 8px; }
+    .st-made-css { max-height: 320px; margin-top: 10px; padding: 10px 12px; overflow: auto; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-raised); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
     /* Server cards › Card layout: a sample card the parts are dragged on, a list of parts and the picked part's settings. */
     .st-cl-edit { display: grid; gap: 4px; }
     .st-cl-starts { display: flex; flex-wrap: wrap; gap: 6px; }

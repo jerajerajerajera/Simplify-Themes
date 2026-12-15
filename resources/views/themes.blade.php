@@ -11,13 +11,20 @@
         $groups = ['brand' => ['accent'], 'backgrounds' => ['bg', 'surface', 'raised'], 'text' => ['ink', 'muted', 'line'], 'status' => ['ok', 'warn', 'danger']];
         $parts = \Simplify\Themes\Support\Theme::PARTS;
         $round = \Simplify\Themes\Support\Theme::ROUND;
-        $tabs = ['colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []) + ['css' => 'tabler-code'];
+        $tabs = ['colours' => 'tabler-palette', 'background' => 'tabler-photo', 'fonts' => 'tabler-typography'] + ($core ? ['shapes' => 'tabler-square-rounded', 'cards' => 'tabler-layout-cards'] : []);
+        // Easy · Advanced · Developer: which controls an open theme shows. A theme is one set of values at every level.
+        $levels = ['easy' => 'tabler-wand', 'advanced' => 'tabler-adjustments', 'developer' => 'tabler-code'];
+        $easyColours = ['#2563eb', '#0891b2', '#16a34a', '#ca8a04', '#ea580c', '#dc2626', '#db2777', '#9333ea', '#64748b'];
         // The overview's starting layout needs a Simplify that asks add-ons for it.
         $layout = $core && method_exists('Simplify\Core\Addons\Addon', 'overviewDefaults');
         // The card layout: the parts with their looks, and whether this Simplify gives every part its class.
         $cardLooks = \Simplify\Themes\Support\Theme::CARD_PARTS;
         $cardSize = \Simplify\Themes\Support\Theme::CARD_SIZE;
         $cardParts = \Simplify\Themes\Support\Head::cardParts();
+        // Text size and the list of stable names for Developer need a Simplify that has them.
+        $textScale = \Simplify\Themes\Support\Head::textScale();
+        $hooks = \Simplify\Themes\Support\Head::hooks();
+        $textRange = \Simplify\Themes\Support\Theme::RANGES['text_scale'];
         // Words the editor already has are used again for the card layout.
         $cl = fn (string $key) => $t(['card_layout_standard' => 'cards_standard', 'cl_start_standard' => 'cards_standard', 'cl_part_title' => 'card_title', 'cl_part_game' => 'layout_game',
             'cl_at_l' => 'card_title_left', 'cl_at_c' => 'card_title_centre', 'cl_look_logo' => 'card_title_logo', 'cl_look_text' => 'font_text', 'cl_size' => 'fx_size'][$key] ?? $key);
@@ -61,6 +68,13 @@
                 <input id="st-name" type="text" class="st-input" maxlength="40" x-model="data.name" aria-label="{{ $t('name') }}" @disabled(! $editable)>
                 @if ($editing) @error('data.name')<p class="st-error">{{ $message }}</p>@enderror @endif
             </div>
+            @if ($editing)
+                <div class="st-seg st-levels" role="group" aria-label="{{ $t('level') }}">
+                    @foreach ($levels as $key => $icon)
+                        <button type="button" data-level="{{ $key }}" x-on:click="level = '{{ $key }}'" :aria-pressed="level === '{{ $key }}'" title="{{ $t('level_'.$key.'_help') }}"><x-filament::icon :icon="$icon" class="st-i" />{{ $t('level_'.$key) }}</button>
+                    @endforeach
+                </div>
+            @endif
             @if ($editing && $sel)
                 <span class="st-doc-who">
                     <span class="st-tag">{{ $sel['builtin'] ? $t('built_in') : $t('your_theme') }}</span>
@@ -76,13 +90,14 @@
         </div>
         {{-- Outside the strip above: the tabs stay in sight while the whole editor scrolls under them. --}}
         <div class="st-bar" @unless ($editing) hidden @endunless>
-            <div class="st-tabs" role="tablist">
+            <div class="st-tabs" role="tablist" x-show="level === 'advanced'">
                 @foreach ($tabs as $key => $icon)
-                    <button type="button" role="tab" class="st-tab" x-on:click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}'">
+                    <button type="button" role="tab" class="st-tab" x-on:click="tab = '{{ $key }}'" :aria-selected="pane === '{{ $key }}'">
                         <x-filament::icon :icon="$icon" class="st-i" />{{ $t('tab_'.$key) }}
                     </button>
                 @endforeach
             </div>
+            <span class="st-bar-what" x-show="level !== 'advanced'" x-cloak x-text="level === 'easy' ? @js($t('level_easy_help')) : @js($t('level_developer_help'))"></span>
             <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
         </div>
 
@@ -206,8 +221,70 @@
 
             {{-- Built-in themes are shown, not changed (a disabled fieldset). --}}
             <fieldset class="st-edit" @unless ($editing) hidden @endunless @unless ($editable) disabled @endunless>
+                {{-- Easy: a look, a colour, a font, a background and the sizes. Everything here is also in Advanced. --}}
+                <section x-show="pane === 'easy'" x-cloak class="st-easy">
+                    <p class="st-note st-easy-more" x-show="easyMore()" x-cloak>
+                        <x-filament::icon icon="tabler-info-circle" class="st-i" /><span>{{ $t('easy_more') }}</span>
+                        <button type="button" class="st-btn" x-on:click="easyClear()">{{ $t('easy_more_remove') }}</button>
+                    </p>
+                    <div class="st-sec">
+                        <h3>1. {{ $t('easy_look') }}</h3>
+                        <p class="st-hint">{{ $t('easy_look_help') }}</p>
+                        <div class="st-looks">
+                            @foreach ($cards as $card)
+                                @unless ($card['draft'] || $card['id'] === (int) $this->themeId)
+                                    <button type="button" class="st-look" data-look="{{ $card['name'] }}" wire:click="look({{ $card['id'] }})" wire:key="look-{{ $card['id'] }}">{!! $mini($card['data']) !!}<b>{{ $card['name'] }}</b></button>
+                                @endunless
+                            @endforeach
+                        </div>
+                    </div>
+                    <div class="st-sec">
+                        <h3>2. {{ $t('easy_colour') }}</h3>
+                        <div class="st-dots">
+                            @foreach ($easyColours as $colour)
+                                <button type="button" class="st-dot" data-easy-colour="{{ $colour }}" style="background: {{ $colour }}" x-on:click="easyColour('{{ $colour }}')" :aria-pressed="data.theme.light.accent === '{{ $colour }}'" aria-label="{{ $colour }}"></button>
+                            @endforeach
+                            <label class="st-swatch"><input type="color" :value="data.theme.light.accent" x-on:input="easyColour($event.target.value)" aria-label="{{ $t('easy_colour') }}"></label>
+                        </div>
+                    </div>
+                    <div class="st-sec">
+                        <h3>3. {{ $t('easy_font') }}</h3>
+                        <div class="st-choices">
+                            <template x-for="font in [...lib.fonts, ...lib.uploaded]" :key="font.key">
+                                <button type="button" class="st-choice" x-on:click="data.theme.font = font.key; data.theme.head = font.key" :aria-pressed="data.theme.font === font.key && data.theme.head === font.key">
+                                    <b x-text="font.label"></b><span class="st-sample" :style="{ fontFamily: font.stack }">Aa 12/20</span>
+                                </button>
+                            </template>
+                        </div>
+                    </div>
+                    <div class="st-sec">
+                        <h3>4. {{ $t('easy_background') }}</h3>
+                        <div class="st-choices">
+                            @foreach (['plain' => 'bg_plain', 'gradient' => 'bg_gradient', 'stars' => 'fx_stars', 'image' => 'bg_image'] as $kind => $label)
+                                <button type="button" class="st-choice" data-easy-bg="{{ $kind }}" x-on:click="easyBg('{{ $kind }}')" :aria-pressed="easyBgNow() === '{{ $kind }}'" @if ($kind === 'image') :disabled="lib.images.length === 0" @endif><b>{{ $t($label) }}</b></button>
+                            @endforeach
+                        </div>
+                        <button type="button" class="st-btn st-easy-upload" x-show="lib.images.length === 0" x-on:click="$wire.mountAction('uploadImage', { dark: false })"><x-filament::icon icon="tabler-upload" class="st-i" />{{ $t('image_upload') }}</button>
+                    </div>
+                    @if ($core)
+                        <div class="st-sec">
+                            <h3>5. {{ $t('easy_sizes') }}</h3>
+                            @if ($textScale)
+                                <div class="st-field"><span>{{ $t('text_scale') }}</span><div class="st-range"><input type="range" min="{{ $textRange[0] }}" max="{{ $textRange[1] }}" step="5" x-model.number="data.theme.text_scale" aria-label="{{ $t('text_scale') }}"><output x-text="data.theme.text_scale + '%'"></output></div></div>
+                            @endif
+                            <div class="st-field"><span>{{ $t('density') }}</span><div class="st-range"><input type="range" min="0" max="2" step="1" :value="['compact', 'normal', 'roomy'].indexOf(data.theme.density)" x-on:input="data.theme.density = ['compact', 'normal', 'roomy'][$event.target.value]" aria-label="{{ $t('density') }}"><output x-text="{ compact: @js($t('density_compact')), normal: @js($t('density_normal')), roomy: @js($t('density_roomy')) }[data.theme.density]"></output></div></div>
+                            <div class="st-field"><span>{{ $t('part_btn') }}</span><div class="st-range"><input type="range" min="0" max="2" step="1" :value="['compact', 'normal', 'large'].indexOf(data.theme.btn_size)" x-on:input="data.theme.btn_size = ['compact', 'normal', 'large'][$event.target.value]" aria-label="{{ $t('part_btn') }}"><output x-text="{ compact: @js($t('density_compact')), normal: @js($t('density_normal')), large: @js($t('btn_size_large')) }[data.theme.btn_size]"></output></div></div>
+                            <div class="st-field"><span>{{ $t('corners') }}</span><div class="st-range"><input type="range" min="0" max="22" x-model.number="data.theme.radius" aria-label="{{ $t('corners') }}"><output x-text="data.theme.radius + 'px'"></output></div></div>
+                        </div>
+                    @endif
+                    <div class="st-sec st-easy-next">
+                        <p class="st-hint">{{ $t('easy_next') }}</p>
+                        <button type="button" class="st-btn" x-on:click="level = 'advanced'"><x-filament::icon icon="tabler-adjustments" class="st-i" />{{ $t('level_advanced') }}</button>
+                        <button type="button" class="st-btn" x-on:click="level = 'developer'"><x-filament::icon icon="tabler-code" class="st-i" />{{ $t('level_developer') }}</button>
+                    </div>
+                </section>
                 {{-- Colours --}}
-                <section x-show="tab === 'colours'" x-cloak>
+                <section x-show="pane === 'colours'" x-cloak>
                     <div class="st-sec">
                         <h3>{{ $t('tab_colours') }}</h3>
                         @if ($core)
@@ -271,7 +348,7 @@
                 </section>
 
                 {{-- Background --}}
-                <section x-show="tab === 'background'" x-cloak>
+                <section x-show="pane === 'background'" x-cloak>
                     <div class="st-sec">
                         <h3>{{ $t('tab_background') }}</h3>
                         <p class="st-hint">{{ $t('background_help') }}</p>
@@ -412,7 +489,7 @@
                 </section>
 
                 {{-- Fonts --}}
-                <section x-show="tab === 'fonts'" x-cloak>
+                <section x-show="pane === 'fonts'" x-cloak>
                     {{-- True for text, headings and the console font alike, so it stands above all three. --}}
                     <p class="st-hint st-tab-hint">{{ $t('font_text_help') }}</p>
                     @foreach (['font' => 'text', 'head' => 'headings'] as $slot => $label)
@@ -457,11 +534,14 @@
 
                 {{-- Shapes (with Simplify only: Pelican has no tokens for them) --}}
                 @if ($core)
-                    <section x-show="tab === 'shapes'" x-cloak>
+                    <section x-show="pane === 'shapes'" x-cloak>
                         <div class="st-sec">
                             <h3>{{ $t('shapes_everything') }}</h3>
                             <p class="st-hint">{{ $t('shapes_help') }}</p>
                             <div class="st-field"><span>{{ $t('corners') }}</span><div class="st-range"><input type="range" min="0" max="22" x-model.number="data.theme.radius" aria-label="{{ $t('corners') }}"><output x-text="data.theme.radius + 'px'"></output></div></div>
+                            @if ($textScale)
+                                <div class="st-field"><span>{{ $t('text_scale') }}</span><div class="st-range"><input type="range" min="{{ $textRange[0] }}" max="{{ $textRange[1] }}" step="5" x-model.number="data.theme.text_scale" aria-label="{{ $t('text_scale') }}"><output x-text="data.theme.text_scale + '%'"></output></div></div>
+                            @endif
                             @foreach (['density' => ['compact', 'normal', 'roomy'], 'shadow' => ['none', 'soft', 'strong'], 'lines' => ['subtle', 'normal', 'strong']] as $key => $options)
                                 <div class="st-field"><span>{{ $t($key) }}</span>
                                     <div class="st-seg">
@@ -515,7 +595,7 @@
                         </div>
                     </section>
                     {{-- Server cards: everything about the overview's server cards (with Simplify only). --}}
-                    <section x-show="tab === 'cards'" x-cloak>
+                    <section x-show="pane === 'cards'" x-cloak>
                         <div class="st-sec">
                             <h3>{{ $t('tab_cards') }}</h3>
                             <p class="st-hint">{{ $t('cards_tab_help') }}</p>
@@ -729,11 +809,42 @@
                     <p class="st-note"><x-filament::icon icon="tabler-info-circle" class="st-i" />{{ $t('needs_simplify') }}</p>
                 @endif
                 {{-- Own CSS: the root administrator's own rules on top of the theme (Jeroen 14-12, tester Markus). --}}
-                <section x-show="tab === 'css'" x-cloak>
+                <section x-show="pane === 'css'" x-cloak>
                     <div class="st-sec">
                         <h3>{{ $t('css_heading') }}</h3>
                         <p class="st-hint">{{ $t('css_help') }}</p>
-                        <textarea class="st-css" rows="16" spellcheck="false" dir="ltr" maxlength="{{ \Simplify\Themes\Support\Theme::CSS_MAX }}" x-model="data.theme.css" placeholder=".ps-server-card { border-color: #ff3b3b; }" aria-label="{{ $t('css_heading') }}"></textarea>
+                        <textarea class="st-css" x-ref="css" rows="16" spellcheck="false" dir="ltr" maxlength="{{ \Simplify\Themes\Support\Theme::CSS_MAX }}" x-model="data.theme.css" placeholder=".ps-server-card { border-color: #ff3b3b; }" aria-label="{{ $t('css_heading') }}"></textarea>
+                    </div>
+                    @if ($hooks['blocks'] !== [])
+                        <div class="st-sec st-hooks">
+                            <h3>{{ $t('hooks') }}</h3>
+                            <p class="st-hint">{{ $t('hooks_help') }}</p>
+                            <div class="st-hooks-top">
+                                <div class="st-seg" role="group" aria-label="{{ $t('hooks') }}">
+                                    @foreach (\Simplify\Themes\Support\Head::PAGES as $hooksPage)
+                                        <button type="button" data-hooks-page="{{ $hooksPage }}" x-on:click="hk.page = '{{ $hooksPage }}'" :aria-pressed="hk.page === '{{ $hooksPage }}'">{{ $t('hooks_page_'.$hooksPage) }}</button>
+                                    @endforeach
+                                </div>
+                                <input type="search" class="st-input st-hooks-find" x-model="hk.find" x-on:keydown.enter.prevent placeholder="{{ $t('hooks_find') }}" aria-label="{{ $t('hooks_find') }}">
+                            </div>
+                            <div class="st-hooks-list">
+                                <template x-for="block in hooksShown()" :key="block.key">
+                                    <div class="st-hook" :data-hook="block.key">
+                                        <div class="st-hook-top"><b x-text="block.name"></b><span class="st-tag" x-show="block.owner && block.owner !== 'simplify'" x-text="block.owner"></span><small x-show="block.note" x-text="block.note"></small></div>
+                                        <template x-for="row in block.rows" :key="row.name">
+                                            <button type="button" class="st-hook-row" x-on:click="hookUse(row.name)" title="{{ $t('hooks_use') }}"><code x-text="row.name"></code><span x-text="row.does"></span></button>
+                                        </template>
+                                    </div>
+                                </template>
+                                <p class="st-hint" x-show="hooksShown().length === 0" x-cloak>{{ $t('hooks_none') }}</p>
+                            </div>
+                        </div>
+                    @endif
+                    <div class="st-sec st-made">
+                        <h3>{{ $t('css_made') }}<span class="st-tag">{{ $t('css_made_read') }}</span></h3>
+                        <p class="st-hint">{{ $t('css_made_help') }}</p>
+                        <button type="button" class="st-btn st-made-show" x-on:click="madeCss()"><x-filament::icon icon="tabler-refresh" class="st-i" />{{ $t('css_made_show') }}</button>
+                        <pre class="st-made-css" dir="ltr" tabindex="0" x-show="made !== null" x-cloak x-text="made"></pre>
                     </div>
                 </section>
             </fieldset>
@@ -810,7 +921,7 @@
                     <canvas class="st-pv-fx" aria-hidden="true"></canvas>
                     @if ($core)
                         {{-- On Shapes the preview shows the parts themselves; pointing at a part's row marks it here. --}}
-                        <div class="st-pv-in st-pv-parts" x-show="tab === 'shapes' && $wire.editing" x-cloak>
+                        <div class="st-pv-in st-pv-parts" x-show="pane === 'shapes' && $wire.editing" x-cloak>
                             <span class="st-pv-cap">{{ $t('part_btn') }}</span>
                             <div class="st-pv-row"><span class="st-pv-b is-main" data-part="btn">{{ $t('save') }}</span><span class="st-pv-b" data-part="btn">{{ $t('discard') }}</span><span class="st-pv-b is-danger" data-part="btn">{{ $t('remove') }}</span><span class="st-pv-b is-icon" data-part="btn"><x-filament::icon icon="tabler-dots" class="st-i" /></span></div>
                             <span class="st-pv-cap">{{ $t('part_field') }}</span>
@@ -825,7 +936,7 @@
                             <span class="st-pv-cap">{{ $t('part_popup') }}</span>
                             <div class="st-pv-menu" data-part="popup"><span class="is-on">{{ $t('open') }}</span><span>{{ $t('duplicate') }}</span><span>{{ $t('rename') }}</span></div>
                         </div>
-                        <div class="st-pv-in" x-show="!(tab === 'shapes' && $wire.editing)">
+                        <div class="st-pv-in" x-show="!(pane === 'shapes' && $wire.editing)">
                             <div class="st-pv-top"><span class="st-pv-name">{{ filament()->getBrandName() }}</span><span class="st-pv-icon"><x-filament::icon icon="tabler-bell" class="st-i" /></span><span class="st-pv-btn">{{ $t('pv_create') }}</span></div>
                             <div class="st-pv-chips"><span class="is-on">{{ $t('pv_all') }}</span><span>Minecraft</span><span>Valheim</span></div>
                             <div class="st-pv-card">
@@ -869,7 +980,7 @@
         // Which tab and mode the editor shows, and what was last saved, kept outside the component: when Livewire draws
         // the form again after an upload, the editor stays where it was and still knows what changed (TH-B13). A new
         // visit to the page starts on Colours again.
-        if (window.simplifyThemesView?.id !== $wire.$id) window.simplifyThemesView = { id: $wire.$id, tab: 'colours', mode: null, base: '' };
+        if (window.simplifyThemesView?.id !== $wire.$id) window.simplifyThemesView = { id: $wire.$id, tab: 'colours', mode: null, base: '', level: 'easy', open: null };
         const stView = window.simplifyThemesView;
         Alpine.data('simplifyThemes', (core) => ({
             // The fonts and pictures come from a JSON block that Livewire updates after an upload. They are not an
@@ -883,6 +994,43 @@
             core,
             data: $wire.$entangle('data'),
             tab: stView.tab,
+            // Easy · Advanced · Developer. Not part of the theme and never saved: a theme opens in Easy every time.
+            level: stView.open === $wire.themeId ? stView.level : 'easy',
+            // What the editor shows: Easy's one page, the picked tab of Advanced, or Developer's CSS.
+            get pane() { return this.level === 'easy' ? 'easy' : this.level === 'developer' ? 'css' : (this.tab === 'css' ? 'colours' : this.tab); },
+            made: null,
+            // Developer: the core's list of stable names, per page. A click on a name starts a rule with it.
+            hk: { page: 'everywhere', find: '' },
+            hooks: @js($hooks),
+            hooksShown() {
+                const find = this.hk.find.trim().toLowerCase(), has = (row) => !find || (row.name + ' ' + row.does).toLowerCase().includes(find);
+                // The core lists a class by its name; in CSS it starts with a dot.
+                const dot = (name) => name.startsWith('.') ? name : '.' + name;
+                const blocks = this.hooks.blocks.filter((b) => b.page === this.hk.page).map((b) => ({ key: b.class, name: b.name || b.class, owner: b.owner, note: b.note,
+                    rows: [{ name: dot(b.class), does: b.does }, ...b.parts.map((p) => ({ name: dot(p.class), does: p.does })), ...b.states.map((p) => ({ name: p.selector, does: p.does })), ...b.vars.map((p) => ({ name: p.name, does: p.does }))] }));
+                if (this.hk.page === 'everywhere' && this.hooks.tokens.length) blocks.unshift({ key: 'tokens', name: @js($t('hooks_tokens')), owner: '', note: '', rows: this.hooks.tokens.map((p) => ({ name: p.name, does: p.does })) });
+                return blocks.map((b) => ({ ...b, rows: b.rows.filter(has) })).filter((b) => b.rows.length);
+            },
+            hookUse(name) {
+                const rule = name.startsWith('--') ? ':root { ' + name + ': ; }' : name + ' {\n  \n}', css = this.data.theme.css || '';
+                this.data.theme.css = css + (css && !css.endsWith('\n') ? '\n' : '') + rule + '\n';
+                this.$nextTick(() => { const el = this.$refs.css; el.focus(); el.scrollTop = el.scrollHeight; });
+            },
+            async madeCss() { this.made = this.pretty(await $wire.optionCss(this.data.theme)); },
+            // One rule per line, so the options' CSS can be read.
+            pretty(css) { return css.replace(/}(?!\s*$)/g, '}\n').replace(/\n(?=[^{}]*})/g, ' '); },
+            easyColour(v) { this.data.theme.light.accent = v; this.data.theme.dark.accent = this.mix(v, '#ffffff', .25); },
+            easyBgNow() { const t = this.data.theme; return t.effect === 'stars' && t.bg === 'plain' ? 'stars' : t.effect !== 'none' ? null : t.bg === t.bg_dark ? t.bg : null; },
+            // One background for light and dark. A picture: the one the theme has, or the first uploaded one.
+            easyBg(kind) {
+                const t = this.data.theme, bg = kind === 'stars' ? 'plain' : kind;
+                if (bg === 'image') { const first = this.lib.images[0]?.id ?? null; t.image ??= first; t.image_dark ??= t.image; if (t.image === null) return; }
+                t.bg = bg; t.bg_dark = bg;
+                this.pickEffect(kind === 'stars' ? 'stars' : 'none');
+            },
+            // What Easy does not show: corners per part, an own card layout and own CSS. They stay until removed here.
+            easyMore() { const t = this.data.theme; return !!t.css || t.card_layout === 'own' || ['card', 'btn', 'field', 'badge', 'popup'].some((part) => t['radius_' + part] !== null); },
+            easyClear() { const t = this.data.theme; t.css = null; t.card_layout = 'standard'; ['card', 'btn', 'field', 'badge', 'popup'].forEach((part) => { t['radius_' + part] = null; }); },
             mode: stView.mode || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
             sheet: false,
             mark: null,
@@ -907,6 +1055,10 @@
                 new MutationObserver(() => this.readLib()).observe(this.$root, { childList: true, subtree: true, characterData: true });
                 if (stView.base) this.base = stView.base; else this.remember();
                 this.$watch('tab', (v) => { stView.tab = v; });
+                stView.open = $wire.themeId; stView.level = this.level;
+                this.$watch('level', (v) => { stView.level = v; });
+                // Another theme opened: Easy again.
+                $wire.$watch('themeId', (id) => { stView.open = id; this.level = 'easy'; this.made = null; });
                 this.$watch('mode', (v) => { stView.mode = v; });
                 // In Simplify's Admin page the title band (breadcrumb, buttons, subtitle) stays on top while the card
                 // scrolls: the tabs and the preview stay right under it, however tall it is.

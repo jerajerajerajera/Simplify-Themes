@@ -5,7 +5,7 @@
 declare(strict_types=1);
 
 $public = ['Addons\Addon', 'Addons\Button', 'Filament\Admin\Pages\Settings', 'Support\PanelSettings', 'Subdomains\Subdomains',
-    'Server\Looks', 'Embed\Services\EmbedServers', 'Health\HostHealth'];
+    'Server\Looks', 'Embed\Services\EmbedServers', 'Health\HostHealth', 'Themes\ThemeHooks'];
 $failures = [];
 foreach (['src', 'resources'] as $dir) {
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(__DIR__.'/../'.$dir, FilesystemIterator::SKIP_DOTS)) as $file) {

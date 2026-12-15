@@ -9,7 +9,8 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
-const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards', 'css'] : ['colours', 'background', 'fonts', 'css'];
+// The tabs of Advanced. Own CSS is the Developer level.
+const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards'] : ['colours', 'background', 'fonts'];
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -62,12 +63,15 @@ const backHome = async () => {
   await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
 };
 // Open on the selected theme opens it in the editor.
-const openTheme = async (name) => {
+// A theme opens in Easy every time; the steps below work in Advanced (the tabs) unless they ask for another level.
+const openTheme = async (name, level = 'advanced') => {
   await selectTheme(name);
   await page.locator('.st-detail .st-open').click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
+  if (level) await toLevel(level);
 };
+const toLevel = async (level) => { await page.locator(`[data-level="${level}"]`).click().catch(() => {}); await sleep(200); };
 const editor = async () => { await goto('/admin/simplify-themes'); await openTheme(); };
 // Use for… › Me, Admins or Everyone on an opened theme, then Save: like every change it waits for Save (TH-B26).
 const useFor = async (who) => {
@@ -205,9 +209,15 @@ async function run(browser, viewport, scheme, saves) {
       await settle(300);
       say('the new theme is one of Your themes, no longer a draft', await page.locator(`.st-own .st-card[data-theme-card="${wizName}"]:not([data-draft])`).count() === 1 && await page.locator('.st-card[data-draft]').count() === 0);
     }
-    await openTheme();
-    // TH-B3: the editor opens on Colours, the tab most people come for.
-    say('the editor opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
+    await openTheme(undefined, null);
+    // Easy · Advanced · Developer: a theme opens in Easy, one page with a look, a colour, a font, a background and the sizes.
+    const easy = await page.evaluate(() => ({ level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, page: !!document.querySelector('.st-easy')?.offsetParent, tabs: !!document.querySelector('.st-tabs')?.offsetParent,
+      looks: document.querySelectorAll('.st-look').length, colours: document.querySelectorAll('.st-dot').length, steps: [...document.querySelectorAll('.st-easy h3')].map((h) => h.textContent.trim()) }));
+    say('a theme opens in Easy: a look, a colour, a font and a background, no tabs', easy.level === 'easy' && easy.page && !easy.tabs && easy.looks >= 1 && easy.colours === 9 && easy.steps.length >= 4, easy);
+    await shot('editor-easy');
+    await toLevel('advanced');
+    // TH-B3: Advanced opens on Colours, the tab most people come for.
+    say('Advanced opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
     // The name belongs to the whole theme: one field above the tabs, no tab of its own.
     const named = await page.evaluate(() => { const field = document.querySelector('#st-name'), bar = document.querySelector('.st-bar'); return { above: !!field && !!bar && field.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1, tabs: [...document.querySelectorAll('.st-tab')].map((t) => t.innerText.trim()) }; });
     say('the name is above the tabs, not a tab', named.above && !named.tabs.includes('Name') && named.tabs[0] === 'Colours', named);
@@ -233,11 +243,6 @@ async function run(browser, viewport, scheme, saves) {
         // A background and its own settings first, the effect that lies over any of them last.
         const order = await page.evaluate(() => [...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null) ? [...[...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null).querySelectorAll('h3')].map((h) => h.innerText.trim()) : []);
         say('Background ends with the effect, after the pictures', order.indexOf('Effect') > order.indexOf('Your pictures') && order.indexOf('Your pictures') > -1 && order.indexOf('Effect') === order.length - 1, { order });
-      }
-      if (tab === 'css') {
-        // The theme's own CSS (Jeroen 14-12): a code field, with and without Simplify.
-        const field = page.locator('textarea.st-css');
-        say('the CSS tab has a code field you can type in', (await field.isVisible()) && (await field.isEditable()));
       }
       if (tab === 'cards') {
         say('Offline servers offers Coloured picture', await page.locator('button', { hasText: 'Coloured picture' }).count() > 0 || !(await page.locator('.st-field', { hasText: 'Offline servers' }).first().isVisible().catch(() => false)));
@@ -275,6 +280,28 @@ async function run(browser, viewport, scheme, saves) {
       }
       await shot(`editor-${tab}`);
     }
+    // Developer: the theme's own CSS (Jeroen 14-12), with and without Simplify, and the CSS the options make, read only.
+    await toLevel('developer');
+    const field = page.locator('textarea.st-css');
+    say('Developer has a code field you can type in', (await field.isVisible()) && (await field.isEditable()) && !(await page.locator('.st-tabs').isVisible()));
+    await page.locator('.st-made-show').click();
+    const made = await page.locator('.st-made-css').waitFor({ state: 'visible', timeout: 10000 }).then(() => page.locator('.st-made-css').textContent()).catch(() => '');
+    say('Developer shows the CSS the options make', made.includes('--') && made.includes('{'), { made: made.slice(0, 120) });
+    if (core) {
+      // The names Simplify keeps stable (its add-on API 17), per page; a click writes a rule for that name.
+      const before = await field.inputValue();
+      await page.locator('[data-hooks-page="overview"]').click();
+      await page.locator('.st-hooks-find').fill('part-status');
+      await sleep(200);
+      const row = page.locator('.st-hook[data-hook="ps-server-card"] .st-hook-row');
+      const rows = await row.count();
+      if (rows) await row.first().click();
+      say('Developer lists Simplify\'s names per page, and a click writes a rule for one', rows === 1 && (await field.inputValue()).includes('.ps-card-part-status {'), { rows });
+      await field.fill(before);
+      await page.locator('.st-hooks-find').fill('');
+    }
+    await shot('editor-developer');
+    await toLevel('advanced');
     if (phone) {
       await page.locator('.st-peek').click();
       await sleep(400);

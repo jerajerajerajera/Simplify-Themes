@@ -8,6 +8,7 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\HtmlString;
 use ReflectionClass;
+use ReflectionMethod;
 use Throwable;
 
 /**
@@ -16,6 +17,9 @@ use Throwable;
  */
 final class Head
 {
+    /** The pages a block of the core's list of names can be on (Developer). */
+    public const PAGES = ['everywhere', 'overview', 'server', 'admin'];
+
     /** Filament's palettes from the theme, so Pelican's pages follow too. Runs while Filament serves a page. */
     public static function colours(): void
     {
@@ -98,6 +102,61 @@ final class Head
     public static function cardParts(): bool
     {
         return self::coreApi() >= 16;
+    }
+
+    /** Every text size of the core follows --ps-text-scale: add-on API 17. */
+    public static function textScale(): bool
+    {
+        return self::coreApi() >= 17;
+    }
+
+    /**
+     * The core's list of stable class names and variables, with those of the add-ons (add-on API 17), for Developer:
+     * per page the blocks with their parts, states and variables. Only text is taken over; without the list an empty one.
+     *
+     * @return array{tokens: list<array<string, string>>, blocks: list<array<string, mixed>>}
+     */
+    public static function hooks(): array
+    {
+        $class = 'Simplify\\Core\\Themes\\ThemeHooks';
+        $out = ['tokens' => [], 'blocks' => []];
+        if (! class_exists($class) || ! method_exists($class, 'all')) {
+            return $out;
+        }
+        try {
+            // Read at run time: the shape belongs to the core that is installed, and nothing of it is taken on trust.
+            $all = (new ReflectionMethod($class, 'all'))->invoke(null);
+        } catch (Throwable) {
+            return $out;
+        }
+        if (! is_array($all)) {
+            return $out;
+        }
+        $rows = function (mixed $list, array $keys): array {
+            $kept = [];
+            foreach (is_array($list) ? $list : [] as $row) {
+                $one = [];
+                foreach ($keys as $key) {
+                    $one[$key] = is_array($row) && is_scalar($row[$key] ?? null) ? mb_substr((string) $row[$key], 0, 200) : '';
+                }
+                if ($one[$keys[0]] !== '') {
+                    $kept[] = $one;
+                }
+            }
+
+            return $kept;
+        };
+        $out['tokens'] = $rows($all['tokens'] ?? null, ['name', 'does', 'kind']);
+        foreach (is_array($all['blocks'] ?? null) ? $all['blocks'] : [] as $block) {
+            $one = $rows([$block], ['class', 'id', 'name', 'page', 'does', 'owner', 'note'])[0] ?? null;
+            if ($one === null) {
+                continue;
+            }
+            $one['page'] = in_array($one['page'], self::PAGES, true) ? $one['page'] : 'everywhere';
+            $out['blocks'][] = $one + ['parts' => $rows($block['parts'] ?? null, ['class', 'does']), 'states' => $rows($block['states'] ?? null, ['selector', 'does']), 'vars' => $rows($block['vars'] ?? null, ['name', 'does', 'kind'])];
+        }
+
+        return $out;
     }
 
     /** The add-on API of the core that is installed; 0 without Simplify. */
