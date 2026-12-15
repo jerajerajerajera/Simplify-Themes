@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Velg i eksempelet',
     'live_pick_on' => 'Klikk på en del av eksempelet.',
     'live_pick_none' => 'Denne delen har ikke et fast navn.',
+    'live_needs' => 'Live-eksempelet krever Simplify.',
     'cards' => 'Kortstil',
     'cards_tab_help' => 'Hvordan serverkortene ser ut i oversikten.',
     'card_title' => 'Tittel',

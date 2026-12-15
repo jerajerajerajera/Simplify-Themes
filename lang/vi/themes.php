@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Chọn trong ví dụ',
     'live_pick_on' => 'Nhấp vào một phần của ví dụ.',
     'live_pick_none' => 'Phần này không có tên cố định.',
+    'live_needs' => 'Ví dụ trực tiếp cần có Simplify.',
     'cards' => 'Kiểu thẻ',
     'cards_tab_help' => 'Giao diện các thẻ máy chủ trên trang tổng quan.',
     'card_title' => 'Tiêu đề',

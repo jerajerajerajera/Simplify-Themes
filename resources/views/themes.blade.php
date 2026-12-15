@@ -24,8 +24,9 @@
         // Text size and the list of stable names for Developer need a Simplify that has them.
         $textScale = \Simplify\Themes\Support\Head::textScale();
         $hooks = \Simplify\Themes\Support\Head::hooks();
-        // Developer's live example: the panel's own pages, in a frame beside the CSS.
-        $liveUrls = \Simplify\Themes\Support\Head::livePages();
+        // Developer's live example: the panel's own pages, in a frame beside the CSS. Pelican itself forbids every frame;
+        // Simplify allows the panel's own, so the example comes with Simplify.
+        $liveUrls = $core ? \Simplify\Themes\Support\Head::livePages() : [];
         $textRange = \Simplify\Themes\Support\Theme::RANGES['text_scale'];
         // Words the editor already has are used again for the card layout.
         $cl = fn (string $key) => $t(['card_layout_standard' => 'cards_standard', 'cl_start_standard' => 'cards_standard', 'cl_part_title' => 'card_title', 'cl_part_game' => 'layout_game',
@@ -103,7 +104,7 @@
             <button type="button" class="st-btn st-peek" x-on:click="sheet = true" aria-label="{{ $t('preview') }}" title="{{ $t('preview') }}"><x-filament::icon icon="tabler-eye" class="st-i" /><span>{{ $t('preview') }}</span></button>
         </div>
 
-        <div class="st-split" :class="{ 'is-live': level === 'developer' && $wire.editing }">
+        <div class="st-split" :class="{ 'is-live': liveOn && level === 'developer' && $wire.editing }">
             {{-- The home screen: which themes are in use now, the panel's own themes, the built-in ones, and the settings
                  that belong to no one theme. A click on a card selects it for the live preview beside the list. --}}
             <div class="st-overview" @unless ($view === 'home') hidden @endunless>
@@ -815,6 +816,9 @@
                     <div class="st-sec">
                         <h3>{{ $t('css_heading') }}</h3>
                         <p class="st-hint">{{ $t('css_help') }}</p>
+                        @unless ($core)
+                            <p class="st-hint st-live-needs">{{ $t('live_needs') }}</p>
+                        @endunless
                         <textarea class="st-css" x-ref="css" rows="16" spellcheck="false" dir="ltr" maxlength="{{ \Simplify\Themes\Support\Theme::CSS_MAX }}" x-model="data.theme.css" placeholder=".ps-server-card { border-color: #ff3b3b; }" aria-label="{{ $t('css_heading') }}"></textarea>
                     </div>
                     @if ($hooks['blocks'] !== [])
@@ -912,14 +916,14 @@
                 @endif
                 <div class="st-side-head">
                     <b>{{ $t('preview') }}</b>
-                    <div class="st-seg" x-show="!(level === 'developer' && $wire.editing)">
+                    <div class="st-seg" x-show="!(liveOn && level === 'developer' && $wire.editing)">
                         <button type="button" x-on:click="mode = 'light'" :aria-pressed="mode === 'light'" aria-label="{{ $t('light') }}"><x-filament::icon icon="tabler-sun" class="st-i" /></button>
                         <button type="button" x-on:click="mode = 'dark'" :aria-pressed="mode === 'dark'" aria-label="{{ $t('dark') }}"><x-filament::icon icon="tabler-moon" class="st-i" /></button>
                     </div>
                     <button type="button" class="st-btn st-close" x-on:click="sheet = false" aria-label="{{ $t('close') }}"><x-filament::icon icon="tabler-x" class="st-i" /></button>
                 </div>
                 {{-- Developer: the real panel with the open theme's options and the CSS being typed. Only this frame wears it; nothing is stored (P-38). --}}
-                @if ($editing)
+                @if ($editing && $liveUrls !== [])
                     <div class="st-live" x-show="level === 'developer'" x-cloak wire:ignore>
                         <div class="st-live-top">
                             <div class="st-seg" role="group" aria-label="{{ $t('live') }}">
@@ -939,7 +943,7 @@
                         <p class="st-hint">{{ $t('live_help') }}</p>
                     </div>
                 @endif
-                <div class="st-pv" x-show="!(level === 'developer' && $wire.editing)" :style="vars()" :data-mark="mark" :data-btn="core ? data.theme.btn_style : 'solid'">
+                <div class="st-pv" x-show="!(liveOn && level === 'developer' && $wire.editing)" :style="vars()" :data-mark="mark" :data-btn="core ? data.theme.btn_style : 'solid'">
                     <div class="st-pv-bg" x-show="data.theme[bgKey()] === 'image' && pictureUrl()" :style="{ backgroundImage: 'linear-gradient(' + veil() + ', ' + veil() + '), url(' + pictureUrl() + ')', filter: 'blur(' + data.theme.blur + 'px)', backgroundSize: data.theme.fit === 'fit' ? 'contain' : (data.theme.fit === 'tile' ? 'auto' : 'cover'), backgroundRepeat: data.theme.fit === 'tile' ? 'repeat' : 'no-repeat' }"></div>
                     <canvas class="st-pv-fx" aria-hidden="true"></canvas>
                     @if ($core)
@@ -1025,7 +1029,8 @@
             // Developer: the core's list of stable names, per page. A click on a name starts a rule with it.
             hk: { page: 'everywhere', find: '' },
             live: { page: 'overview', pick: false, none: false, k: 1 },
-            liveUrls: @js($liveUrls),
+            liveUrls: @js((object) $liveUrls),
+            liveOn: @js($liveUrls !== []),
             liveDoc() { try { const doc = this.$refs.live?.contentDocument; return doc && doc.head && doc.location.href !== 'about:blank' ? doc : null; } catch { return null; } },
             // The frame wears the open theme: the CSS its options make, then the CSS being typed (without "<", as it is saved).
             async liveStyle(options = true) {

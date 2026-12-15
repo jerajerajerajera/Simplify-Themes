@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Pilih di contoh',
     'live_pick_on' => 'Klik satu bagian dari contoh.',
     'live_pick_none' => 'Bagian ini tidak punya nama tetap.',
+    'live_needs' => 'Contoh langsung memerlukan Simplify.',
     'cards' => 'Gaya kartu',
     'cards_tab_help' => 'Tampilan kartu server di ringkasan.',
     'card_title' => 'Judul',

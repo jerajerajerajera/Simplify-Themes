@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Scegli nell’esempio',
     'live_pick_on' => 'Fai clic su una parte dell’esempio.',
     'live_pick_none' => 'Questa parte non ha un nome fisso.',
+    'live_needs' => 'L’esempio dal vivo richiede Simplify.',
     'cards' => 'Stile delle schede',
     'cards_tab_help' => 'Come appaiono le schede dei server nella panoramica.',
     'card_title' => 'Titolo',

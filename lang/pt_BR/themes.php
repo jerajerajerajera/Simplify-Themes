@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Escolher no exemplo',
     'live_pick_on' => 'Clique em uma parte do exemplo.',
     'live_pick_none' => 'Esta parte não tem um nome fixo.',
+    'live_needs' => 'O exemplo ao vivo precisa do Simplify.',
     'cards' => 'Estilo do cartão',
     'cards_tab_help' => 'Como ficam os cartões de servidor na visão geral.',
     'card_title' => 'Título',

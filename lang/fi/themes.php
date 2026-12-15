@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Valitse esimerkistä',
     'live_pick_on' => 'Napsauta esimerkin osaa.',
     'live_pick_none' => 'Tällä osalla ei ole kiinteää nimeä.',
+    'live_needs' => 'Live-esimerkki tarvitsee Simplifyn.',
     'cards' => 'Korttityyli',
     'cards_tab_help' => 'Miltä palvelinkortit näyttävät yleiskatsauksessa.',
     'card_title' => 'Otsikko',

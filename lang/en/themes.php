@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Pick in the example',
     'live_pick_on' => 'Click a part of the example.',
     'live_pick_none' => 'This part has no fixed name.',
+    'live_needs' => 'The live example needs Simplify.',
     'cards' => 'Card style',
     'cards_tab_help' => 'How the server cards on the overview look.',
     'card_title' => 'Title',

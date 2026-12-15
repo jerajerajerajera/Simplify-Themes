@@ -216,6 +216,7 @@ return [
     'live_pick' => '例から選ぶ',
     'live_pick_on' => '例の一部をクリックしてください。',
     'live_pick_none' => 'この部分には固定の名前がありません。',
+    'live_needs' => 'ライブ例には Simplify が必要です。',
     'cards' => 'カードのスタイル',
     'cards_tab_help' => '概要に表示されるサーバーカードの見た目。',
     'card_title' => 'タイトル',

@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Wskaż w podglądzie',
     'live_pick_on' => 'Kliknij część podglądu.',
     'live_pick_none' => 'Ta część nie ma stałej nazwy.',
+    'live_needs' => 'Podgląd na żywo wymaga Simplify.',
     'cards' => 'Styl kart',
     'cards_tab_help' => 'Jak wyglądają karty serwerów w przeglądzie.',
     'card_title' => 'Tytuł',

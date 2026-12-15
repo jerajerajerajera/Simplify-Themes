@@ -216,6 +216,7 @@ return [
     'live_pick' => '在示例中选取',
     'live_pick_on' => '点击示例中的一个部分。',
     'live_pick_none' => '此部分没有固定名称。',
+    'live_needs' => '实时示例需要 Simplify。',
     'cards' => '卡片样式',
     'cards_tab_help' => '概览中服务器卡片的外观。',
     'card_title' => '标题',

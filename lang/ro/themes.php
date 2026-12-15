@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Alege în exemplu',
     'live_pick_on' => 'Fă clic pe o parte a exemplului.',
     'live_pick_none' => 'Această parte nu are un nume fix.',
+    'live_needs' => 'Exemplul live are nevoie de Simplify.',
     'cards' => 'Stilul cardurilor',
     'cards_tab_help' => 'Cum arată cardurile serverelor în prezentarea generală.',
     'card_title' => 'Titlu',

@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Örnekte seç',
     'live_pick_on' => 'Örneğin bir parçasına tıklayın.',
     'live_pick_none' => 'Bu parçanın sabit bir adı yok.',
+    'live_needs' => 'Canlı örnek için Simplify gerekir.',
     'cards' => 'Kart stili',
     'cards_tab_help' => 'Genel bakıştaki sunucu kartlarının görünümü.',
     'card_title' => 'Başlık',

@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Vybrat v ukázce',
     'live_pick_on' => 'Klikněte na část ukázky.',
     'live_pick_none' => 'Tato část nemá pevný název.',
+    'live_needs' => 'Živá ukázka vyžaduje Simplify.',
     'cards' => 'Styl karet',
     'cards_tab_help' => 'Jak vypadají karty serverů v přehledu.',
     'card_title' => 'Název',

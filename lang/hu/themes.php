@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Kijelölés a példában',
     'live_pick_on' => 'Kattints a példa egy részére.',
     'live_pick_none' => 'Ennek a résznek nincs állandó neve.',
+    'live_needs' => 'Az élő példához Simplify kell.',
     'cards' => 'Kártyastílus',
     'cards_tab_help' => 'Hogyan néznek ki a szerverkártyák az áttekintésben.',
     'card_title' => 'Cím',

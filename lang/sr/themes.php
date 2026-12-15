@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Изабери у примеру',
     'live_pick_on' => 'Кликните на део примера.',
     'live_pick_none' => 'Овај део нема стално име.',
+    'live_needs' => 'Пример уживо захтева Simplify.',
     'cards' => 'Stil kartica',
     'cards_tab_help' => 'Kako izgledaju kartice servera u pregledu.',
     'card_title' => 'Naslov',

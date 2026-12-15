@@ -216,6 +216,7 @@ return [
     'live_pick' => '예시에서 선택',
     'live_pick_on' => '예시의 한 부분을 클릭하세요.',
     'live_pick_none' => '이 부분에는 고정된 이름이 없습니다.',
+    'live_needs' => '실시간 예시에는 Simplify가 필요합니다.',
     'cards' => '카드 스타일',
     'cards_tab_help' => '개요의 서버 카드 모양.',
     'card_title' => '제목',

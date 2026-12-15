@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Pasirinkti pavyzdyje',
     'live_pick_on' => 'Spustelėkite pavyzdžio dalį.',
     'live_pick_none' => 'Ši dalis neturi pastovaus pavadinimo.',
+    'live_needs' => 'Gyvam pavyzdžiui reikia Simplify.',
     'cards' => 'Kortelių stilius',
     'cards_tab_help' => 'Kaip atrodo serverių kortelės apžvalgoje.',
     'card_title' => 'Pavadinimas',

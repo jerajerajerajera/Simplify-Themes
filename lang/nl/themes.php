@@ -216,6 +216,7 @@ return [
     'live_pick' => 'Aanwijzen in het voorbeeld',
     'live_pick_on' => 'Klik op een onderdeel in het voorbeeld.',
     'live_pick_none' => 'Dit onderdeel heeft geen vaste naam.',
+    'live_needs' => 'Het live voorbeeld heeft Simplify nodig.',
     'cards' => 'Kaartstijl',
     'cards_tab_help' => 'Hoe de serverkaarten op het overzicht eruitzien.',
     'card_title' => 'Titel',
