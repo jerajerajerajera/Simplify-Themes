@@ -8,6 +8,7 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
 use Illuminate\Support\HtmlString;
 use ReflectionClass;
+use ReflectionMethod;
 use Throwable;
 
 /**
@@ -123,8 +124,12 @@ final class Head
             return $out;
         }
         try {
-            $all = $class::all();
+            // Read at run time: the shape belongs to the core that is installed, and nothing of it is taken on trust.
+            $all = (new ReflectionMethod($class, 'all'))->invoke(null);
         } catch (Throwable) {
+            return $out;
+        }
+        if (! is_array($all)) {
             return $out;
         }
         $rows = function (mixed $list, array $keys): array {
