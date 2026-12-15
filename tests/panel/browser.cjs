@@ -320,6 +320,9 @@ async function run(browser, viewport, scheme, saves) {
       }
       if (phone) { await page.locator('.st-close').click(); await sleep(300); }
       await field.fill(typed);
+      // On a phone the example is the sheet: the editor keeps the whole width.
+      const wide = await page.evaluate(() => Math.round(document.querySelector('textarea.st-css').getBoundingClientRect().width / innerWidth * 100));
+      say('with the live example the CSS field keeps its room', phone ? wide >= 80 : wide >= 25, { wide });
     } else say('without Simplify Developer says the live example needs it', await page.locator('.st-live-needs').isVisible() && await page.locator('.st-live-frame').count() === 0);
     await page.locator('.st-made-show').click();
     const made = await page.locator('.st-made-css').waitFor({ state: 'visible', timeout: 10000 }).then(() => page.locator('.st-made-css').textContent()).catch(() => '');
@@ -453,7 +456,8 @@ async function run(browser, viewport, scheme, saves) {
       await field.waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
       await sleep(300);
       await field.setInputFiles({ name: 'harbour.png', mimeType: 'image/png', buffer: png }).catch(() => {});
-      const uploaded = await page.locator('.fi-modal .filepond--item[data-filepond-item-state="processing-complete"]').waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+      // The first upload of a run takes 10 to 20 seconds on the CI's one PHP process; 20 was too tight.
+      const uploaded = await page.locator('.fi-modal .filepond--item[data-filepond-item-state="processing-complete"]').waitFor({ timeout: 45000 }).then(() => true).catch(() => false);
       say('a picture reaches the upload field', uploaded, uploaded ? undefined : await page.evaluate(() => ({ modals: document.querySelectorAll('.fi-modal').length, fields: document.querySelectorAll('.fi-modal input.filepond--browser').length, items: [...document.querySelectorAll('.filepond--item')].map((el) => el.getAttribute('data-filepond-item-state')), status: [...document.querySelectorAll('.filepond--file-status-main')].map((el) => el.textContent.trim()) })));
       await page.locator('.fi-modal-footer-actions button[type="submit"]:visible, .fi-modal-footer-actions button:visible').first().click().catch(() => {});
       await field.waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});

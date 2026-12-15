@@ -378,8 +378,11 @@
     .st-hook-row code { color: var(--st-primary); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
     .st-made h3 { display: flex; align-items: center; gap: 8px; }
     /* Developer's live example: the panel itself in a frame, as wide as the editor beside it. */
-    .st-split.is-live { grid-template-columns: minmax(0, 1fr) minmax(360px, 48%); }
-    .st-split.is-live .st-side { height: calc(var(--s-fit, 100vh) - 60px); }
+    /* Beside the editor only where the preview is a column; on a phone it stays the sheet from below. */
+    @media (min-width: 901px) {
+        .st-split.is-live { grid-template-columns: minmax(0, 1fr) minmax(360px, 48%); }
+        .st-split.is-live .st-side { height: calc(var(--s-fit, 100vh) - 60px); }
+    }
     .st-live { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
     .st-live-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
     .st-live-pick[aria-pressed="true"] { border-color: var(--st-primary); color: var(--st-primary); }
