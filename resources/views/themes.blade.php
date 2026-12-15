@@ -1053,8 +1053,10 @@
                 doc.head.append(Object.assign(doc.createElement('style'), { textContent: '.' + mark + '{outline:2px solid #f43f5e!important;outline-offset:2px!important;cursor:crosshair!important}' }));
                 const find = (el) => { for (; el && el.nodeType === 1; el = el.parentElement) { const hit = [...el.classList].filter((c) => names.has(c)).sort((a, b) => b.length - a.length)[0]; if (hit) return { el, name: '.' + hit }; } return null; };
                 const clear = () => doc.querySelectorAll('.' + mark).forEach((el) => el.classList.remove(mark));
-                doc.addEventListener('mouseover', (e) => { if (!this.live.pick) return; clear(); find(e.target)?.el.classList.add(mark); }, true);
-                doc.addEventListener('click', (e) => {
+                // On the window, before any listener of the page itself.
+                const win = doc.defaultView;
+                win.addEventListener('mouseover', (e) => { if (!this.live.pick) return; clear(); find(e.target)?.el.classList.add(mark); }, true);
+                win.addEventListener('click', (e) => {
                     if (!this.live.pick) return;
                     e.preventDefault(); e.stopImmediatePropagation();
                     const hit = find(e.target);

@@ -300,13 +300,23 @@ async function run(browser, viewport, scheme, saves) {
       if (core) {
         // Pick in the example: a click on a part of the panel gives its name and starts a rule for it.
         const names = await page.evaluate(() => Alpine.$data(document.querySelector('form.st')).hooks.blocks.flatMap((b) => [b.class, ...b.parts.map((p) => p.class)]).map((c) => c.replace(/^\./, '')));
-        const target = await inFrame((doc, list) => list.find((name) => [...doc.querySelectorAll('.' + name)].some((el) => el.getClientRects().length > 0)) || null, names);
+        const target = await inFrame((doc, list) => {
+          // A part that is in sight and on top in the frame, so the pointer really lands on it.
+          const view = doc.defaultView;
+          for (const name of list) for (const el of doc.querySelectorAll('.' + name)) {
+            const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+            if (!box.width || !box.height || x < 0 || y < 0 || x > view.innerWidth || y > view.innerHeight) continue;
+            const hit = doc.elementFromPoint(x, y);
+            if (hit && (hit === el || el.contains(hit))) { el.setAttribute('data-st-pick', '1'); return name; }
+          }
+          return null;
+        }, names);
         await page.locator('.st-live-pick').click();
         const beforePick = await field.inputValue();
-        if (target) await page.frameLocator('.st-live-frame').locator('.' + target).first().click({ timeout: 5000 }).catch(() => {});
+        const clicked = target ? await page.frameLocator('.st-live-frame').locator('[data-st-pick]').first().click({ timeout: 8000 }).then(() => true).catch((error) => String(error.message).slice(0, 160)) : false;
         await sleep(300);
         const afterPick = await field.inputValue();
-        say('Pick in the example gives the name of the part you click', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick) && (await page.locator('.st-live-pick').getAttribute('aria-pressed')) === 'false', { target, added: afterPick.slice(beforePick.length) });
+        say('Pick in the example gives the name of the part you click', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick) && (await page.locator('.st-live-pick').getAttribute('aria-pressed')) === 'false', { target, clicked, added: afterPick.slice(beforePick.length) });
       }
       if (phone) { await page.locator('.st-close').click(); await sleep(300); }
       await field.fill(typed);
@@ -322,7 +332,8 @@ async function run(browser, viewport, scheme, saves) {
       await sleep(200);
       const row = page.locator('.st-hook[data-hook="ps-server-card"] .st-hook-row');
       const rows = await row.count();
-      if (rows) await row.first().click();
+      // In the middle of the screen, clear of the bar with Save at its foot.
+      if (rows) { await row.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await row.first().click(); }
       say('Developer lists Simplify\'s names per page, and a click writes a rule for one', rows === 1 && (await field.inputValue()).includes('.ps-card-part-status {'), { rows });
       await field.fill(before);
       await page.locator('.st-hooks-find').fill('');
