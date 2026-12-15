@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.4
+
 - New: Easy, Advanced and Developer. A theme opens in Easy: a look, a colour, a font, a background and the sizes on one page. Advanced has every tab as before. Developer has your own CSS (the CSS tab moved here), the names Simplify keeps stable on each page, the CSS your options make, and a live example: the panel itself beside your CSS, showing what you type at once (nothing is kept until you save). With Pick in the example you click a part of the panel to get its name. The level only decides what the editor shows; a theme stays one set of values and looks the same.
 - New: Text size, one slider for every text in the panel (needs a Simplify with `--ps-text-scale`).
 - New: Server cards › Card layout. With Own layout you place every part of a server card yourself: drag it on a sample card with guide lines, hide it with its eye, and pick its look, size, width and when it shows (always, running or offline). Start from Standard, Neon offline, Picture only or Players first. Every part has a fixed class, `.ps-card-part-<name>`, for the CSS tab. Needs a Simplify that has those classes; until then cards keep the standard layout. Thanks to Markus for the idea.
