@@ -4,7 +4,7 @@
 // tokens, and a font upload is recognised by its bytes. Run: php tests/themes.php
 declare(strict_types=1);
 
-foreach (['Colour', 'Fonts', 'Presets', 'Theme', 'Gradient', 'Css', 'Effects', 'Files'] as $class) {
+foreach (['Colour', 'Fonts', 'Presets', 'Theme', 'Gradient', 'Css', 'Effects', 'Files', 'Head'] as $class) {
     require __DIR__."/../src/Support/$class.php";
 }
 
@@ -14,6 +14,7 @@ use Simplify\Themes\Support\Effects;
 use Simplify\Themes\Support\Files;
 use Simplify\Themes\Support\Fonts;
 use Simplify\Themes\Support\Gradient;
+use Simplify\Themes\Support\Head;
 use Simplify\Themes\Support\Presets;
 use Simplify\Themes\Support\Theme;
 
@@ -66,9 +67,11 @@ foreach (Presets::ready() as $name => $theme) {
 foreach (Presets::builtIn() as $key => [$name, $theme]) {
     check($clean($theme) == $theme && Theme::name($name) === $name, "built-in theme $name is clean as it is");
 }
-// Belzebub58 follows the beta tester's overview: dark slate, pictures filling the server cards, a red accent.
+// Slate (key belzebub58) follows the beta tester's overview: dark slate, pictures filling the server cards, a red accent.
+// TH-B25: it was called Belzebub58, a person's name; a built-in theme has an ordinary name, the key stays.
+check(Presets::builtIn()['belzebub58'][0] === 'Slate', 'the built-in theme of key belzebub58 is called Slate (TH-B25)');
 $belzebub = Presets::builtIn()['belzebub58'][1];
-check($belzebub['cards'] === 'picture' && $belzebub['dark']['bg'] === '#21252b' && Colour::contrast($belzebub['dark']['ink'], $belzebub['dark']['surface']) >= 7, 'Belzebub58 is dark slate with picture cards and readable text');
+check($belzebub['cards'] === 'picture' && $belzebub['dark']['bg'] === '#21252b' && Colour::contrast($belzebub['dark']['ink'], $belzebub['dark']['surface']) >= 7, 'Slate is dark slate with picture cards and readable text');
 check(Theme::name('  Ocean   night ') === 'Ocean night' && Theme::name('') === null && Theme::name(str_repeat('a', 41)) === null, 'names are trimmed and limited');
 
 // Css
@@ -97,10 +100,10 @@ check(str_contains($pic, 'html:root:not(.dark)::before') && str_contains($pic, '
 check(str_contains($css, '.fi-main-ctn{background:var(--ps-surface) !important') && str_contains($pic, '.fi-main .fi-header{background:var(--ps-surface) !important'), 'over a gradient or picture the admin page is one card with its title band');
 check(! str_contains($plain, '--ps-console-card') && str_contains(Css::build($clean(['console' => 'follow']), $url, [], []), '--ps-console-card:#ffffff'), 'the console card and its command line get one colour');
 check(! str_contains($plain, 'fi-main-ctn'), 'over a plain background the admin page stays as Simplify draws it');
-// TH-B25: the light palette never reaches a piece inside a dark page (the console's title row has no dark class of its own).
+// TH-B27: the light palette never reaches a piece inside a dark page (the console's title row has no dark class of its own).
 $forest = Css::build($clean(['console' => 'follow']), $url, [], []);
 check(preg_match('/(^|[},])\s*:root:root :is\(\.ps, \.ps-ui\):not\(\.dark\)/', $forest) !== 1 && str_contains($forest, ':root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)') && str_contains($forest, ':root:root.dark :is(.ps, .ps-ui),'), 'a piece without its own dark class gets the page\'s palette, light or dark');
-// TH-B26: a page without the dashboard (the Create server popup) gets the theme's accent and text that reads on it.
+// TH-B28: a page without the dashboard (the Create server popup) gets the theme's accent and text that reads on it.
 $popup = Css::build($clean(['light' => ['accent' => '#3f7d3a'], 'dark' => ['accent' => '#8fcf7a']]), $url, [], []);
 check(str_contains($popup, ':root:root:root:root.dark:not(:has(.ps)){--ps-accent:#8fcf7a;--ps-on-accent:#111118;}') && str_contains($popup, ':root:root:root:root:not(.dark):not(:has(.ps)){--ps-accent:#3f7d3a;--ps-on-accent:#ffffff;}'), 'a page without the dashboard gets the accent and readable text on it');
 check(Colour::contrast('#111118', '#8fcf7a') >= 4.5 && Colour::contrast('#ffffff', '#8fcf7a') < 3, 'on Forest\'s light green accent dark text reads, white does not');
@@ -209,11 +212,37 @@ $own = $off(['card_offline' => 'picture', 'card_offline_image' => 3], [3 => $img
 check(str_contains($own, ':has(.ps-status.offline){background:url("'.$img.'") center/cover') && str_contains($own, ', :has(.ps-status.offline))'), 'Own picture shows on every offline card, also one without a banner');
 check($clean(['cards' => 'picture', 'card_offline' => 'picture'])['card_offline'] === 'grey' && $clean(['card_offline_image' => 99])['card_offline_image'] === null, 'Own picture without an uploaded picture falls back to grey');
 check(Files::usedBy($clean(['cards' => 'picture', 'card_offline' => 'picture', 'card_offline_image' => 3]), 3, 'image') && ! Files::usedBy($clean(['cards' => 'picture', 'card_offline_image' => 3]), 3, 'image'), 'an offline card picture counts as in use only while it shows');
+// Coloured picture and the Offline label (tester Markus, 14-12).
+$coloured = $off(['card_offline' => 'coloured', 'card_offline_label' => 'red']);
+check($clean(['card_offline' => 'coloured'])['card_offline'] === 'coloured' && ! str_contains($coloured, ':has(.ps-status.offline) > .ps-card-background{filter'), 'Coloured picture keeps an offline card in full colour');
+check(str_contains($coloured, '.ps-badge.ps-status.offline{background:#be3348 !important') && str_contains($coloured, 'color:#ffffff}'), 'on a picture card the Offline label is filled red (the theme\'s strong colour for errors) with white text');
+$ownLabel = $clean(['card_offline_label' => 'own', 'card_offline_label_colour' => '#FDE047']);
+check($ownLabel['card_offline_label'] === 'own' && $ownLabel['card_offline_label_colour'] === '#fde047', 'an own label colour is kept, in lower case');
+check($clean(['card_offline_label' => 'own'])['card_offline_label'] === 'glass' && $clean(['card_offline_label' => 'blue'])['card_offline_label'] === 'glass' && $clean(['card_offline_label_colour' => 'red;}'])['card_offline_label_colour'] === null, 'Own colour without a real colour, or another word, falls back to Standard');
+// Jeroen 14-12: the Offline label is not red by default; Standard is the look from before, for every theme.
+$old = $off(['card_offline' => 'grey']);
+$std = Css::build($clean([]), $url, [], []);
+check($clean(['cards' => 'picture'])['card_offline_label'] === 'glass' && Presets::SIMPLIFY['card_offline_label'] === 'glass' && Presets::builtIn()['belzebub58'][1]['card_offline_label'] === 'glass', 'every theme, new ones and Slate included, starts with the Offline label as it was (Standard)');
+check(! str_contains($old, '.ps-status.offline{') && ! str_contains($std, '.ps-status.offline{') && ! str_contains($old.$std, '--ps-offline'), 'Standard adds nothing: picture cards keep it on glass, standard cards as the core draws it');
+$red = Css::build($clean(['card_offline_label' => 'red']), $url, [], []);
+check(str_contains($red, ':root:root .ps-server-card .ps-badge.ps-status.offline{background:#be3348 !important'), 'Red fills the label on standard cards too');
+$ownCss = $off(['card_offline_label' => 'own', 'card_offline_label_colour' => '#fde047']);
+check(str_contains($ownCss, '--ps-offline:#fde047') && str_contains($ownCss, '.ps-badge.ps-status.offline{background:#fde047 !important') && str_contains($ownCss, 'color:#111118}'), 'an own colour reaches every Offline label (--ps-offline) and the picture card, with readable text');
+check(! str_contains($cardsCss, '--ps-offline'), 'red needs no token: the core uses its colour for errors');
+// The theme's own CSS: only CSS, never a "<", at most 50 KB (Jeroen 14-12).
+check($clean(['css' => '  .ps-server-card > a { color: red; }  '])['css'] === '.ps-server-card > a { color: red; }', 'own CSS stays as written, trimmed, child combinators too');
+check(! str_contains((string) $clean(['css' => 'a{}</style><script>alert(1)</script>'])['css'], '<') && ! str_contains((string) Theme::css("a{}<\0/STYLE>"), '<'), 'every "<" is taken out, so own CSS can never close its <style> element');
+check($clean([])['css'] === null && $clean(['css' => '   '])['css'] === null && $clean(['css' => ['a']])['css'] === null, 'no own CSS is null');
+check(strlen((string) Theme::css(str_repeat('é', 40000))) <= Theme::CSS_MAX && mb_check_encoding((string) Theme::css(str_repeat('é', 40000)), 'UTF-8'), 'own CSS is cut at 50 KB without breaking a character');
+check(! str_contains(Css::build($clean(['css' => '.x{color:red}']), $url, [], []), '.x{color:red}'), 'own CSS is not part of the checked style block (Head adds it after, in its own element)');
+check(Head::isLogin('filament.app.auth.login') && Head::isLogin('filament.admin.auth.password-reset.request') && ! Head::isLogin('filament.app.pages.dashboard') && ! Head::isLogin(''), 'own CSS stays off the login and password pages');
+$head = file_get_contents(__DIR__.'/../src/Support/Head.php');
+check(strpos($head, "'</style>'.self::own(") !== false && str_contains($head, "has('nocss')"), 'own CSS comes after the theme\'s style block, and ?nocss leaves it out');
 $b = $clean(Presets::BUILT_IN['belzebub58'][1]);
-check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Belzebub58 hides the title and starts full width with 4 wide columns');
+check($b['card_title'] === 'hidden' && $b['layout_full'] === 'on' && $b['layout_columns'] === '4' && $b['layout_card'] === 'wide' && $b['card_offline'] === 'grey', 'Slate hides the title and starts full width with 4 wide columns');
 check($clean(['layout_columns' => '9', 'layout_card' => 'huge'])['layout_columns'] === 'auto' && $clean([])['layout_card'] === 'normal', 'an unknown layout falls back to the overview as it is');
 check($clean([])['layout_game'] === 'on' && $clean(['layout_game' => 'maybe'])['layout_game'] === 'on' && $clean(['layout_game' => 'off'])['layout_game'] === 'off', 'the game badge shows unless a theme switches it off');
-check($b['layout_game'] === 'off', 'Belzebub58 hides the game badge, as its maker does');
+check($b['layout_game'] === 'off', 'Slate hides the game badge, as its maker does');
 check(str_contains($cardsCss, '.ps-card-icons{visibility:hidden}') && str_contains($cardsCss, '.ps-card-bottom > span:first-child{position:absolute;top:12px;inset-inline-start:12px'), 'Picture puts the player count top left, in place of the icon');
 
 // TH-S1: the status page wears the default theme. It has no dark class, so both modes go by the visitor's device;
@@ -261,6 +290,42 @@ check(Files::imageMegabytes('100M', '100M') === 10, 'with room in PHP a backgrou
 check(Files::imageMegabytes('2M', '8M') === 2, 'PHP\'s 2 MB upload limit is the size shown');
 check(Files::imageMegabytes('64M', '8M') === 8, 'a smaller post_max_size counts too');
 check(Files::imageMegabytes('0', '0') === 10, 'no limit in PHP: 10 MB');
+
+// Card layout: every part of a server card has its own place, look and moment (Server cards › Card layout).
+$parts = Theme::cardParts(['status' => ['on' => true, 'ax' => 'c', 'ay' => 'm', 'x' => 3.26, 'y' => -80, 'when' => 'offline', 'look' => 'neon', 'size' => 900, 'wd' => 'wide'],
+    'cpu' => ['on' => false, 'ax' => 'x', 'look' => 'neon'], 'evil' => ['on' => true], 'title' => 'no']);
+check(array_keys($parts) === array_keys(Presets::CARD) && array_keys($parts) === array_keys(Theme::CARD_PARTS), 'a card layout always has every part and no other');
+check($parts['status']['x'] === 3.5 && $parts['status']['y'] === -50.0 && $parts['status']['size'] === 250 && $parts['status']['wd'] === Presets::CARD['status']['wd'], 'places are kept in half percents, inside the card, with a known width and size');
+check($parts['cpu']['on'] === false && $parts['cpu']['ax'] === Presets::CARD['cpu']['ax'] && $parts['cpu']['look'] === 'graph', 'an unknown side or look falls back to the standard one');
+check($parts['title'] == Presets::CARD['title'] && Theme::cardParts('x') == Presets::CARD && Theme::cardParts(Theme::cardParts('x')) === Theme::cardParts('x'), 'a broken part or layout is the standard one');
+check($clean([])['card_layout'] === 'standard' && $clean(['card_layout' => 'free'])['card_layout'] === 'standard' && $clean([])['card_parts'] == Presets::CARD, 'a theme starts with the standard card layout');
+$own = $clean(['card_layout' => 'own', 'cards' => 'picture', 'card_parts' => ['status' => ['ax' => 'c', 'ay' => 'm', 'x' => 0, 'y' => 6, 'when' => 'offline', 'look' => 'neon', 'size' => 190], 'icon' => ['on' => false], 'title' => ['on' => false], 'players' => ['ay' => 'b', 'y' => 5.5]]]);
+$layout = Css::build($own, $url, [], [], true, true, true);
+$five = fn (string $part) => str_repeat('.ps-card-part-'.$part, 5);
+check(substr_count($layout, '{') === substr_count($layout, '}') && ! str_contains($layout, '<'), 'a card layout is tidy CSS');
+check(str_contains($layout, $five('status').'{position:absolute;z-index:2;margin:0;inset-inline:50% auto;top:56%;bottom:auto;translate:-50% -50%;max-width:90%;text-align:center;zoom:1.9}'), 'a part is one rule: its place in percent, its width and its size');
+check(str_contains($layout, ':not([data-status="offline"]) '.$five('status').'{display:none !important}'), 'a part for offline servers only is hidden on a running one');
+check(str_contains($layout, $five('icon').'{display:none !important}') && str_contains($layout, $five('title').'{position:absolute !important;width:1px'), 'a hidden part is gone; a hidden title stays for screen readers');
+check(str_contains($layout, 'bottom:calc(5.5% + var(--ps-power-room, 0px))'), 'a part kept from the bottom stays above the quick actions');
+check(! str_contains($layout, '.ps-card-bottom > span:first-child'), 'with an own layout the player count is placed by its own class only');
+check(! str_contains(Css::build($own, $url, [], [], true, true, false), 'ps-card-part-'), 'on a Simplify without the part classes the cards keep the standard layout');
+check(! str_contains(Css::build($clean(['cards' => 'picture']), $url, [], [], true, true, true), 'ps-card-part-status'), 'the standard layout places nothing');
+// Jeroen 14-12: the Offline label is never red by itself, only where the theme picked Red or a colour of its own.
+$asIs = ['card_offline_label' => 'standard'] + $own;
+check(! str_contains(Css::build($asIs, $url, [], [], true, true, true), '.offline{--st-tone:'), 'a neon label keeps the core\'s own offline colour unless the theme picked one');
+check(str_contains(Css::build(['card_offline_label' => 'own', 'card_offline_label_colour' => '#ff00aa'] + $own, $url, [], [], true, true, true), '.offline{--st-tone:#ff00aa}') && str_contains(Css::build(['card_offline_label' => 'red'] + $own, $url, [], [], true, true, true), '.offline{--st-tone:'.$own['light']['danger'].'}'), 'Red or an own colour for the Offline label colours the neon label too');
+$shade = fn (array $in) => Css::build($clean(['cards' => 'picture'] + $in), $url, [], [], true, true, true);
+check($shade([]) === $shade(['card_shade' => 50, 'card_glass' => 42]) && $shade([]) !== $shade(['card_shade' => 0]) && $shade([]) !== $shade(['card_glass' => 0]), 'edge darkening and glass start at the look picture cards had');
+
+// Easy › Text: one number for every text size (the core's --ps-text-scale); 100% sets nothing, so a theme saved before looks the same.
+check($clean([])['text_scale'] === 100 && $clean(['text_scale' => 300])['text_scale'] === 125 && $clean(['text_scale' => 'big'])['text_scale'] === 100, 'text size stays between 85 and 125 percent');
+check(! str_contains(Css::build($clean([]), $url, [], []), '--ps-text-scale') && str_contains(Css::build($clean(['text_scale' => 110]), $url, [], []), '--ps-text-scale:1.1;') && ! str_contains(Css::build($clean(['text_scale' => 110]), $url, [], [], false), '--ps-text-scale'), 'only another text size than the core\'s own is written, and only with Simplify');
+// Developer: the core's list of stable names is taken over as text only; without the list it is empty.
+check(Head::hooks() === ['tokens' => [], 'blocks' => []], 'without the core\'s list Developer has no names');
+require __DIR__.'/fixtures/ThemeHooks.php';
+$hooks = Head::hooks();
+check($hooks['tokens'] === [['name' => '--ps-accent', 'does' => 'Accent', 'kind' => 'colour']] && count($hooks['blocks']) === 1, 'a name without a name or class is left out');
+check($hooks['blocks'][0]['page'] === 'everywhere' && $hooks['blocks'][0]['does'] === '' && $hooks['blocks'][0]['parts'] === [['class' => '.ps-btn-icon', 'does' => 'Icon']] && $hooks['blocks'][0]['states'] === [] && $hooks['blocks'][0]['vars'] === [], 'a block keeps only its known text, on a known page');
 
 if ($failures) {
     echo count($failures)." checks failed\n";

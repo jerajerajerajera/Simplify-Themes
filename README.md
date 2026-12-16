@@ -12,7 +12,7 @@ shadows, see-through cards and the console.
 
 1. Install the plugin from the Pelican Hub.
 2. Open **Themes** under **Simplify** in the admin menu. The home screen says which themes are in use now and lists
-   your themes (four ready-made ones to start with) and the built-in ones, Simplify's own look and Belzebub58. Each
+   your themes (four ready-made ones to start with) and the built-in ones, Simplify's own look and Slate. Each
    card shows the theme in light and dark and who uses it; a click shows it in the live preview.
 3. Press **Open**, change the theme in the tabs and press **Save**. Nothing changes for anyone until you save. **New
    theme** starts a short wizard, from a template or fresh.
@@ -36,8 +36,15 @@ shadows, see-through cards and the console.
   is a draft that nobody can pick; continue it later from the home screen.
 - **Use for…**: a theme for yourself, for admins and for everyone; one theme can serve several. Who sees what: your own
   pick first, then the admins' theme (for admins), then the theme for everyone.
-- **Built-in themes**: Simplify's own look, and Belzebub58 (dark slate, each server's picture filling its card, frosted
+- **Built-in themes**: Simplify's own look, and Slate (dark slate, each server's picture filling its card, frosted
   glass and a red accent, after a beta tester's own overview). Use them as they are or duplicate them to change them.
+- **Easy, Advanced, Developer**: an open theme shows as much as you want. It opens in **Easy** every time: pick a look
+  (another theme's, the name stays), a colour, a font, a background and the sizes (text size with a Simplify that
+  has `--ps-text-scale`, spacing, buttons, corners). **Advanced** has the tabs below, with every colour, background,
+  font, shape and the server cards. **Developer** has the theme's own CSS with a live example beside it (the panel itself, showing
+  what you type at once; Pick in the example gives the name of a part you click), the names Simplify keeps stable per page
+  (with a Simplify that has that list; click a name to start a rule) and, read only, the CSS the options make. The
+  level is not part of the theme and nothing is lost by switching: Easy says when a theme has things it does not show.
 - **Colours**: with Simplify ten roles (accent, background, cards, raised, text, muted text, lines, running, warning,
   danger), each with a light and a dark value, and a readability check against WCAG AA (4.5:1). Without Simplify five
   colours (accent, grey tint, running, warning, danger), from which Pelican makes its full palette. A warning never
@@ -56,9 +63,21 @@ shadows, see-through cards and the console.
 - **Server cards** (with Simplify): Picture lets each server's background picture fill its card on the overview's grid,
   with status, players and CPU/RAM on frosted glass. A server's picture is set on its page (the pencil on its icon).
   The title on a card sits left, centred, as the server's logo or hidden (for banners that show the game's title).
-  An offline server's picture is greyed, darkened, replaced by one picture of your own, or drawn as Simplify draws it.
+  An offline server's picture is greyed, darkened, kept in full colour, replaced by one picture of your own, or drawn
+  as Simplify draws it. The Offline label on every card is red, or a colour of the theme's own.
+  **Card layout** (with a Simplify that gives every part of a card its own class): Own layout places every part of a
+  card yourself: icon, software icon, title, MOTD, status label, status dot, game, add-on labels, players, CPU, RAM
+  and the arrow. Drag a part on the sample card (guide lines show when it lines up; Alt places freely, the arrow keys
+  take small steps), hide it with its eye, and pick its look, its size, its width and whether it shows always, only
+  while running or only while offline. Start from a ready layout such as Neon offline. Places are kept in half
+  percents from a corner, a side or the middle, so the layout fits every card size. Every part has a fixed class,
+  `.ps-card-part-<name>` (shown with the part), for the CSS tab. Picture cards also get sliders for the edge darkening
+  and the glass behind text.
   **Overview layout** (with a Simplify that asks add-ons for it): full width, columns and card width as the starting
   point for everyone who sees the theme; each person can still change it under Customize on the overview.
+- **CSS**: your own CSS on top of the theme, on every panel page that uses it (not on the login page). Only root
+  administrators edit themes. Every `<` is removed, so it stays CSS; up to 50 KB. Add `?nocss` to the address to see a
+  page without it.
 - **For everyone**, on the overview: **Let people pick**: when you turn it on, everyone can choose one of the themes for themselves under **My theme** in
   their account menu. It is off by default.
 - **Status page** (with a Simplify that offers add-on API 11): the public status page (/status and its own address) wears
@@ -71,8 +90,8 @@ shadows, see-through cards and the console.
   allowed to use on your panel.
 - **Pictures**: PNG, JPG or WebP, up to 5 MB. Every picture is drawn again and saved as WebP (at most 2560 pixels), so
   nothing else that was in the file is kept. This needs PHP's GD extension with WebP.
-- Files are stored in the panel's private storage under a random name. A theme never holds free CSS: every value is
-  checked against a fixed list.
+- Files are stored in the panel's private storage under a random name. Every value of a theme is checked against a fixed
+  list; the only free text is the CSS tab, and that can never contain a `<`.
 
 ## What it sends where
 

@@ -7,7 +7,8 @@ namespace Simplify\Themes\Support;
 /**
  * What a theme holds, and the one place that checks it. Every value that reaches a style passes clean(): a colour is
  * #rrggbb, a number lies in its range, a choice is one of a fixed list. Anything else falls back to Simplify's own
- * look, so a stored theme can never carry CSS of its own.
+ * look. The one exception is the root administrator's own CSS (css), which may only be CSS: every "<" is taken out,
+ * so it can never leave its <style> element (Jeroen 14-12, tester Markus).
  */
 final class Theme
 {
@@ -27,7 +28,11 @@ final class Theme
         'cards' => ['standard', 'picture'],
         // Server cards tab: the server's name on a grid card, and how an offline server's picture card looks.
         'card_title' => ['left', 'centre', 'logo', 'hidden'],
-        'card_offline' => ['grey', 'dark', 'picture', 'drawing'],
+        'card_offline' => ['grey', 'dark', 'picture', 'drawing', 'coloured'],
+        // The colour of an offline server's label: the theme's colour for errors (red), or one of its own.
+        'card_offline_label' => ['glass', 'red', 'own'],
+        // The parts of a server card where the core puts them, or each where the theme puts it (card_parts).
+        'card_layout' => ['standard', 'own'],
         // The overview's starting layout; each person can still change it under Customize (Simplify's own choices).
         'layout_full' => ['off', 'on'],
         'layout_columns' => ['auto', '2', '3', '4', '5', '6'],
@@ -52,9 +57,32 @@ final class Theme
     /** min, max */
     public const RANGES = [
         'dim' => [0, 80], 'blur' => [0, 20], 'glass' => [0, 50], 'radius' => [0, 22],
+        // Text size in percent of the core's own (its --ps-text-scale, add-on API 17).
+        'text_scale' => [85, 125],
         // The moving background (Effects): percentages, and the direction in degrees (0 up, 90 right, 180 down).
         'fx_amount' => [20, 250], 'fx_speed' => [10, 250], 'fx_size' => [50, 250], 'fx_strength' => [10, 100], 'fx_glow' => [0, 100], 'fx_dir' => [0, 359],
+        // Picture cards: how dark the top and bottom edges are, and how dark the glass behind labels is (percentages).
+        'card_shade' => [0, 100], 'card_glass' => [0, 80],
     ];
+
+    /**
+     * The parts of a server card a theme can place (Server cards › Own layout), each with the looks it can have; the
+     * first look is the core's own. The core gives every part the class ps-card-part-<name> (Addon::API 16).
+     */
+    public const CARD_PARTS = [
+        'icon' => [], 'egg' => [], 'title' => ['name', 'logo'], 'motd' => [], 'status' => ['pill', 'neon', 'text', 'dot'], 'dot' => [],
+        'game' => ['pill', 'text'], 'badge' => [], 'extras' => [], 'players' => ['pill', 'text'], 'cpu' => ['graph', 'text'], 'ram' => ['graph', 'text'], 'open' => [],
+    ];
+
+    /** What a part's place is kept from: the left, centre or right of the card, and its top, middle or bottom. */
+    public const CARD_ANCHORS = ['ax' => ['l', 'c', 'r'], 'ay' => ['t', 'm', 'b']];
+
+    public const CARD_WHEN = ['always', 'running', 'offline'];
+
+    public const CARD_WIDTHS = ['auto', 'half', 'full'];
+
+    /** A part's size in percent of the core's own. */
+    public const CARD_SIZE = [70, 250];
 
     public const FONT_SLOTS = ['font', 'head', 'mono'];
 
@@ -62,6 +90,9 @@ final class Theme
     public const UPLOADS = ['image', 'image_dark', 'card_offline_image'];
 
     public const NAME_MAX = 40;
+
+    /** The longest own CSS of a theme, in bytes (50 KB). */
+    public const CSS_MAX = 51200;
 
     /**
      * A clean theme from anything: a stored row, a form, an imported file.
@@ -117,6 +148,13 @@ final class Theme
         if (! in_array($in['bg_dark'] ?? null, self::CHOICES['bg_dark'], true)) {
             $out['bg_dark'] = $out['bg'];
         }
+        $label = is_string($in['card_offline_label_colour'] ?? null) ? strtolower(trim($in['card_offline_label_colour'])) : null;
+        $out['card_offline_label_colour'] = Colour::valid($label) ? $label : null;
+        if ($out['card_offline_label'] === 'own' && $out['card_offline_label_colour'] === null) {
+            $out['card_offline_label'] = 'glass';
+        }
+        $out['css'] = self::css($in['css'] ?? null);
+        $out['card_parts'] = self::cardParts($in['card_parts'] ?? null);
         if ($out['card_offline'] === 'picture' && $out['card_offline_image'] === null) {
             $out['card_offline'] = 'grey';
         }
@@ -128,6 +166,52 @@ final class Theme
         }
 
         return $out;
+    }
+
+    /**
+     * The place, look and size of every part of a server card. A place is a distance in percent of the card, in steps
+     * of a half, from what it is kept from (ax, ay); from the centre or middle it may be negative. A part that is
+     * missing or wrong gets the standard one (Presets::CARD), so a layout always holds every part.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function cardParts(mixed $in): array
+    {
+        $out = [];
+        foreach (self::CARD_PARTS as $part => $looks) {
+            $base = Presets::CARD[$part];
+            $given = is_array($in) && is_array($in[$part] ?? null) ? $in[$part] : [];
+            $one = ['on' => is_bool($given['on'] ?? null) ? $given['on'] : $base['on']];
+            foreach (self::CARD_ANCHORS as $key => $allowed) {
+                $one[$key] = in_array($given[$key] ?? null, $allowed, true) ? $given[$key] : $base[$key];
+            }
+            foreach (['x' => 'ax', 'y' => 'ay'] as $key => $anchor) {
+                $middle = in_array($one[$anchor], ['c', 'm'], true);
+                $value = is_numeric($given[$key] ?? null) ? round((float) $given[$key] * 2) / 2 : (float) $base[$key];
+                $one[$key] = max($middle ? -50.0 : 0.0, min($middle ? 50.0 : 100.0, $value));
+            }
+            $one['when'] = in_array($given['when'] ?? null, self::CARD_WHEN, true) ? $given['when'] : $base['when'];
+            $one['look'] = $looks === [] ? null : (in_array($given['look'] ?? null, $looks, true) ? $given['look'] : $base['look']);
+            $one['size'] = is_numeric($given['size'] ?? null) ? max(self::CARD_SIZE[0], min(self::CARD_SIZE[1], (int) $given['size'])) : $base['size'];
+            $one['wd'] = in_array($given['wd'] ?? null, self::CARD_WIDTHS, true) ? $given['wd'] : $base['wd'];
+            $out[$part] = $one;
+        }
+
+        return $out;
+    }
+
+    /**
+     * The theme's own CSS as it may go into a <style> element: no "<" and no NUL, trimmed, at most CSS_MAX bytes; null
+     * when nothing is left.
+     */
+    public static function css(mixed $css): ?string
+    {
+        if (! is_string($css)) {
+            return null;
+        }
+        $css = trim(mb_strcut(str_replace(['<', "\0"], '', $css), 0, self::CSS_MAX, 'UTF-8'));
+
+        return $css === '' ? null : $css;
     }
 
     /**

@@ -15,11 +15,33 @@ final class Presets
         'dark' => ['accent' => '#3b82f6', 'bg' => '#101012', 'surface' => '#1a1a1f', 'raised' => '#25252c', 'ink' => '#ededf2', 'muted' => '#b0b0bb', 'line' => '#33333c', 'ok' => '#86cf9d', 'warn' => '#f3be78', 'danger' => '#f3a6ae'],
         'gray' => '#71717a', 'bg' => 'plain', 'bg_dark' => 'plain', 'image' => null, 'image_dark' => null, 'dim' => 10, 'blur' => 0, 'fit' => 'fill', 'glass' => 0,
         'font' => 'inter', 'head' => 'inter', 'mono' => 'inter',
-        'radius' => 14, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
+        'radius' => 14, 'text_scale' => 100, 'density' => 'normal', 'shadow' => 'soft', 'lines' => 'normal', 'console' => 'black', 'cards' => 'standard',
         'radius_card' => null, 'radius_btn' => null, 'radius_field' => null, 'radius_badge' => null, 'radius_popup' => null,
         'btn_style' => 'solid', 'btn_size' => 'normal', 'btn_colour' => null, 'btn_colour_dark' => null,
-        'card_title' => 'left', 'card_offline' => 'grey', 'card_offline_image' => null, 'layout_full' => 'off', 'layout_columns' => 'auto', 'layout_card' => 'normal', 'layout_game' => 'on',
+        'card_title' => 'left', 'card_offline' => 'grey', 'card_offline_image' => null, 'card_offline_label' => 'glass', 'card_offline_label_colour' => null, 'layout_full' => 'off', 'layout_columns' => 'auto', 'layout_card' => 'normal', 'layout_game' => 'on',
+        'card_layout' => 'standard', 'card_parts' => self::CARD, 'card_shade' => 50, 'card_glass' => 42,
         'effect' => 'none', 'fx_amount' => 100, 'fx_speed' => 100, 'fx_size' => 100, 'fx_strength' => 75, 'fx_glow' => 0, 'fx_dir' => 180, 'fx_colour' => null,
+        'css' => null,
+    ];
+
+    /**
+     * The standard place of every part of a server card (Server cards › Own layout starts from it): close to where the
+     * core draws them. Distances in percent of the card from what the part is kept from (Theme::cardParts).
+     */
+    public const CARD = [
+        'icon' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'egg' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 24, 'y' => 8.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'title' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 30, 'when' => 'always', 'look' => 'name', 'size' => 100, 'wd' => 'full'],
+        'motd' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 54, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'full'],
+        'status' => ['on' => true, 'ax' => 'r', 'ay' => 't', 'x' => 4, 'y' => 13.5, 'when' => 'always', 'look' => 'pill', 'size' => 100, 'wd' => 'auto'],
+        'dot' => ['on' => false, 'ax' => 'r', 'ay' => 't', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'game' => ['on' => true, 'ax' => 'r', 'ay' => 't', 'x' => 4, 'y' => 4, 'when' => 'always', 'look' => 'pill', 'size' => 100, 'wd' => 'auto'],
+        'badge' => ['on' => true, 'ax' => 'r', 'ay' => 't', 'x' => 4, 'y' => 23, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
+        'extras' => ['on' => true, 'ax' => 'l', 'ay' => 't', 'x' => 5, 'y' => 44, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'full'],
+        'players' => ['on' => true, 'ax' => 'l', 'ay' => 'b', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => 'text', 'size' => 100, 'wd' => 'auto'],
+        'cpu' => ['on' => true, 'ax' => 'l', 'ay' => 'b', 'x' => 5, 'y' => 15, 'when' => 'always', 'look' => 'graph', 'size' => 100, 'wd' => 'half'],
+        'ram' => ['on' => true, 'ax' => 'r', 'ay' => 'b', 'x' => 5, 'y' => 15, 'when' => 'always', 'look' => 'graph', 'size' => 100, 'wd' => 'half'],
+        'open' => ['on' => true, 'ax' => 'r', 'ay' => 'b', 'x' => 5, 'y' => 5.5, 'when' => 'always', 'look' => null, 'size' => 100, 'wd' => 'auto'],
     ];
 
     /** name => changes on top of SIMPLIFY. */
@@ -48,11 +70,12 @@ final class Presets
 
     /**
      * Themes that ship with the add-on and stay as they are: added once, kept in step with the add-on, used and copied
-     * but never changed or deleted. Belzebub58 follows a beta tester's own overview: dark slate, each server's
-     * picture filling its card, frosted glass, and a red game-style accent.
+     * but never changed or deleted. Slate follows a beta tester's own overview: dark slate, each server's picture
+     * filling its card, frosted glass, and a red game-style accent. Its key stays belzebub58, so a panel that has it
+     * keeps it; it was called Belzebub58 until the stable check (13-12) asked for an ordinary name.
      */
     public const BUILT_IN = [
-        'belzebub58' => ['Belzebub58', [
+        'belzebub58' => ['Slate', [
             'light' => ['accent' => '#c8102e', 'bg' => '#e7e9ed', 'surface' => '#f7f8fa', 'raised' => '#dde1e6', 'ink' => '#1c2027', 'muted' => '#5a626e', 'line' => '#c9ced6', 'ok' => '#15803d', 'warn' => '#a16207', 'danger' => '#c8102e'],
             'dark' => ['accent' => '#e5484d', 'bg' => '#21252b', 'surface' => '#272b32', 'raised' => '#30353d', 'ink' => '#e9ecf0', 'muted' => '#9aa3ae', 'line' => '#3a4049', 'ok' => '#4ade80', 'warn' => '#facc15', 'danger' => '#f87171'],
             'gray' => '#6b7280', 'radius' => 10, 'shadow' => 'none', 'lines' => 'subtle', 'cards' => 'picture', 'glass' => 30,

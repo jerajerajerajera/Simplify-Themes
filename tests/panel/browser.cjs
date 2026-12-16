@@ -9,6 +9,7 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
+// The tabs of Advanced. Own CSS is the Developer level.
 const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards'] : ['colours', 'background', 'fonts'];
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,12 +32,13 @@ const onTop = (locator) => locator.evaluate((el) => {
 }).catch(() => false);
 
 // The box that scrolls around the editor (with Simplify: the Admin page's card), scrolled to its end.
-const scrollEditorToEnd = () => page.evaluate(() => {
+const scrollEditorTo = (top) => page.evaluate((to) => {
   let el = document.querySelector('form.st');
   while (el && el !== document.documentElement && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
-  if (el) el.scrollTop = el.scrollHeight;
+  if (el) el.scrollTop = to === null ? el.scrollHeight : to;
   return el ? el.className : null;
-});
+}, top);
+const scrollEditorToEnd = () => scrollEditorTo(null);
 // What paints right behind a piece of text: the first box around it with a colour or picture of its own.
 const behind = (selector) => page.evaluate((sel) => {
   for (let el = document.querySelector(sel); el; el = el.parentElement) {
@@ -61,17 +63,22 @@ const backHome = async () => {
   await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
 };
 // Open on the selected theme opens it in the editor.
-const openTheme = async (name) => {
+// A theme opens in Easy every time; the steps below work in Advanced (the tabs) unless they ask for another level.
+const openTheme = async (name, level = 'advanced') => {
   await selectTheme(name);
   await page.locator('.st-detail .st-open').click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
+  if (level) await toLevel(level);
 };
+const toLevel = async (level) => { await page.locator(`[data-level="${level}"]`).click().catch(() => {}); await sleep(200); };
 const editor = async () => { await goto('/admin/simplify-themes'); await openTheme(); };
-// Use for… › Me, Admins or Everyone on an opened theme: it applies at once.
+// Use for… › Me, Admins or Everyone on an opened theme, then Save: like every change it waits for Save (TH-B26).
 const useFor = async (who) => {
   await page.locator('.fi-header .fi-dropdown-trigger').first().click();
   await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${who}")`).first().click();
+  await settle(300);
+  await page.locator('.fi-header').getByRole('button', { name: 'Save', exact: true }).first().click();
   await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
 };
@@ -110,7 +117,7 @@ async function run(browser, viewport, scheme, saves) {
     await goto('/admin/simplify-themes');
     say('the Themes page opens', await page.locator('form.st').count() === 1, { url: page.url() });
     if (core && !phone) say('the page never scrolls (P-7)', await scrolls() <= 1, { overflow: await scrolls() });
-    // The overview: a card per theme (Simplify and Belzebub58 among them), light and dark side by side, who uses it,
+    // The overview: a card per theme (Simplify and Slate among them), light and dark side by side, who uses it,
     // and the theme this admin sees outlined.
     await page.waitForSelector('.st-card', { timeout: 10000 }).catch(() => {});
     const overview = await page.evaluate(() => {
@@ -123,7 +130,7 @@ async function run(browser, viewport, scheme, saves) {
         slots: [...document.querySelectorAll('.st-slot')].map((el) => el.dataset.slot + ': ' + el.querySelector('b').innerText.trim()), selected: [...document.querySelectorAll('.st-card.is-selected')].map((c) => c.dataset.themeCard),
         detail: document.querySelector('.st-detail')?.dataset.detail || null, preview: side.width > 200 && pv.height > 80, editor: !document.querySelector('.st-editor').hidden };
     });
-    say('Simplify, the standard look, is the first built-in card', overview.built[0] === 'Simplify' && overview.built.includes('Belzebub58'), { built: overview.built });
+    say('Simplify, the standard look, is the first built-in card', overview.built[0] === 'Simplify' && overview.built.includes('Slate'), { built: overview.built });
     // The home screen: what is in use now, then the panel's own themes and the built-in ones, with the selected
     // theme and its live preview in sight.
     say('the home screen has In use now, Your themes and Built in', overview.heads.slice(0, 3).join('|') === 'In use now|Your themes|Built in' && overview.slots.length === 3 && overview.own.length >= 3, overview);
@@ -138,7 +145,7 @@ async function run(browser, viewport, scheme, saves) {
       const room = await page.evaluate(() => { const form = document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
       say('on a phone the theme cards are centred, with room for the scroll bar', Math.abs(room.left - room.right) <= 2 && room.right >= 12, room);
     }
-    say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Belzebub58') && !overview.notInUse, overview);
+    say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Slate') && !overview.notInUse, overview);
     say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
     say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
     await shot('overview-themes');
@@ -176,8 +183,8 @@ async function run(browser, viewport, scheme, saves) {
       await page.locator('.st-wizard:not([hidden]) [data-wiz="template"]').waitFor({ timeout: 10000 }).catch(() => {});
       await settle(300);
       await page.locator('[data-wiz="template"]').click();
-      await page.locator('.st-tpl[data-template="Belzebub58"] .st-card-open').click();
-      await page.locator('.st-tpl[data-template="Belzebub58"].is-selected').waitFor({ timeout: 10000 }).catch(() => {});
+      await page.locator('.st-tpl[data-template="Slate"] .st-card-open').click();
+      await page.locator('.st-tpl[data-template="Slate"].is-selected').waitFor({ timeout: 10000 }).catch(() => {});
       await settle(300);
       const fromTpl = await page.evaluate(() => getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim());
       await page.locator('.st-wiz-next').click();
@@ -202,9 +209,15 @@ async function run(browser, viewport, scheme, saves) {
       await settle(300);
       say('the new theme is one of Your themes, no longer a draft', await page.locator(`.st-own .st-card[data-theme-card="${wizName}"]:not([data-draft])`).count() === 1 && await page.locator('.st-card[data-draft]').count() === 0);
     }
-    await openTheme();
-    // TH-B3: the editor opens on Colours, the tab most people come for.
-    say('the editor opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
+    await openTheme(undefined, null);
+    // Easy · Advanced · Developer: a theme opens in Easy, one page with a look, a colour, a font, a background and the sizes.
+    const easy = await page.evaluate(() => ({ level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, page: !!document.querySelector('.st-easy')?.offsetParent, tabs: !!document.querySelector('.st-tabs')?.offsetParent,
+      looks: document.querySelectorAll('.st-look').length, colours: document.querySelectorAll('.st-dot').length, steps: [...document.querySelectorAll('.st-easy h3')].map((h) => h.textContent.trim()) }));
+    say('a theme opens in Easy: a look, a colour, a font and a background, no tabs', easy.level === 'easy' && easy.page && !easy.tabs && easy.looks >= 1 && easy.colours === 9 && easy.steps.length >= 4, easy);
+    await shot('editor-easy');
+    await toLevel('advanced');
+    // TH-B3: Advanced opens on Colours, the tab most people come for.
+    say('Advanced opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
     // The name belongs to the whole theme: one field above the tabs, no tab of its own.
     const named = await page.evaluate(() => { const field = document.querySelector('#st-name'), bar = document.querySelector('.st-bar'); return { above: !!field && !!bar && field.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1, tabs: [...document.querySelectorAll('.st-tab')].map((t) => t.innerText.trim()) }; });
     say('the name is above the tabs, not a tab', named.above && !named.tabs.includes('Name') && named.tabs[0] === 'Colours', named);
@@ -231,8 +244,105 @@ async function run(browser, viewport, scheme, saves) {
         const order = await page.evaluate(() => [...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null) ? [...[...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null).querySelectorAll('h3')].map((h) => h.innerText.trim()) : []);
         say('Background ends with the effect, after the pictures', order.indexOf('Effect') > order.indexOf('Your pictures') && order.indexOf('Your pictures') > -1 && order.indexOf('Effect') === order.length - 1, { order });
       }
+      if (tab === 'cards') {
+        say('Offline servers offers Coloured picture', await page.locator('button', { hasText: 'Coloured picture' }).count() > 0 || !(await page.locator('.st-field', { hasText: 'Offline servers' }).first().isVisible().catch(() => false)));
+        // Jeroen 14-12: Standard (as it was) first and chosen, then Red and Own colour.
+        const label = page.locator('.st-field', { hasText: 'Offline label' }).locator('button');
+        say('the Offline label is Standard, or red or an own colour', await label.count() === 3 && (await label.first().textContent()).trim() === 'Standard');
+        if (saves) {
+          // Card layout: an own layout shows a sample card; a part is dragged with guide lines, hidden with its eye, and
+          // kept from a side in half percents. Save (further on) puts it on the panel where the core has the part classes.
+          await page.locator('.st-cl-mode-own').click();
+          await page.locator('[data-cl-start="neon"]').click();
+          await sleep(200);
+          say('Own layout shows the sample card, Neon offline its large label', await page.locator('.st-cl-card').isVisible() && await page.locator('.st-cl-status.is-neon').isVisible());
+          await page.locator('[data-cl-eye="dot"]').click();
+          say('the eye hides a part', !(await page.locator('.st-cl-p[data-part="dot"]').isVisible()));
+          await page.locator('[data-cl-eye="dot"]').click();
+          if (!phone) {
+            // The clicks above scrolled the editor: bring the sample card back under the pointer first.
+            await page.locator('.st-cl-card').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+            await sleep(200);
+            const card = await page.locator('.st-cl-card').boundingBox(), title = await page.locator('.st-cl-p[data-part="title"]').boundingBox();
+            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
+            await page.mouse.down();
+            await page.mouse.move(card.x + card.width / 2 + 3, card.y + card.height * .3, { steps: 6 });
+            const guides = await page.locator('.st-cl-guide').count();
+            await page.mouse.up();
+            const place = await page.locator('.st-cl-p[data-part="title"]').getAttribute('style') || '';
+            say('a dragged part catches the middle line and is kept in half percents', guides >= 1 && /left:\s*50%/.test(place) && await page.locator('.st-cl-guide').count() === 0, { guides, place });
+          }
+          await shot('editor-card-layout');
+          // Back to the top, so the next tab is checked where a person finds it.
+          await scrollEditorTo(0);
+          await sleep(200);
+        }
+      }
       await shot(`editor-${tab}`);
     }
+    // Developer: the theme's own CSS (Jeroen 14-12), with and without Simplify, and the CSS the options make, read only.
+    await toLevel('developer');
+    const field = page.locator('textarea.st-css');
+    say('Developer has a code field you can type in', (await field.isVisible()) && (await field.isEditable()) && !(await page.locator('.st-tabs').isVisible()));
+    // Jeroen 14-12: Developer shows what you type at once, in the panel itself, and keeps nothing until Save.
+    // Pelican forbids every frame; Simplify allows the panel's own, so the example comes with Simplify.
+    if (core) {
+      const typed = await field.inputValue();
+      const inFrame = (fn, arg) => page.locator('.st-live-frame').evaluate((el, [code, value]) => { const doc = el.contentDocument; return doc && doc.body ? new Function('doc', 'value', 'return (' + code + ')(doc, value)')(doc, value) : null; }, [fn.toString(), arg]).catch(() => null);
+      let framed = false;
+      for (let i = 0; i < 40 && !framed; i++) { framed = await inFrame((doc) => !!doc.getElementById('simplify-themes-css') && doc.readyState === 'complete'); if (!framed) await sleep(500); }
+      if (phone) { await page.locator('.st-peek').click(); await sleep(400); }
+      await field.fill(typed + '\nbody { outline-color: rgb(1, 2, 3); }');
+      await sleep(300);
+      const live = await inFrame((doc) => ({ colour: getComputedStyle(doc.body).outlineColor, options: (doc.getElementById('simplify-themes') || {}).textContent.length > 0, page: doc.location.pathname }));
+      say('Developer shows the CSS you type at once in the panel itself', framed && !!live && live.colour === 'rgb(1, 2, 3)' && live.options, { framed, live });
+      await shot('editor-developer-live');
+      if (core) {
+        // Pick in the example: a click on a part of the panel gives its name and starts a rule for it.
+        const names = await page.evaluate(() => Alpine.$data(document.querySelector('form.st')).hooks.blocks.flatMap((b) => [b.class, ...b.parts.map((p) => p.class)]).map((c) => c.replace(/^\./, '')));
+        const target = await inFrame((doc, list) => {
+          // A part that is in sight and on top in the frame, so the pointer really lands on it.
+          const view = doc.defaultView;
+          for (const name of list) for (const el of doc.querySelectorAll('.' + name)) {
+            const box = el.getBoundingClientRect(), x = box.left + box.width / 2, y = box.top + box.height / 2;
+            if (!box.width || !box.height || x < 0 || y < 0 || x > view.innerWidth || y > view.innerHeight) continue;
+            const hit = doc.elementFromPoint(x, y);
+            if (hit && (hit === el || el.contains(hit))) { el.setAttribute('data-st-pick', '1'); return name; }
+          }
+          return null;
+        }, names);
+        await page.locator('.st-live-pick').click();
+        const beforePick = await field.inputValue();
+        const clicked = target ? await page.frameLocator('.st-live-frame').locator('[data-st-pick]').first().click({ timeout: 8000 }).then(() => true).catch((error) => String(error.message).slice(0, 160)) : false;
+        await sleep(300);
+        const afterPick = await field.inputValue();
+        say('Pick in the example gives the name of the part you click', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick) && (await page.locator('.st-live-pick').getAttribute('aria-pressed')) === 'false', { target, clicked, added: afterPick.slice(beforePick.length) });
+      }
+      if (phone) { await page.locator('.st-close').click(); await sleep(300); }
+      await field.fill(typed);
+      // On a phone the example is the sheet: the editor keeps the whole width.
+      const wide = await page.evaluate(() => Math.round(document.querySelector('textarea.st-css').getBoundingClientRect().width / innerWidth * 100));
+      say('with the live example the CSS field keeps its room', phone ? wide >= 80 : wide >= 25, { wide });
+    } else say('without Simplify Developer says the live example needs it', await page.locator('.st-live-needs').isVisible() && await page.locator('.st-live-frame').count() === 0);
+    await page.locator('.st-made-show').click();
+    const made = await page.locator('.st-made-css').waitFor({ state: 'visible', timeout: 10000 }).then(() => page.locator('.st-made-css').textContent()).catch(() => '');
+    say('Developer shows the CSS the options make', made.includes('--') && made.includes('{'), { made: made.slice(0, 120) });
+    if (core) {
+      // The names Simplify keeps stable (its add-on API 17), per page; a click writes a rule for that name.
+      const before = await field.inputValue();
+      await page.locator('[data-hooks-page="overview"]').click();
+      await page.locator('.st-hooks-find').fill('part-status');
+      await sleep(200);
+      const row = page.locator('.st-hook[data-hook="ps-server-card"] .st-hook-row');
+      const rows = await row.count();
+      // In the middle of the screen, clear of the bar with Save at its foot.
+      if (rows) { await row.first().evaluate((el) => el.scrollIntoView({ block: 'center' })); await row.first().click(); }
+      say('Developer lists Simplify\'s names per page, and a click writes a rule for one', rows === 1 && (await field.inputValue()).includes('.ps-card-part-status {'), { rows });
+      await field.fill(before);
+      await page.locator('.st-hooks-find').fill('');
+    }
+    await shot('editor-developer');
+    await toLevel('advanced');
     if (phone) {
       await page.locator('.st-peek').click();
       await sleep(400);
@@ -280,6 +390,7 @@ async function run(browser, viewport, scheme, saves) {
         await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
         await editor();
         const panel = await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '');
+        say('Save puts an own card layout on the panel, where Simplify has a class for every part', !panel.includes('ps-card-part-') || panel.includes('.ps-card-part-status.ps-card-part-status'), { has: panel.includes('ps-card-part-') });
         say('Save puts the part\'s corners and the button style on the panel', panel.includes('--ps-radius-btn:999px') && panel.includes('.ps-btn.is-primary{background:transparent'), { has: panel.includes('--ps-radius-btn') });
         // A button of the core itself: by the core's token where it has one (add-on API 13), by the add-on's own rule on an older core.
         const real = await page.evaluate(() => { const b = document.querySelector('.ps-btn:not(.is-sm)'); return b ? getComputedStyle(b).borderTopLeftRadius : null; });
@@ -345,7 +456,8 @@ async function run(browser, viewport, scheme, saves) {
       await field.waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
       await sleep(300);
       await field.setInputFiles({ name: 'harbour.png', mimeType: 'image/png', buffer: png }).catch(() => {});
-      const uploaded = await page.locator('.fi-modal .filepond--item[data-filepond-item-state="processing-complete"]').waitFor({ timeout: 20000 }).then(() => true).catch(() => false);
+      // The first upload of a run takes 10 to 20 seconds on the CI's one PHP process; 20 was too tight.
+      const uploaded = await page.locator('.fi-modal .filepond--item[data-filepond-item-state="processing-complete"]').waitFor({ timeout: 45000 }).then(() => true).catch(() => false);
       say('a picture reaches the upload field', uploaded, uploaded ? undefined : await page.evaluate(() => ({ modals: document.querySelectorAll('.fi-modal').length, fields: document.querySelectorAll('.fi-modal input.filepond--browser').length, items: [...document.querySelectorAll('.filepond--item')].map((el) => el.getAttribute('data-filepond-item-state')), status: [...document.querySelectorAll('.filepond--file-status-main')].map((el) => el.textContent.trim()) })));
       await page.locator('.fi-modal-footer-actions button[type="submit"]:visible, .fi-modal-footer-actions button:visible').first().click().catch(() => {});
       await field.waitFor({ state: 'detached', timeout: 10000 }).catch(() => {});
@@ -449,7 +561,7 @@ async function run(browser, viewport, scheme, saves) {
     const grey = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gray-400').trim());
     const chroma = parseFloat((grey.match(/^oklch\(\s*[\d.]+%?\s+([\d.]+)/) || [])[1]);
     say('the panel\'s greys stay grey', !(chroma > .085), { grey });
-    // TH-B25: a piece of Simplify without a dark class of its own (the console's title row) follows the page, so its
+    // TH-B27: a piece of Simplify without a dark class of its own (the console's title row) follows the page, so its
     // text is never the light theme's dark ink on a dark card.
     const piece = await page.evaluate(() => {
       const el = Object.assign(document.createElement('div'), { className: 'ps-ui' });
@@ -460,7 +572,7 @@ async function run(browser, viewport, scheme, saves) {
       return out;
     });
     say('a piece without its own dark class takes the page\'s colours', piece.piece === piece.page, piece);
-    // TH-B26: a page without the dashboard (the Create server popup is one) gets the theme's accent with text that
+    // TH-B28: a page without the dashboard (the Create server popup is one) gets the theme's accent with text that
     // reads on it. Measured on a page of that kind made here: the same document, without the dashboard in it.
     const popup = await page.evaluate(async () => {
       const frame = Object.assign(document.createElement('iframe'), { style: 'position:fixed;width:10px;height:10px;opacity:0' });
@@ -516,7 +628,7 @@ async function hubShots(browser) {
   }
 }
 
-// Belzebub58, the built-in theme after a beta tester's overview: used for everyone, then the overview with five
+// Slate, the built-in theme after a beta tester's overview: used for everyone, then the overview with five
 // servers that have their own pictures (the test panel has none: cards in the core's own markup, art drawn here). At
 // twice the pixels (belzebub58-*.png); afterwards the theme everyone had before comes back.
 const SERVERS = [
@@ -538,7 +650,7 @@ async function belzebubShots(browser) {
       await login();
       await goto('/admin/simplify-themes');
       const before = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
-      await openTheme('Belzebub58');
+      await openTheme('Slate');
       say('a built-in theme opens read-only', await page.locator('fieldset.st-edit[disabled]').count() === 1);
       // TH-B23: a theme that cannot be changed says so above the editor, with Duplicate as the way out, and its
       // controls look locked instead of live.
@@ -563,10 +675,10 @@ async function belzebubShots(browser) {
         const h3 = on.querySelector('.ps-card-title-row h3').getBoundingClientRect();
         return { on: look(on), off: look(off), players, title: { width: Math.round(h3.width), height: Math.round(h3.height), text: on.querySelector('h3').textContent }, bg: getComputedStyle(document.body).backgroundColor };
       }, [SERVERS, SERVERS.map((sv, i) => art(sv[5], sv[6], i))]);
-      say('Belzebub58: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
-      say('Belzebub58: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
-      say('Belzebub58: the player count sits top left, where the icon was', !!cards.players && cards.players.left < 30 && cards.players.top < 30 && cards.players.icon === 'hidden', cards.players);
-      say('Belzebub58: no name on the card, the banner shows it (still there for screen readers)', !!cards.title && cards.title.width <= 1 && cards.title.height <= 1 && cards.title.text === 'Enshrouded', cards.title);
+      say('Slate: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
+      say('Slate: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
+      say('Slate: the player count sits top left, where the icon was', !!cards.players && cards.players.left < 30 && cards.players.top < 30 && cards.players.icon === 'hidden', cards.players);
+      say('Slate: no name on the card, the banner shows it (still there for screen readers)', !!cards.title && cards.title.width <= 1 && cards.title.height <= 1 && cards.title.text === 'Enshrouded', cards.title);
       await sleep(800);
       await page.screenshot({ path: path.join(out, `belzebub58-${scheme}.png`) });
       await goto('/admin/simplify-themes');

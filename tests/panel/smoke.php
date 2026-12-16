@@ -94,7 +94,7 @@ $admin->syncRoles(Role::getRootAdmin());
 $member = person('smoke-themes-member');
 $simplify = class_exists('Simplify\Core\SimplifyPlugin');
 
-step('the Themes page renders for a root admin and adds the ready-made and built-in themes once', function () use ($admin) {
+step('the Themes page renders for a root admin and adds the ready-made and built-in themes once', function () use ($admin, $simplify) {
     $url = Themes::getUrl(panel: 'admin');
     $response = visit($admin, $url);
     must($response->getStatusCode() === 200, 'HTTP '.$response->getStatusCode().' at '.$url);
@@ -103,10 +103,14 @@ step('the Themes page renders for a root admin and adds the ready-made and built
     must(str_contains($html, 's-fit') && str_contains($html, 'data-simplify-unsaved="data"'), 'the editor is not s-fit or has no unsaved guard');
     // TH-B4: the fonts and pictures are no argument of x-data, so an upload does not start the editor again.
     must((bool) preg_match('/x-data="simplifyThemes\((true|false)\)"/', $html), 'the editor\'s x-data holds more than the core flag');
+    // Easy · Advanced · Developer: Easy's page and the theme's own CSS are in the editor; the switch comes with an open theme.
+    must(substr_count($html, 'data-level="') === 0 && str_contains($html, 'class="st-easy"') && str_contains($html, 'st-made-show'), 'the editor has no Easy page or Developer CSS, or shows the level switch without an open theme');
+    // Server cards › Card layout: every part of a card has its settings (with Simplify only).
+    must(! $simplify || (str_contains($html, 'data-cl-start="neon"') && substr_count($html, 'data-cl-props=') === count(Theme::CARD_PARTS)), 'the card layout editor does not show every part');
     must(DB::table(Store::THEMES)->count() === 5, 'the ready-made and built-in themes were not added: '.DB::table(Store::THEMES)->count());
     visit($admin, $url);
     must(DB::table(Store::THEMES)->count() === 5, 'the themes were added twice');
-    must(DB::table(Store::THEMES)->where('builtin', 'belzebub58')->value('name') === 'Belzebub58', 'Belzebub58 is not built in');
+    must(DB::table(Store::THEMES)->where('builtin', 'belzebub58')->value('name') === 'Slate', 'Slate (key belzebub58) is not built in under its ordinary name (TH-B25)');
     // The overview: a card per theme, Simplify's own look among them, no editor bar asking to make one the default.
     must(substr_count($html, 'data-theme-card=') === 6 && str_contains($html, 'data-theme-card="Simplify"') && ! str_contains($html, 'Not in use'), 'the overview does not show every theme as a card');
     // Nothing from another site: the fonts come from the panel itself.
@@ -138,6 +142,25 @@ step('a change saves only with Save, checked value by value', function () use ($
     $page->set('data.name', '')->call('save')->assertHasErrors(['data.name']);
 });
 
+step('Easy › Pick a look changes the open theme only after Save; Developer reads the CSS the options make', function () use ($admin) {
+    admin();
+    $id = collect(Store::themes())->firstWhere('builtin', null)['id'];
+    $before = Store::find($id);
+    $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
+    $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id)->call('look', $slate['id']);
+    must(substr_count($page->html(), 'data-level="') === 3, 'an open theme has no switch with three levels');
+    // Pelican forbids every frame; Simplify allows the panel's own, so the live example comes with Simplify.
+    $simplify = class_exists('Simplify\Core\SimplifyPlugin');
+    must(str_contains($page->html(), 'data-live-page="overview"') === $simplify && str_contains($page->html(), 'st-live-needs') === ! $simplify, 'Developer has no live example of the panel with Simplify, or shows one without it');
+    must($page->get('data.theme.dark.bg') === $slate['data']['dark']['bg'] && $page->get('data.name') === $before['name'], 'a look was not taken over, or it changed the name');
+    Store::flush();
+    must(Store::find($id)['data'] === $before['data'], 'a look was stored before Save');
+    $css = $page->instance()->optionCss(['css' => '.own{color:red}', 'text_scale' => 110] + $slate['data']);
+    must(str_contains($css, '--ps-') && ! str_contains($css, '.own{') && ! str_contains($css, '<'), 'the CSS the options make is missing, or holds the theme\'s own CSS');
+    $locked = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $slate['id'])->call('look', 0);
+    must($locked->get('data.theme.dark.bg') === $slate['data']['dark']['bg'], 'a built-in theme took another look');
+});
+
 step('switching themes with unsaved changes asks to save first', function () use ($admin) {
     admin();
     $before = collect(Store::themes())->firstWhere('builtin', null)['id'];
@@ -152,23 +175,28 @@ step('switching themes with unsaved changes asks to save first', function () use
     must(DB::table(Store::THEMES)->count() === $count, 'Duplicate ran over unsaved changes');
 });
 
-step('Use for applies at once; own pick, then admins, then everyone', function () use ($admin, $member) {
+step('Use for waits for Save (TH-B26); own pick, then admins, then everyone', function () use ($admin, $member) {
     admin();
     $own = collect(Store::themes())->where('builtin', null)->pluck('id')->values();
     [$a, $b] = [$own[0], $own[1]];
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $a);
+    $before = Store::settings()['default'];
     $page->callAction('use_everyone');
     Store::flush();
-    must(Store::settings()['default'] === $a, 'Use for › Everyone did not set the theme for everyone');
-    $page->callAction('use_admins');
+    // Stable check 13-12: Use for › Everyone applied at once under "Only the preview changes until you save".
+    must(Store::settings()['default'] === $before && $page->get('data.use.everyone') === true, 'Use for › Everyone was stored without Save');
+    $page->call('save');
+    Store::flush();
+    must(Store::settings()['default'] === $a, 'Use for › Everyone and Save did not set the theme for everyone');
+    $page->callAction('use_admins')->call('save');
     Store::flush();
     must(Store::settings()['admins'] === $a, 'Use for › Admins did not set the theme for admins');
-    $page->callAction('use_admins');
+    $page->callAction('use_admins')->call('save');
     Store::flush();
     must(Store::settings()['admins'] === null, 'Use for › Admins does not turn off');
     Store::saveAdmins($b);
     must(Store::activeId($admin) === $b && Store::activeId($member) === $a, 'admins and everyone do not see their own theme');
-    $page->call('back')->call('edit', 0)->callAction('use_me');
+    $page->call('back')->call('edit', 0)->callAction('use_me')->call('save');
     Store::flush();
     must(Store::activeId($admin) === 0 && Store::active($admin) === null, 'the own pick does not come first');
     // The cards say who uses what; the theme this admin sees is outlined.
@@ -259,7 +287,7 @@ step('the default theme is on every page, login included; Simplify\'s look adds 
     Store::saveSettings(null, false);
     must(! str_contains(visit(null, '/login')->getContent(), 'id="simplify-themes"'), "Simplify's own look adds a style block");
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', collect(Store::themes())->firstWhere('builtin', null)['id']);
-    $page->callAction('use_everyone');
+    $page->callAction('use_everyone')->call('save');
     Store::flush();
     must(Store::settings()['default'] === $page->get('themeId'), 'Make default did not set the default');
     // Livewire::actingAs signed the admin in: a guest sees the login page, a signed-in admin is sent on from it.
@@ -399,7 +427,7 @@ step('the add-on is tagged and offers My theme while people may pick', function 
     Store::saveSettings(null, false);
     must($addon->overviewDefaults($member) === [], 'Simplify\'s own look sets an overview layout');
     Store::saveSettings((int) DB::table(Store::THEMES)->where('builtin', 'belzebub58')->value('id'), false);
-    must($addon->overviewDefaults($member) === ['fullWidth' => true, 'columns' => '4', 'cardWidth' => 'wide', 'showGame' => false], 'Belzebub58 does not start the overview full width with 4 wide columns and without the game badge');
+    must($addon->overviewDefaults($member) === ['fullWidth' => true, 'columns' => '4', 'cardWidth' => 'wide', 'showGame' => false], 'Slate does not start the overview full width with 4 wide columns and without the game badge');
     // The colour of Simplify's emails ("Default theme" under Settings › Emails): the main button of the theme for everyone.
     must(strtolower(Theme::button(Store::active(null)['data'], 'light')) === $addon->mailAccent(), 'the emails do not get the main button colour of the theme for everyone');
     Store::saveSettings(null, false);
