@@ -552,6 +552,22 @@ async function run(browser, viewport, scheme, saves) {
       say('menu groups, health bar and bottom bar wear the heading font', !!fonts.heading && fonts.group === fonts.heading && fonts.tabbar === fonts.heading && (fonts.health === null || fonts.health === fonts.heading), fonts);
       await shot('admin-menu');
     }
+    if (core) {
+      // TH-B29: over the default theme's gradient the Admin menu is a card like the page beside it on a computer:
+      // the same fill, the same top and height, and the breadcrumb's icon inside the page's card, not on its edge.
+      await goto('/admin');
+      await sleep(900);
+      const menu = await page.evaluate(() => {
+        const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { x: Math.round(r.x), y: Math.round(r.y), h: Math.round(r.height), fill: s.backgroundColor, edge: s.borderTopWidth, shadow: s.textShadow }; };
+        return { side: box('.ps-admin-side > .ps-host-side'), card: box('.fi-layout > .fi-main-ctn'), icon: box('.ps-admin-crumb svg') };
+      });
+      if (phone) say('on a phone the Admin menu is not a card beside the page', !menu.side || menu.side.edge !== '1px' || menu.side.y !== menu.card?.y, menu);
+      else {
+        say('the Admin menu is a card like the page beside it', !!menu.side && !!menu.card && menu.side.fill === menu.card.fill && menu.side.fill !== 'rgba(0, 0, 0, 0)' && menu.side.edge === '1px' && menu.side.y === menu.card.y && menu.side.h === menu.card.h && menu.side.shadow === 'none', menu);
+        say('the breadcrumb\'s icon sits inside the page\'s card', !!menu.icon && !!menu.card && menu.icon.x >= menu.card.x + 12, menu);
+        await shot('admin-menu-card');
+      }
+    }
     // The ready-made default (checks.yml) on the pages everyone sees.
     await goto('/');
     say('the overview opens with the default theme', await page.locator('style#simplify-themes').count() === 1);
@@ -561,6 +577,33 @@ async function run(browser, viewport, scheme, saves) {
     const grey = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--gray-400').trim());
     const chroma = parseFloat((grey.match(/^oklch\(\s*[\d.]+%?\s+([\d.]+)/) || [])[1]);
     say('the panel\'s greys stay grey', !(chroma > .085), { grey });
+    // TH-B27: a piece of Simplify without a dark class of its own (the console's title row) follows the page, so its
+    // text is never the light theme's dark ink on a dark card.
+    const piece = await page.evaluate(() => {
+      const el = Object.assign(document.createElement('div'), { className: 'ps-ui' });
+      document.body.append(el);
+      const ink = (node) => getComputedStyle(node).getPropertyValue('--ps-ink').trim();
+      const out = { page: ink(document.documentElement), piece: ink(el) };
+      el.remove();
+      return out;
+    });
+    say('a piece without its own dark class takes the page\'s colours', piece.piece === piece.page, piece);
+    // TH-B28: a page without the dashboard (the Create server popup is one) gets the theme's accent with text that
+    // reads on it. Measured on a page of that kind made here: the same document, without the dashboard in it.
+    const popup = await page.evaluate(async () => {
+      const frame = Object.assign(document.createElement('iframe'), { style: 'position:fixed;width:10px;height:10px;opacity:0' });
+      document.body.append(frame);
+      const doc = frame.contentDocument, sheet = document.getElementById('simplify-themes');
+      doc.documentElement.className = document.documentElement.className;
+      doc.head.append(Object.assign(doc.createElement('style'), { textContent: sheet ? sheet.textContent : '' }));
+      const s = frame.contentWindow.getComputedStyle(doc.documentElement), out = { accent: s.getPropertyValue('--ps-accent').trim(), on: s.getPropertyValue('--ps-on-accent').trim() };
+      frame.remove();
+      const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b; };
+      if (/^#[0-9a-f]{6}$/i.test(out.accent) && /^#[0-9a-f]{6}$/i.test(out.on)) { const [a, b] = [lum(out.accent), lum(out.on)].sort((x, y) => y - x); out.contrast = Math.round((a + .05) / (b + .05) * 10) / 10; }
+      return out;
+    });
+    // The better of dark and white text is never under 4.3:1, whatever the accent; white on Forest's green was 1.9:1.
+    say('a page without the dashboard gets the accent with text that reads on it', popup.contrast >= 4.3, popup);
     say('the panel wears the saved gradient', await page.evaluate(() => getComputedStyle(document.documentElement).backgroundImage.includes('gradient')));
     // Behind everything: the middle of the page is never the effect's canvas, so every click still lands.
     say('the effect never covers what people click', await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id !== 'simplify-themes-fx'));

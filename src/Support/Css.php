@@ -16,9 +16,12 @@ final class Css
 
     private const DENSITY = ['compact' => .85, 'normal' => 1.0, 'roomy' => 1.1];
 
-    private const LIGHT = ':root:root:root:not(.dark), :root:root :is(.ps, .ps-ui):not(.dark)';
+    // A piece of Simplify inside the page (the console's title row, a popup's layer) often has no dark class of its
+    // own. It takes the page's palette: the light one only in a light page, the dark one anywhere in a dark page.
+    // The pieces are named because the core gives them colours of their own when a theme is active (TH-B27).
+    private const LIGHT = ':root:root:root:not(.dark), :root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)';
 
-    private const DARK = ':root:root:root.dark, :root:root :is(.ps, .ps-ui).dark';
+    private const DARK = ':root:root:root.dark, :root:root.dark :is(.ps, .ps-ui), :root:root :is(.ps, .ps-ui).dark';
 
     /**
      * @param  array<string, mixed>  $t  a clean theme
@@ -64,8 +67,15 @@ final class Css
         $css .= self::rule(':root:root:root, :root:root :is(.ps, .ps-ui)', $shared);
         $css .= self::rule(self::LIGHT, self::palette($t, 'light'));
         $css .= self::rule(self::DARK, self::palette($t, 'dark'));
+        // A page without the dashboard (the Create server popup, an add-on without the core) has no accent of
+        // Simplify's own: the core leaves it empty there, and an add-on's fallback puts white text on Filament's
+        // primary, which is too light to read on a light accent. Such a page gets the theme's accent of its mode and
+        // the text colour that reads on it (TH-B28). The dashboard keeps its own accents per server and group.
+        foreach (['light' => ':not(.dark)', 'dark' => '.dark'] as $mode => $is) {
+            $css .= self::rule(':root:root:root:root'.$is.':not(:has(.ps))', ['--ps-accent' => $t[$mode]['accent'], '--ps-on-accent' => Colour::on($t[$mode]['accent'])]);
+        }
         // OLED keeps its pure black background and darker cards, as in the core.
-        $css .= self::rule(':root:root:root.ps-oled.dark, :root.ps-oled:root :is(.ps, .ps-ui).dark', ['--ps-bg' => '#000', '--ps-field' => '#0a0a0c']);
+        $css .= self::rule(':root:root:root.ps-oled.dark, :root.ps-oled:root.dark :is(.ps, .ps-ui), :root.ps-oled:root :is(.ps, .ps-ui).dark', ['--ps-bg' => '#000', '--ps-field' => '#0a0a0c']);
 
         if ($t['head'] !== 'inter') {
             $css .= ':is(h1, h2, h3, .fi-header-heading, .fi-section-header-heading, .fi-modal-heading){font-family:'.Fonts::stack($t['head'], $names).'}';
@@ -203,6 +213,18 @@ final class Css
             $css .= 'html.ps-shell'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn{background:var(--ps-surface) !important;border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))}'
                 .'html.ps-shell-menu'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn::before,html.ps-shell-menu'.$is.':not(.ps-frame) .fi-main .fi-header{background:var(--ps-surface) !important'.$blur.'}'
                 .'html'.$is.'{--st-band:var(--ps-surface)}';
+            // On a computer the Admin menu beside that card is a card of the same kind, glass included: without one
+            // it floated over the picture and seemed to start higher than the page beside it (TH-B29). Its text lies
+            // on the card then, so it needs no edge in the background's colour. The breadcrumb, which hung over the
+            // page's left edge to line up with tables, moves inside the card's own room.
+            $menu = 'html.ps-shell-menu'.$is.':not(.ps-frame) .ps-admin-side';
+            $css .= '@media (min-width:761px){'
+                .$menu.'>.ps-host-side{background:var(--ps-surface);border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))'.$blur.'}'
+                .$menu.' .ps-host-side-scroll{padding:8px}'
+                .$menu.','.$menu.' .ps-host-side{text-shadow:none}'
+                .$menu.' :is(svg,img){filter:none}'
+                .'html.ps-shell-menu'.$is.':not(.ps-frame) .ps-admin-crumb.ps-admin-crumb{margin-inline-start:10px}'
+                .'}';
         }
 
         return $css;

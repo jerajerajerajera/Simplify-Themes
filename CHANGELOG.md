@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Fixed: over a picture or gradient the Admin menu floated loose beside the page's card. On a computer it is now a card
+  of the same kind, with the glass blur, and the breadcrumb sits inside the page's card instead of on its edge.
+- Fixed: with a theme whose console follows the theme (Forest, Paper), the console's title **Live console** and the
+  icons beside it were dark on a dark card in dark mode. They now take the dark colours.
+- Fixed: the **Create server** button in Server Maker's popup looked switched off with a theme that has a light accent
+  (Forest in dark mode): white text on light green. The popup now gets the theme's accent with text that reads on it.
+
 ## 2.0.0-rc.4
 
 - New: Easy, Advanced and Developer. A theme opens in Easy: a look, a colour, a font, a background and the sizes on one page. Advanced has every tab as before. Developer has your own CSS (the CSS tab moved here), the names Simplify keeps stable on each page, the CSS your options make, and a live example: the panel itself beside your CSS, showing what you type at once (nothing is kept until you save). With Pick in the example you click a part of the panel to get its name. The level only decides what the editor shows; a theme stays one set of values and looks the same.
