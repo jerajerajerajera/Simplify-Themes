@@ -213,6 +213,18 @@ final class Css
             $css .= 'html.ps-shell'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn{background:var(--ps-surface) !important;border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))}'
                 .'html.ps-shell-menu'.$is.':not(.ps-frame) .fi-layout>.fi-main-ctn::before,html.ps-shell-menu'.$is.':not(.ps-frame) .fi-main .fi-header{background:var(--ps-surface) !important'.$blur.'}'
                 .'html'.$is.'{--st-band:var(--ps-surface)}';
+            // On a computer the Admin menu beside that card is a card of the same kind, glass included: without one
+            // it floated over the picture and seemed to start higher than the page beside it (TH-B29). Its text lies
+            // on the card then, so it needs no edge in the background's colour. The breadcrumb, which hung over the
+            // page's left edge to line up with tables, moves inside the card's own room.
+            $menu = 'html.ps-shell-menu'.$is.':not(.ps-frame) .ps-admin-side';
+            $css .= '@media (min-width:761px){'
+                .$menu.'>.ps-host-side{background:var(--ps-surface);border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))'.$blur.'}'
+                .$menu.' .ps-host-side-scroll{padding:8px}'
+                .$menu.','.$menu.' .ps-host-side{text-shadow:none}'
+                .$menu.' :is(svg,img){filter:none}'
+                .'html.ps-shell-menu'.$is.':not(.ps-frame) .ps-admin-crumb.ps-admin-crumb{margin-inline-start:10px}'
+                .'}';
         }
 
         return $css;

@@ -552,6 +552,22 @@ async function run(browser, viewport, scheme, saves) {
       say('menu groups, health bar and bottom bar wear the heading font', !!fonts.heading && fonts.group === fonts.heading && fonts.tabbar === fonts.heading && (fonts.health === null || fonts.health === fonts.heading), fonts);
       await shot('admin-menu');
     }
+    if (core) {
+      // TH-B29: over the default theme's gradient the Admin menu is a card like the page beside it on a computer:
+      // the same fill, the same top and height, and the breadcrumb's icon inside the page's card, not on its edge.
+      await goto('/admin');
+      await sleep(900);
+      const menu = await page.evaluate(() => {
+        const box = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(), s = getComputedStyle(el); return { x: Math.round(r.x), y: Math.round(r.y), h: Math.round(r.height), fill: s.backgroundColor, edge: s.borderTopWidth, shadow: s.textShadow }; };
+        return { side: box('.ps-admin-side > .ps-host-side'), card: box('.fi-layout > .fi-main-ctn'), icon: box('.ps-admin-crumb svg') };
+      });
+      if (phone) say('on a phone the Admin menu is not a card beside the page', !menu.side || menu.side.edge !== '1px' || menu.side.y !== menu.card?.y, menu);
+      else {
+        say('the Admin menu is a card like the page beside it', !!menu.side && !!menu.card && menu.side.fill === menu.card.fill && menu.side.fill !== 'rgba(0, 0, 0, 0)' && menu.side.edge === '1px' && menu.side.y === menu.card.y && menu.side.h === menu.card.h && menu.side.shadow === 'none', menu);
+        say('the breadcrumb\'s icon sits inside the page\'s card', !!menu.icon && !!menu.card && menu.icon.x >= menu.card.x + 12, menu);
+        await shot('admin-menu-card');
+      }
+    }
     // The ready-made default (checks.yml) on the pages everyone sees.
     await goto('/');
     say('the overview opens with the default theme', await page.locator('style#simplify-themes').count() === 1);

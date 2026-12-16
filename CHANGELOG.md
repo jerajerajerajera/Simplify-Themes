@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: over a picture or gradient the Admin menu floated loose beside the page's card. On a computer it is now a card
+  of the same kind, with the glass blur, and the breadcrumb sits inside the page's card instead of on its edge.
 - Fixed: with a theme whose console follows the theme (Forest, Paper), the console's title **Live console** and the
   icons beside it were dark on a dark card in dark mode. They now take the dark colours.
 - Fixed: the **Create server** button in Server Maker's popup looked switched off with a theme that has a light accent

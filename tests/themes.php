@@ -93,13 +93,20 @@ $loud['grad']['dark']['mids'] = [50, 50, 50];
 $loudCss = Css::build($clean($loud), $url, [], []);
 check(str_contains($loudCss, 'html.dark :is(.ps-admin-side') && str_contains($loudCss, 'text-shadow:0 0 2px '.$loud['dark']['bg']), 'text on a loud dark gradient gets an edge in the dark background colour');
 check(! str_contains($loudCss, 'html:not(.dark) :is(.ps-admin-side'), 'a calm light gradient gets no edge');
-check(! str_contains($css, 'text-shadow') && ! str_contains($plain, 'text-shadow'), 'Ocean night and a plain background get no edge');
+// The menu card's own "text-shadow:none" (TH-B29) is no edge; an edge is a shadow in the background's colour.
+check(! str_contains($css, 'text-shadow:0 0') && ! str_contains($plain, 'text-shadow'), 'Ocean night and a plain background get no edge');
 check(str_contains($pic, 'html:not(.dark) :is(.ps-admin-side'), 'text over a picture with little fade gets an edge');
 check(str_contains($pic, 'html:root:not(.dark)::before') && str_contains($pic, 'html:root.dark::before') && str_contains($pic, 'blur(8px)'), 'a picture background is drawn behind everything, blurred');
 // TH-B6/B7: over a gradient or a picture the Admin page's box is a card, title band included; a plain one stays as the core draws it.
 check(str_contains($css, '.fi-main-ctn{background:var(--ps-surface) !important') && str_contains($pic, '.fi-main .fi-header{background:var(--ps-surface) !important'), 'over a gradient or picture the admin page is one card with its title band');
 check(! str_contains($plain, '--ps-console-card') && str_contains(Css::build($clean(['console' => 'follow']), $url, [], []), '--ps-console-card:#ffffff'), 'the console card and its command line get one colour');
 check(! str_contains($plain, 'fi-main-ctn'), 'over a plain background the admin page stays as Simplify draws it');
+// TH-B29: beside that card the Admin menu is a card of the same kind on a computer, glass included; never over a plain background.
+$menuCard = 'html.ps-shell-menu.dark:not(.ps-frame) .ps-admin-side>.ps-host-side{background:var(--ps-surface);border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))';
+$glassy = Css::build($clean(['bg' => 'gradient', 'bg_dark' => 'gradient', 'glass' => 30]), $url, [], []);
+check(str_contains($css, '@media (min-width:761px){'.$menuCard.'}') && str_contains($glassy, $menuCard.';backdrop-filter:blur(14px)}'), 'over a gradient or picture the admin menu is a card like the page, with the glass blur');
+check(str_contains($css, '.ps-admin-crumb.ps-admin-crumb{margin-inline-start:10px}') && str_contains($css, ':not(.ps-frame) .ps-admin-side .ps-host-side{text-shadow:none}'), 'the breadcrumb sits inside the card and the menu text needs no edge');
+check(! str_contains($plain, 'ps-host-side') && ! str_contains($plain, 'ps-admin-crumb'), 'over a plain background the admin menu and breadcrumb stay as Simplify draws them');
 // TH-B27: the light palette never reaches a piece inside a dark page (the console's title row has no dark class of its own).
 $forest = Css::build($clean(['console' => 'follow']), $url, [], []);
 check(preg_match('/(^|[},])\s*:root:root :is\(\.ps, \.ps-ui\):not\(\.dark\)/', $forest) !== 1 && str_contains($forest, ':root:root:not(.dark) :is(.ps, .ps-ui):not(.dark)') && str_contains($forest, ':root:root.dark :is(.ps, .ps-ui),'), 'a piece without its own dark class gets the page\'s palette, light or dark');
