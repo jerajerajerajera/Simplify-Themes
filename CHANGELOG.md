@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.5
+
 - Fixed: over a picture or gradient the Admin menu floated loose beside the page's card. On a computer it is now a card
   of the same kind, with the glass blur, and the breadcrumb sits inside the page's card instead of on its edge.
 - Fixed: with a theme whose console follows the theme (Forest, Paper), the console's title **Live console** and the
