@@ -63,7 +63,13 @@ final class ThemesAddon extends Addon
     /** "My theme" in the account menu itself on a Simplify before lookPages (1.5.5+, add-on API 4 to 18). */
     public function accountPages(User $user): array
     {
-        return defined(Addon::class.'::API') && (int) constant(Addon::class.'::API') >= 19 ? [] : self::myTheme();
+        return self::coreApi() >= 19 ? [] : self::myTheme();
+    }
+
+    /** The add-on API of the installed Simplify, read at run time; 0 without one. */
+    private static function coreApi(): int
+    {
+        return defined(Addon::class.'::API') ? (int) constant(Addon::class.'::API') : 0;
     }
 
     /** @return list<Button> */
