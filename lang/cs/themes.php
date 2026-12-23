@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Karty serverů',
     'tab_css' => 'CSS',
     'css_heading' => 'Vlastní CSS',
-    'css_help' => 'Vaše vlastní CSS, přidané po stylech tohoto motivu na každou stránku panelu, která ho používá, ne na přihlašovací stránku. Projeví se po Save. Až 50 KB; HTML se odstraní. Názvy tříd Simplify se mohou při aktualizaci změnit. Něco nefunguje? Přidejte k adrese ?nocss a uvidíte stránku bez něj.',
+    'css_help' => 'Vaše vlastní CSS, přidané po stylech tohoto motivu na každou stránku panelu, která ho používá, ne na přihlašovací stránku. Až 50 KB; HTML se odstraní. Něco nefunguje? Přidejte k adrese ?nocss a uvidíte stránku bez něj.',
     'level' => 'Úroveň',
     'level_easy' => 'Snadná',
     'level_advanced' => 'Pokročilá',

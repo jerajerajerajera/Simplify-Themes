@@ -179,7 +179,7 @@ return [
     'tab_cards' => '伺服器卡片',
     'tab_css' => 'CSS',
     'css_heading' => '自訂 CSS',
-    'css_help' => '你自己的 CSS，在使用此主題的每個面板頁面上加在主題樣式之後，不含登入頁。儲存（Save）後生效。最多 50 KB；HTML 會被移除。Simplify 的類別名稱可能在更新時改變。出問題了？在網址後加上 ?nocss 即可查看沒有它的頁面。',
+    'css_help' => '你自己的 CSS，在使用此主題的每個面板頁面上加在主題樣式之後，不含登入頁。最多 50 KB；HTML 會被移除。出問題了？在網址後加上 ?nocss 即可查看沒有它的頁面。',
     'level' => '層級',
     'level_easy' => '簡單',
     'level_advanced' => '進階',

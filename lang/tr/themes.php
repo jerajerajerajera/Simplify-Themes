@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Sunucu kartları',
     'tab_css' => 'CSS',
     'css_heading' => 'Özel CSS',
-    'css_help' => 'Kendi CSS\'iniz; temayı kullanan her panel sayfasına bu temanın stillerinden sonra eklenir, giriş sayfasına eklenmez. Save\'den sonra görünür. En fazla 50 KB; HTML kaldırılır. Simplify\'ın sınıf adları bir güncellemeyle değişebilir. Bir şey mi bozuldu? Sayfayı onsuz görmek için adrese ?nocss ekleyin.',
+    'css_help' => 'Kendi CSS\'iniz; temayı kullanan her panel sayfasına bu temanın stillerinden sonra eklenir, giriş sayfasına eklenmez. En fazla 50 KB; HTML kaldırılır. Bir şey mi bozuldu? Sayfayı onsuz görmek için adrese ?nocss ekleyin.',
     'level' => 'Düzey',
     'level_easy' => 'Kolay',
     'level_advanced' => 'Gelişmiş',

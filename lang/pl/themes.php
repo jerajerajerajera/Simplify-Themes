@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Karty serwerów',
     'tab_css' => 'CSS',
     'css_heading' => 'Własny CSS',
-    'css_help' => 'Twój własny CSS, dodawany po stylach tego motywu na każdej stronie panelu, która go używa, nie na stronie logowania. Widoczny po Save. Do 50 KB; HTML jest usuwany. Nazwy klas Simplify mogą się zmienić w aktualizacji. Coś się zepsuło? Dodaj ?nocss do adresu, aby zobaczyć stronę bez niego.',
+    'css_help' => 'Twój własny CSS, dodawany po stylach tego motywu na każdej stronie panelu, która go używa, nie na stronie logowania. Do 50 KB; HTML jest usuwany. Coś się zepsuło? Dodaj ?nocss do adresu, aby zobaczyć stronę bez niego.',
     'level' => 'Poziom',
     'level_easy' => 'Łatwy',
     'level_advanced' => 'Zaawansowany',

@@ -45,6 +45,7 @@
 
     <form wire:submit="save" data-simplify-unsaved="data" class="st s-fit {{ $core ? 'st-core' : 'st-pelican' }}" data-view="{{ $wizard ? 'wizard' : ($editing ? 'editor' : 'home') }}"
         x-data="simplifyThemes(@js($core))" x-on:simplify-themes-opened.window="$nextTick(() => remember())" x-on:simplify-themes-uploaded.window="uploaded($event.detail)"
+        x-on:simplify-themes-use.window="useFor($event.detail.who)" x-on:simplify-themes-reset.window="change(() => { data.theme = clone(lib.simplify); })"
         x-on:simplify-themes-wizard.window="$nextTick(() => wizReset($event.detail.keep))">
         <script type="application/json" class="st-lib">@json($lib)</script>
         @php
@@ -236,7 +237,7 @@
                         <div class="st-looks">
                             @foreach ($cards as $card)
                                 @unless ($card['draft'] || $card['id'] === (int) $this->themeId)
-                                    <button type="button" class="st-look" data-look="{{ $card['name'] }}" wire:click="look({{ $card['id'] }})" wire:key="look-{{ $card['id'] }}">{!! $mini($card['data']) !!}<b>{{ $card['name'] }}</b></button>
+                                    <button type="button" class="st-look" data-look="{{ $card['name'] }}" x-on:click="takeLook({{ $card['id'] }})" wire:key="look-{{ $card['id'] }}">{!! $mini($card['data']) !!}<b>{{ $card['name'] }}</b></button>
                                 @endunless
                             @endforeach
                         </div>
@@ -267,7 +268,7 @@
                                 <button type="button" class="st-choice" data-easy-bg="{{ $kind }}" x-on:click="easyBg('{{ $kind }}')" :aria-pressed="easyBgNow() === '{{ $kind }}'" @if ($kind === 'image') :disabled="lib.images.length === 0" @endif><b>{{ $t($label) }}</b></button>
                             @endforeach
                         </div>
-                        <button type="button" class="st-btn st-easy-upload" x-show="lib.images.length === 0" x-on:click="$wire.mountAction('uploadImage', { dark: false })"><x-filament::icon icon="tabler-upload" class="st-i" />{{ $t('image_upload') }}</button>
+                        <button type="button" class="st-btn st-easy-upload" x-on:click="$wire.mountAction('uploadImage', { dark: false })"><x-filament::icon icon="tabler-upload" class="st-i" />{{ $t('image_upload') }}</button>
                     </div>
                     @if ($core)
                         <div class="st-sec">
@@ -885,7 +886,7 @@
                                     <button type="button" class="st-btn st-usefor" x-on:click="open = !open" :aria-expanded="open"><x-filament::icon icon="tabler-users" class="st-i" />{{ $t('use_for') }}</button>
                                     <div class="st-menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
                                         @foreach (['me' => 'you', 'admins' => 'admins', 'everyone' => 'everyone'] as $who => $tag)
-                                            <button type="button" data-use="{{ $who }}" wire:click="useFor('{{ $who }}')" aria-pressed="{{ $this->pendingUse()[$who] ? 'true' : 'false' }}"><x-filament::icon :icon="$this->pendingUse()[$who] ? 'tabler-circle-check' : 'tabler-circle'" class="st-i" />{{ $t('use_'.$who) }}</button>
+                                            <button type="button" data-use="{{ $who }}" x-on:click="useFor('{{ $who }}')" aria-pressed="{{ $this->pendingUse()[$who] ? 'true' : 'false' }}"><x-filament::icon :icon="$this->pendingUse()[$who] ? 'tabler-circle-check' : 'tabler-circle'" class="st-i" />{{ $t('use_'.$who) }}</button>
                                         @endforeach
                                     </div>
                                 </div>
@@ -1009,6 +1010,11 @@
         // visit to the page starts on Colours again.
         if (window.simplifyThemesView?.id !== $wire.$id) window.simplifyThemesView = { id: $wire.$id, tab: 'colours', mode: null, base: '', level: 'easy', open: null };
         const stView = window.simplifyThemesView;
+        // Back in the new look after Save (TH-B34): the level, the tab and the place on the page as they were.
+        const stKept = (() => { try { return JSON.parse(sessionStorage.getItem('simplify-themes-view')); } catch { return null; } })();
+        try { sessionStorage.removeItem('simplify-themes-view'); } catch {}
+        const stAgain = @js(session(\Simplify\Themes\Filament\Admin\Pages\Themes::AGAIN)) !== null && stKept && stKept.open === $wire.themeId ? stKept : null;
+        if (stAgain) Object.assign(stView, { tab: stAgain.tab, mode: stAgain.mode, level: stAgain.level, open: stAgain.open });
         Alpine.data('simplifyThemes', (core) => ({
             // The fonts and pictures come from a JSON block that Livewire updates after an upload. They are not an
             // argument of x-data: a changed x-data starts the component again, which lost the tab and the changes (TH-B4).
@@ -1099,9 +1105,36 @@
                 t.bg = bg; t.bg_dark = bg;
                 this.pickEffect(kind === 'stars' ? 'stars' : 'none');
             },
+            // A change made by a button that is not a field. Here and not on the server: Simplify takes what the server
+            // sends back as the new starting point, and "Changes made" would never come (TH-B13, TH-B31).
+            change(make) {
+                window.SimplifyUnsaved?.check();
+                make();
+                return new Promise((done) => this.$nextTick(() => { window.SimplifyUnsaved?.check(); done(); }));
+            },
+            clone(value) { return JSON.parse(JSON.stringify(value)); },
+            // Use for…: me, admins or everyone, on or off. Drawn again for the marks in the menus.
+            async useFor(who) {
+                await this.change(() => { this.data.use = { ...this.data.use, [who]: !this.data.use[who] }; });
+                $wire.$refresh();
+            },
+            // Pick a look: all of another theme's look, but what Easy says stays does stay (TH-B32).
+            async takeLook(id) {
+                const look = await $wire.look(id), t = this.data.theme;
+                if (!look) return;
+                const keep = [...(t.css ? ['css'] : []), ...(t.card_layout === 'own' ? ['card_layout', 'card_parts'] : []), ...this.parts.filter((part) => t[part] !== null)];
+                this.change(() => { this.data.theme = { ...look, ...Object.fromEntries(keep.map((key) => [key, this.clone(t[key])])) }; });
+            },
+            parts: ['card', 'btn', 'field', 'badge', 'popup'].map((part) => 'radius_' + part),
+            // The box that scrolls around the page: with Simplify the Admin page's card, else the window.
+            scroller() {
+                for (let el = this.$root.parentElement; el; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
+                return document.scrollingElement;
+            },
+            toTop() { this.$nextTick(() => { this.scroller().scrollTop = 0; }); },
             // What Easy does not show: corners per part, an own card layout and own CSS. They stay until removed here.
-            easyMore() { const t = this.data.theme; return !!t.css || t.card_layout === 'own' || ['card', 'btn', 'field', 'badge', 'popup'].some((part) => t['radius_' + part] !== null); },
-            easyClear() { const t = this.data.theme; t.css = null; t.card_layout = 'standard'; ['card', 'btn', 'field', 'badge', 'popup'].forEach((part) => { t['radius_' + part] = null; }); },
+            easyMore() { const t = this.data.theme; return !!t.css || t.card_layout === 'own' || this.parts.some((part) => t[part] !== null); },
+            easyClear() { const t = this.data.theme; t.css = null; t.card_layout = 'standard'; this.parts.forEach((part) => { t[part] = null; }); },
             mode: stView.mode || (document.documentElement.classList.contains('dark') ? 'dark' : 'light'),
             sheet: false,
             mark: null,
@@ -1127,11 +1160,22 @@
                 if (stView.base) this.base = stView.base; else this.remember();
                 this.$watch('tab', (v) => { stView.tab = v; });
                 stView.open = $wire.themeId; stView.level = this.level;
-                this.$watch('level', (v) => { stView.level = v; this.live.pick = false; if (v === 'developer') this.$nextTick(() => { this.liveFit(); this.liveStyle(); }); });
+                this.$watch('level', (v) => { stView.level = v; this.live.pick = false; this.toTop(); if (v === 'developer') this.$nextTick(() => { this.liveFit(); this.liveStyle(); }); });
                 this.$watch('data.theme.css', () => this.liveStyle(false));
                 window.addEventListener('resize', () => this.liveFit());
                 // Another theme opened: Easy again.
-                $wire.$watch('themeId', (id) => { stView.open = id; this.level = 'easy'; this.made = null; });
+                $wire.$watch('themeId', (id) => {
+                    stView.open = id; this.level = 'easy'; this.made = null;
+                    // On a narrow screen the selected theme and its buttons are above the cards, out of sight (TH-B37).
+                    if (!$wire.editing && !$wire.wizard && innerWidth <= 900) setTimeout(() => this.$root.querySelector('.st-detail')?.scrollIntoView({ block: 'center' }), 50);
+                });
+                // Another screen (a theme opened, back to all themes) starts at its top, not where the last one was (TH-B33).
+                for (const screen of ['editing', 'wizard']) $wire.$watch(screen, () => this.toTop());
+                window.addEventListener('pagehide', () => {
+                    if (!this.$root.isConnected) return;
+                    try { sessionStorage.setItem('simplify-themes-view', JSON.stringify({ open: $wire.themeId, level: this.level, tab: this.tab, mode: stView.mode, top: this.scroller().scrollTop })); } catch {}
+                });
+                if (stAgain) setTimeout(() => { this.scroller().scrollTop = stAgain.top; }, 100);
                 this.$watch('mode', (v) => { stView.mode = v; });
                 // In Simplify's Admin page the title band (breadcrumb, buttons, subtitle) stays on top while the card
                 // scrolls: the tabs and the preview stay right under it, however tall it is.
@@ -1294,6 +1338,8 @@
                     window.SimplifyUnsaved?.check();
                     if (detail.font) this.data.theme.font = detail.font;
                     if (detail.image && detail.offline) { this.data.theme.card_offline_image = detail.image; this.data.theme.card_offline = 'picture'; }
+                    // Easy has one background for light and dark (TH-B35).
+                    else if (detail.image && this.level === 'easy') { this.data.theme.image = this.data.theme.image_dark = detail.image; this.easyBg('image'); }
                     else if (detail.image) { this.mode = detail.dark ? 'dark' : 'light'; this.usePicture(detail.image); }
                     this.$nextTick(() => window.SimplifyUnsaved?.check());
                 }, 300);

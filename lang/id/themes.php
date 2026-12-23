@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Kartu server',
     'tab_css' => 'CSS',
     'css_heading' => 'CSS sendiri',
-    'css_help' => 'CSS Anda sendiri, ditambahkan setelah gaya tema ini di setiap halaman panel yang memakai tema, tidak di halaman masuk. Terlihat setelah Save. Maksimal 50 KB; HTML dihapus. Nama kelas Simplify bisa berubah saat pembaruan. Ada yang rusak? Tambahkan ?nocss ke alamat untuk melihat halaman tanpanya.',
+    'css_help' => 'CSS Anda sendiri, ditambahkan setelah gaya tema ini di setiap halaman panel yang memakai tema, tidak di halaman masuk. Maksimal 50 KB; HTML dihapus. Ada yang rusak? Tambahkan ?nocss ke alamat untuk melihat halaman tanpanya.',
     'level' => 'Tingkat',
     'level_easy' => 'Mudah',
     'level_advanced' => 'Lanjutan',

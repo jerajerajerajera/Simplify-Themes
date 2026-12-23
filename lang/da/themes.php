@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Serverkort',
     'tab_css' => 'CSS',
     'css_heading' => 'Egen CSS',
-    'css_help' => 'Din egen CSS, tilføjet efter temaets stilarter på hver panelside, der bruger temaet, ikke på login-siden. Vises efter Save. Op til 50 KB; HTML fjernes. Simplifys klassenavne kan ændre sig ved en opdatering. Noget i stykker? Tilføj ?nocss til adressen for at se siden uden.',
+    'css_help' => 'Din egen CSS, tilføjet efter temaets stilarter på hver panelside, der bruger temaet, ikke på login-siden. Op til 50 KB; HTML fjernes. Noget i stykker? Tilføj ?nocss til adressen for at se siden uden.',
     'level' => 'Niveau',
     'level_easy' => 'Nem',
     'level_advanced' => 'Avanceret',

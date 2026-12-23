@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Картице сервера',
     'tab_css' => 'CSS',
     'css_heading' => 'Sopstveni CSS',
-    'css_help' => 'Vaš CSS, dodaje se posle stilova ove teme na svaku stranicu panela koja je koristi, ne i na stranicu za prijavu. Vidi se posle Save. Do 50 KB; HTML se uklanja. Nazivi klasa Simplify-ja mogu se promeniti u ažuriranju. Nešto ne radi? Dodajte ?nocss na adresu da vidite stranicu bez njega.',
+    'css_help' => 'Vaš CSS, dodaje se posle stilova ove teme na svaku stranicu panela koja je koristi, ne i na stranicu za prijavu. Do 50 KB; HTML se uklanja. Nešto ne radi? Dodajte ?nocss na adresu da vidite stranicu bez njega.',
     'level' => 'Nivo',
     'level_easy' => 'Lako',
     'level_advanced' => 'Napredno',

@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Palvelinkortit',
     'tab_css' => 'CSS',
     'css_heading' => 'Oma CSS',
-    'css_help' => 'Oma CSS-koodisi, lisätään teeman tyylien jälkeen jokaiselle teemaa käyttävälle paneelin sivulle, ei kirjautumissivulle. Näkyy Save-painalluksen jälkeen. Enintään 50 kt; HTML poistetaan. Simplifyn luokkanimet voivat muuttua päivityksessä. Jokin rikki? Lisää osoitteeseen ?nocss nähdäksesi sivun ilman sitä.',
+    'css_help' => 'Oma CSS-koodisi, lisätään teeman tyylien jälkeen jokaiselle teemaa käyttävälle paneelin sivulle, ei kirjautumissivulle. Enintään 50 kt; HTML poistetaan. Jokin rikki? Lisää osoitteeseen ?nocss nähdäksesi sivun ilman sitä.',
     'level' => 'Taso',
     'level_easy' => 'Helppo',
     'level_advanced' => 'Edistynyt',

@@ -165,18 +165,19 @@ step('Easy › Pick a look changes the open theme only after Save; Developer rea
     $id = collect(Store::themes())->firstWhere('builtin', null)['id'];
     $before = Store::find($id);
     $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
-    $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id)->call('look', $slate['id']);
+    $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id);
     must(substr_count($page->html(), 'data-level="') === 3, 'an open theme has no switch with three levels');
     // Pelican forbids every frame; Simplify allows the panel's own, so the live example comes with Simplify.
     $simplify = class_exists('Simplify\Core\SimplifyPlugin');
     must(str_contains($page->html(), 'data-live-page="overview"') === $simplify && str_contains($page->html(), 'st-live-needs') === ! $simplify, 'Developer has no live example of the panel with Simplify, or shows one without it');
-    must($page->get('data.theme.dark.bg') === $slate['data']['dark']['bg'] && $page->get('data.name') === $before['name'], 'a look was not taken over, or it changed the name');
+    // TH-B31: the server only answers with the look; the browser puts it in the theme, so "Changes made" sees it.
+    must($page->instance()->look($slate['id'])['dark']['bg'] === $slate['data']['dark']['bg'] && $page->get('data.theme') === $before['data'], 'a look was not given, or the server changed the open theme itself');
     Store::flush();
     must(Store::find($id)['data'] === $before['data'], 'a look was stored before Save');
     $css = $page->instance()->optionCss(['css' => '.own{color:red}', 'text_scale' => 110] + $slate['data']);
     must(str_contains($css, '--ps-') && ! str_contains($css, '.own{') && ! str_contains($css, '<'), 'the CSS the options make is missing, or holds the theme\'s own CSS');
-    $locked = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $slate['id'])->call('look', 0);
-    must($locked->get('data.theme.dark.bg') === $slate['data']['dark']['bg'], 'a built-in theme took another look');
+    $locked = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $slate['id']);
+    must($locked->instance()->look(0) === null, 'a built-in theme took another look');
 });
 
 step('switching themes with unsaved changes asks to save first', function () use ($admin) {
@@ -199,22 +200,22 @@ step('Use for waits for Save (TH-B26); own pick, then admins, then everyone', fu
     [$a, $b] = [$own[0], $own[1]];
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $a);
     $before = Store::settings()['default'];
-    $page->callAction('use_everyone');
+    $page->set('data.use.everyone', true);
     Store::flush();
     // Stable check 13-12: Use for › Everyone applied at once under "Only the preview changes until you save".
     must(Store::settings()['default'] === $before && $page->get('data.use.everyone') === true, 'Use for › Everyone was stored without Save');
     $page->call('save');
     Store::flush();
     must(Store::settings()['default'] === $a, 'Use for › Everyone and Save did not set the theme for everyone');
-    $page->callAction('use_admins')->call('save');
+    $page->set('data.use.admins', true)->call('save');
     Store::flush();
     must(Store::settings()['admins'] === $a, 'Use for › Admins did not set the theme for admins');
-    $page->callAction('use_admins')->call('save');
+    $page->set('data.use.admins', false)->call('save');
     Store::flush();
     must(Store::settings()['admins'] === null, 'Use for › Admins does not turn off');
     Store::saveAdmins($b);
     must(Store::activeId($admin) === $b && Store::activeId($member) === $a, 'admins and everyone do not see their own theme');
-    $page->call('back')->call('edit', 0)->callAction('use_me')->call('save');
+    $page->call('back')->call('edit', 0)->set('data.use.me', true)->call('save');
     Store::flush();
     must(Store::activeId($admin) === 0 && Store::active($admin) === null, 'the own pick does not come first');
     // The cards say who uses what; the theme this admin sees is outlined.
@@ -257,8 +258,8 @@ step('a card selects; New theme makes a draft that the wizard or Skip wizard tur
     Store::flush();
     $id = $page->get('themeId');
     must(DB::table(Store::THEMES)->count() === $count + 1 && $page->get('wizard') === true && $page->get('editing') === false && Store::find($id)['draft'] === true, 'New theme did not make a draft and open the wizard');
-    // A draft is used by nobody: Use for does nothing, and a draft that is set anyway reaches no one.
-    $page->call('useFor', 'everyone');
+    // A draft is used by nobody: Save leaves Use for out, and a draft that is set anyway reaches no one.
+    $page->set('data.use.everyone', true)->call('save')->call('edit', $id);
     Store::flush();
     must(Store::settings()['default'] !== $id, 'a draft could be used for everyone');
     Store::saveSettings($id, true);
@@ -305,7 +306,9 @@ step('the default theme is on every page, login included; Simplify\'s look adds 
     Store::saveSettings(null, false);
     must(! str_contains(visit(null, '/login')->getContent(), 'id="simplify-themes"'), "Simplify's own look adds a style block");
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', collect(Store::themes())->firstWhere('builtin', null)['id']);
-    $page->callAction('use_everyone')->call('save');
+    $page->set('data.use.everyone', true)->call('save');
+    // TH-B34: this admin sees another look now, so the page comes back fresh, with the theme still open.
+    $page->assertRedirect(Themes::getUrl(panel: 'admin'));
     Store::flush();
     must(Store::settings()['default'] === $page->get('themeId'), 'Make default did not set the default');
     // Livewire::actingAs signed the admin in: a guest sees the login page, a signed-in admin is sent on from it.

@@ -72,7 +72,7 @@ jobs:
   # Installs the add-on in a real Pelican panel, with and without Simplify, and goes through what it does.
   panel-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

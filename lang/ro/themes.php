@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Carduri de server',
     'tab_css' => 'CSS',
     'css_heading' => 'CSS propriu',
-    'css_help' => 'CSS-ul tău, adăugat după stilurile acestei teme pe fiecare pagină a panoului care o folosește, nu pe pagina de autentificare. Se vede după Save. Până la 50 KB; HTML-ul este eliminat. Numele claselor Simplify se pot schimba la o actualizare. Ceva stricat? Adaugă ?nocss la adresă ca să vezi pagina fără el.',
+    'css_help' => 'CSS-ul tău, adăugat după stilurile acestei teme pe fiecare pagină a panoului care o folosește, nu pe pagina de autentificare. Până la 50 KB; HTML-ul este eliminat. Ceva stricat? Adaugă ?nocss la adresă ca să vezi pagina fără el.',
     'level' => 'Nivel',
     'level_easy' => 'Ușor',
     'level_advanced' => 'Avansat',

@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Schede server',
     'tab_css' => 'CSS',
     'css_heading' => 'CSS personalizzato',
-    'css_help' => 'Il tuo CSS, aggiunto dopo gli stili di questo tema in ogni pagina del pannello che lo usa, non nella pagina di accesso. Visibile dopo Save. Fino a 50 KB; l\'HTML viene rimosso. I nomi delle classi di Simplify possono cambiare con un aggiornamento. Qualcosa non va? Aggiungi ?nocss all\'indirizzo per vedere la pagina senza.',
+    'css_help' => 'Il tuo CSS, aggiunto dopo gli stili di questo tema in ogni pagina del pannello che lo usa, non nella pagina di accesso. Fino a 50 KB; l\'HTML viene rimosso. Qualcosa non va? Aggiungi ?nocss all\'indirizzo per vedere la pagina senza.',
     'level' => 'Livello',
     'level_easy' => 'Facile',
     'level_advanced' => 'Avanzato',

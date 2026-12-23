@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Serverkarten',
     'tab_css' => 'CSS',
     'css_heading' => 'Eigenes CSS',
-    'css_help' => 'Dein eigenes CSS, nach den Stilen dieses Themes auf jeder Panel-Seite, die das Theme nutzt, nicht auf der Anmeldeseite. Sichtbar nach Save. Bis 50 KB; HTML wird entfernt. Klassennamen von Simplify können sich mit einem Update ändern. Etwas kaputt? Hänge ?nocss an die Adresse, um die Seite ohne zu sehen.',
+    'css_help' => 'Dein eigenes CSS, nach den Stilen dieses Themes auf jeder Panel-Seite, die das Theme nutzt, nicht auf der Anmeldeseite. Bis 50 KB; HTML wird entfernt. Etwas kaputt? Hänge ?nocss an die Adresse, um die Seite ohne zu sehen.',
     'level' => 'Stufe',
     'level_easy' => 'Einfach',
     'level_advanced' => 'Erweitert',
