@@ -402,6 +402,7 @@
     .st-cl-card.is-picture :is(.st-cl-motd, .st-cl-extras) { color: rgb(255 255 255 / .8); }
     .st-cl-extras { font-family: var(--pv-mono); }
     .st-cl-status { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: var(--pv-r-badge, 99px); background: color-mix(in srgb, var(--st-tone) 16%, transparent); color: var(--st-tone); font-size: 11px; font-weight: 700; }
+    .st-cl-status span { min-width: 0; margin: -8px; padding: 8px; overflow: hidden; text-overflow: ellipsis; }
     .st-cl-status i { display: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st-tone); }
     .st-cl-status.is-neon { padding: 3px 12px; border: 2px solid var(--st-tone); border-radius: 8px; background: rgb(0 0 0 / .35); letter-spacing: .12em; text-transform: uppercase; text-shadow: 0 0 8px var(--st-tone); box-shadow: 0 0 12px color-mix(in srgb, var(--st-tone) 60%, transparent), inset 0 0 8px color-mix(in srgb, var(--st-tone) 40%, transparent); }
     .st-cl-status.is-text { padding: 0; background: none; }

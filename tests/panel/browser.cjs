@@ -25,7 +25,7 @@ const settle = async (ms = 600) => { await page.waitForLoadState('networkidle', 
 // A Save that changed this admin's look reloads the page itself; opening an address in that same moment waits for it.
 const goto = async (url) => {
   const open = () => page.goto(base + url, { waitUntil: 'domcontentloaded' });
-  await open().catch(async (e) => { if (!/interrupted by another navigation/.test(e.message)) throw e; await settle(); await open(); });
+  await open().catch(async (e) => { if (!/interrupted by another navigation|ERR_ABORTED/.test(e.message)) throw e; await settle(); await open(); });
   await settle();
 };
 // Save is done: its message is there, also after the page came back in a new look (TH-B34).
@@ -812,8 +812,10 @@ async function workflows(browser, viewport) {
     say('Use… puts the look on the panel and keeps the editor where it was (TH-B34)', kept.open && kept.name === 'Paper' && kept.level === 'advanced' && kept.part === 'fonts' && kept.styles === 1 && kept.radius === 12 && wears && !asked, { ...kept, wears, asked });
     await page.evaluate((to) => { Alpine.$data(document.querySelector('form.st')).data.theme.radius = to; }, wasRadius);
     await barStays();
+    await page.evaluate(() => { window.stBefore = true; });
     await barButton('Save').click();
-    say('Save says so after the page came back', await savedNow());
+    const came = await page.waitForFunction(() => !window.stBefore && document.readyState === 'complete', null, { timeout: 20000 }).then(() => true).catch(() => false);
+    say('Save says so after the page came back', came && await savedNow(), { came });
     await goto('/admin/simplify-themes');
     await useCard(everyone, { Everyone: true });
   } catch (e) {
