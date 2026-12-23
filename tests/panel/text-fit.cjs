@@ -1,7 +1,7 @@
 // Text fits its box in every language (TH-B22), in a real panel (checks.yml, job panel-smoke, with and without
 // Simplify): the add-on's English texts are replaced by the longest translation of every key
 // (tests/lib/longest-lang.php, once per word and once per whole text), and a real browser opens the theme cards, a
-// card's menu, every tab of the editor from top to bottom, Use for… and My theme, at five window widths. No text of
+// card's menu, Use…, New theme, every level and part of the editor from top to bottom, and My theme, at five window widths. No text of
 // the add-on may stick out of its box: a tile, a button, a tab, a tag or a cell of a row (tests/lib/text-out.cjs).
 // Shortening with "…" is fine. Writes a screenshot of every screen with a finding to --out. The last line says
 // "All steps passed" or lists the failures.
@@ -25,7 +25,7 @@ const goto = async (url) => { await page.goto(base + url, { waitUntil: 'domconte
 const check = async (screen) => {
   screens++;
   const found = [];
-  for (const root of ['form.st', 'form.st-mine', '.fi-dropdown-panel:not([style*="display: none"])']) found.push(...await page.evaluate(textOut, { root }).catch(() => []));
+  for (const root of ['form.st', 'form.st-mine', '.fi-modal-window .st-from', '.fi-dropdown-panel:not([style*="display: none"])']) found.push(...await page.evaluate(textOut, { root }).catch(() => []));
   if (!found.length) return;
   await page.screenshot({ path: path.join(out, `text-fit-${texts}-${stand}-${screen}.png`) }).catch(() => {});
   for (const f of found) {
@@ -45,27 +45,27 @@ const scrollOn = () => page.evaluate(() => {
 
 async function run() {
   await goto('/admin/simplify-themes'); await check('overview');
-  if (await page.locator('.st-detail .st-card-dots').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('card-menu'); await page.keyboard.press('Escape'); }
-  if (await page.locator('.st-detail .st-usefor').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('home-use-for'); await page.keyboard.press('Escape'); }
-  // New theme: every step of the wizard; the draft it made stays behind as a card with its tag.
-  if (await page.locator('.st-new-card').first().click().then(() => true).catch(() => false)) {
-    await page.locator('.st-wizard:not([hidden]) .st-wiz-foot').waitFor({ timeout: 10000 }).catch(() => {});
-    await settle(300);
-    await page.locator('[data-wiz="template"]').click().catch(() => {}); await sleep(300); await check('wizard1');
-    for (const step of [2, 3]) { await page.locator('.st-wiz-next').click().catch(() => {}); await sleep(300); await check('wizard' + step); }
-    await goto('/admin/simplify-themes'); await check('overview-draft');
+  for (let part = 2; part < 8 && await scrollOn(); part++) { await sleep(250); await check(`overview-part${part}`); }
+  if (await page.locator('.st-card-dots').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('card-menu'); await page.keyboard.press('Escape'); }
+  // Use… and New theme: a popup each.
+  for (const [name, button] of [['use', '.st-use'], ['new-theme', '.st-new-card']]) {
+    if (await page.locator(button).first().click().then(() => true).catch(() => false)) { await page.locator('.fi-modal-window').waitFor({ timeout: 10000 }).catch(() => {}); await settle(300); await check(name); await page.keyboard.press('Escape'); await settle(300); }
   }
-  await page.locator('.st-card:not([data-draft]) .st-card-open').first().click();
-  await settle(300);
-  await page.locator('.st-detail .st-open').click();
+  await page.locator('.st-own .st-open').first().click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
-  const tabs = await page.locator('.st-tab').count();
-  for (let i = 0; i < tabs; i++) {
-    await page.locator('.st-tab').nth(i).click().catch(() => {}); await sleep(500); await check(`tab${i + 1}`);
-    for (let part = 2; part < 10 && await scrollOn(); part++) { await sleep(250); await check(`tab${i + 1}-part${part}`); }
+  // Each level from top to bottom; in Advanced every part, on the page it belongs to.
+  const down = async (name) => { await check(name); for (let part = 2; part < 10 && await scrollOn(); part++) { await sleep(200); await check(`${name}-part${part}`); } };
+  await page.evaluate(() => { const s = Alpine.$data(document.querySelector('form.st')); s.data.theme.css = '.mine { color: red; }'; s.data.theme.btn_style = 'soft'; });
+  await sleep(300);
+  await down('easy');
+  await page.locator('[data-level="advanced"]').click();
+  for (const part of await page.evaluate(() => [...document.querySelectorAll('[data-fold]')].map((el) => el.dataset.fold))) {
+    await page.evaluate((name) => { const s = Alpine.$data(document.querySelector('form.st')); s.goPart(name); }, part);
+    await sleep(400);
+    await down(`part-${part}`);
   }
-  if (await page.locator('.fi-header .fi-dropdown-trigger').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('use-for'); await page.keyboard.press('Escape'); }
+  await page.locator('[data-level="developer"]').click(); await sleep(300); await down('developer');
   await goto('/my-theme'); await check('my-theme');
 }
 

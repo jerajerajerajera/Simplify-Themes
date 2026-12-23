@@ -1,6 +1,7 @@
 // Browser check of the Themes page in a real panel (checks.yml, job panel-smoke on Pelican rc.4): logs in, opens
-// admin › Themes (the theme cards and a card's ⋯), opens the default theme, clicks every tab, makes a change and saves
-// it with Save, and opens the overview and My theme with a ready-made theme as the default. On a desktop (1440) and a phone (390), light and dark. Writes a screenshot per
+// admin › Themes (the theme cards and a card's ⋯), makes a theme, goes through Easy, every part of Advanced and Developer
+// with the panel itself as the example, makes a change and saves it with Save, and opens the overview and My theme with a
+// ready-made theme as the default. On a desktop (1440) and a phone (390), light and dark. Writes a screenshot per
 // screen to --out. The last line says "All steps passed" or lists the failures.
 // node tests/panel/browser.cjs --base http://127.0.0.1:8001 --out result [--core] [--workflows: only those steps]
 const fs = require('fs'), path = require('path');
@@ -9,8 +10,8 @@ const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ?
 const base = arg('base', 'http://127.0.0.1:8001'), out = arg('out', 'result');
 const core = process.argv.includes('--core');
 const EMAIL = 'browser-themes@example.com', PASSWORD = 'BrowserThemes123!'; // created by checks.yml
-// The tabs of Advanced. Own CSS is the Developer level.
-const TABS = core ? ['colours', 'background', 'fonts', 'shapes', 'cards'] : ['colours', 'background', 'fonts'];
+// The parts of Advanced, per page of the panel. Own CSS is the Developer level.
+const PARTS = core ? { overview: ['cards', 'offline', 'place'], server: ['console'], everywhere: ['colours', 'background', 'fonts', 'corners', 'buttons', 'depth'] } : { everywhere: ['colours', 'background', 'fonts'] };
 fs.mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const failures = [];
@@ -49,41 +50,52 @@ const behind = (selector) => page.evaluate((sel) => {
   }
   return null;
 }, selector).catch(() => null);
-// A click on a theme card selects it: the live preview and its buttons are for that theme. Without a name, the one
-// everyone sees.
-const selectTheme = async (name) => {
-  name = name || await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
-  await page.locator(`.st-card[data-theme-card="${name}"] .st-card-open`).first().click();
-  await page.locator(`.st-detail[data-detail="${name}"]`).waitFor({ timeout: 10000 }).catch(() => {});
-  await settle(200);
-  return name;
-};
+// The theme everyone sees.
+const everyones = () => page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
 // "All themes" in the title bar (an icon button in Pelican's own look): back to the home screen.
 const backHome = async () => {
   const button = page.locator('.fi-header button[title="All themes"], .fi-header button[aria-label="All themes"], .fi-header button:has-text("All themes")').first();
   if (!await button.click({ timeout: 4000 }).then(() => true).catch(() => false)) await page.evaluate(() => window.Livewire.find(document.querySelector('form.st').closest('[wire\\:id]').getAttribute('wire:id')).call('back'));
   await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
 };
-// Open on the selected theme opens it in the editor.
-// A theme opens in Easy every time; the steps below work in Advanced (the tabs) unless they ask for another level.
+// Edit on a card opens the theme (a ready-made one as a copy). It opens in Easy every time; the steps below work in
+// Advanced unless they ask for another level.
 const openTheme = async (name, level = 'advanced') => {
-  await selectTheme(name);
-  await page.locator('.st-detail .st-open').click();
+  name = name || await everyones();
+  await page.locator(`.st-card[data-theme-card="${name}"] .st-open`).first().click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
   await settle(300);
   if (level) await toLevel(level);
 };
 const toLevel = async (level) => { await page.locator(`[data-level="${level}"]`).click().catch(() => {}); await sleep(200); };
 const editor = async () => { await goto('/admin/simplify-themes'); await openTheme(); };
-// Use for… › Me, Admins or Everyone on an opened theme, then Save: like every change it waits for Save (TH-B26).
-const useFor = async (who) => {
-  await page.locator('.fi-header .fi-dropdown-trigger').first().click();
-  await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${who}")`).first().click();
-  await settle(300);
-  await page.locator('.fi-header').getByRole('button', { name: 'Save', exact: true }).first().click();
-  await savedNow();
-  await settle(300);
+// A part of Advanced: the page it is on, then its row opened.
+const openPart = async (part) => {
+  const on = Object.keys(PARTS).find((key) => PARTS[key].includes(part));
+  if (core && on !== 'everywhere') await page.locator(`[data-page="${on}"]`).click();
+  const head = page.locator(`[data-fold="${part}"] .st-fold-head`);
+  if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+  await sleep(300);
 };
+// Use… › who, ticked or not, then "Use this theme": it holds at once.
+const useDialog = async (who) => {
+  await page.locator('.fi-modal-window input[type="checkbox"]').first().waitFor({ timeout: 10000 });
+  await settle(300);
+  for (const [label, on] of Object.entries(who)) await page.locator('.fi-modal-window').getByLabel(label, { exact: true }).setChecked(on);
+  await page.locator('.fi-modal-window button[type="submit"]:visible').first().click();
+  const said = await savedNow();
+  await settle(500);
+  return said;
+};
+const useCard = async (name, who) => { await page.locator(`.st-card[data-theme-card="${name}"] .st-use`).first().click(); return useDialog(who); };
+const headButton = (word) => page.locator(`.fi-header button[title="${word}"], .fi-header button[aria-label="${word}"], .fi-header button:has-text("${word}")`).first();
+// On a phone the settings and the panel take turns.
+const see = async (panel) => { const b = page.locator(`[data-see="${panel ? 'panel' : 'settings'}"]`); if (await b.isVisible()) { await b.click(); await sleep(400); } };
+const inFrame = (fn, arg) => page.locator('.st-live-frame').evaluate((el, [code, value]) => { const doc = el.contentDocument; return doc && doc.body ? new Function('doc', 'value', 'return (' + code + ')(doc, value)')(doc, value) : null; }, [fn.toString(), arg]).catch(() => null);
+// The example with Simplify is the panel itself in a frame: loaded, with the open theme on it.
+const framed = async (path = '') => { for (let i = 0; i < 40; i++) { if (await inFrame((doc, at) => !!doc.getElementById('simplify-themes-css') && doc.readyState === 'complete' && (!at || (at === '/' ? !doc.location.pathname.includes('/server/') : doc.location.pathname.includes(at))), path)) return true; await sleep(500); } return false; };
+// What the example wears: the CSS of the options in the frame, or the drawn example's own style without Simplify.
+const worn = async () => { await sleep(900); return core ? await inFrame((doc) => (doc.getElementById('simplify-themes') || {}).textContent || '') || '' : await page.locator('.st-pv').getAttribute('style') || ''; };
 const stops = () => page.evaluate(() => [...document.querySelectorAll('.st-gstop')].map((el) => parseFloat(el.style.left)));
 
 async function login() {
@@ -119,139 +131,100 @@ async function run(browser, viewport, scheme, saves) {
     await goto('/admin/simplify-themes');
     say('the Themes page opens', await page.locator('form.st').count() === 1, { url: page.url() });
     if (core && !phone) say('the page never scrolls (P-7)', await scrolls() <= 1, { overflow: await scrolls() });
-    // The overview: a card per theme (Simplify and Slate among them), light and dark side by side, who uses it,
-    // and the theme this admin sees outlined.
+    // Home: who sees which theme, the settings that hold for every theme, then the panel's own themes and the ready-made
+    // ones, each card light and dark side by side, with who uses it, Use… and Edit.
     await page.waitForSelector('.st-card', { timeout: 10000 }).catch(() => {});
     const overview = await page.evaluate(() => {
       const cards = [...document.querySelectorAll('.st-card')];
       const halves = cards[0] ? [...cards[0].querySelectorAll('.st-card-half')].map((h) => Math.round(h.getBoundingClientRect().width)) : [];
-      const built = [...document.querySelectorAll('.st-builtin .st-card')].map((c) => c.dataset.themeCard), own = [...document.querySelectorAll('.st-own .st-card')].map((c) => c.dataset.themeCard);
-      const heads = [...document.querySelectorAll('.st-overview .st-sec h3')].map((h) => h.innerText.trim());
-      const side = document.querySelector('.st-side').getBoundingClientRect(), pv = document.querySelector('.st-pv').getBoundingClientRect();
-      return { names: cards.map((c) => c.dataset.themeCard), built, own, heads, halves, mine: document.querySelectorAll('.st-card[data-mine]').length, everyone: document.querySelectorAll('.st-card .st-tag.is-everyone').length, notInUse: document.body.innerText.includes('Not in use'),
-        slots: [...document.querySelectorAll('.st-slot')].map((el) => el.dataset.slot + ': ' + el.querySelector('b').innerText.trim()), selected: [...document.querySelectorAll('.st-card.is-selected')].map((c) => c.dataset.themeCard),
-        detail: document.querySelector('.st-detail')?.dataset.detail || null, preview: side.width > 200 && pv.height > 80, editor: !document.querySelector('.st-editor').hidden };
+      const built = [...document.querySelectorAll('.st-builtin .st-card')], own = [...document.querySelectorAll('.st-own .st-card')];
+      const acts = (list) => [...new Set(list.map((c) => [...c.querySelectorAll('.st-card-acts > button')].map((b) => b.innerText.trim()).join('|')))];
+      return { names: cards.map((c) => c.dataset.themeCard), built: built.map((c) => c.dataset.themeCard), own: own.map((c) => c.dataset.themeCard), acts: [acts(own), acts(built)], heads: [...document.querySelectorAll('.st-overview .st-sec h3')].map((h) => h.innerText.trim()), halves,
+        everyone: document.querySelectorAll('.st-card .st-tag.is-everyone').length, slots: [...document.querySelectorAll('.st-slot')].map((el) => el.dataset.slot + ': ' + el.querySelector('b').innerText.trim()),
+        editor: document.querySelector('.st-editor').getClientRects().length > 0, example: document.querySelector('.st-side').getClientRects().length > 0, frame: document.querySelector('.st-live-frame')?.src || '' };
     });
-    say('Simplify, the standard look, is the first built-in card', overview.built[0] === 'Simplify' && overview.built.includes('Slate'), { built: overview.built });
-    // The home screen: what is in use now, then the panel's own themes and the built-in ones, with the selected
-    // theme and its live preview in sight.
-    say('the home screen has In use now, Your themes and Built in', overview.heads.slice(0, 3).join('|') === 'In use now|Your themes|Built in' && overview.slots.length === 3 && overview.own.length >= 3, overview);
-    say('one theme is selected, with its live preview, and nothing is opened', overview.selected.length === 1 && overview.detail === overview.selected[0] && overview.preview && !overview.editor, overview);
-    const pick = overview.own.find((n) => n !== overview.detail) || overview.own[0];
-    await selectTheme(pick);
-    const picked = await page.evaluate(() => ({ detail: document.querySelector('.st-detail')?.dataset.detail, selected: [...document.querySelectorAll('.st-card.is-selected')].map((c) => c.dataset.themeCard), editor: !document.querySelector('.st-editor').hidden, accent: getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim(), acts: [...document.querySelectorAll('.st-detail-acts > button, .st-detail-acts > .st-pop > button')].map((b) => (b.innerText.trim() || b.getAttribute('aria-label'))) }));
-    say('a click on a card selects it without opening it', picked.detail === pick && picked.selected.join() === pick && !picked.editor && /^#/.test(picked.accent), { pick, ...picked });
-    say('the selected theme offers Open, Use for…, Duplicate and ⋯', ['Open', 'Use for…', 'Duplicate', 'More'].every((w) => picked.acts.includes(w)), picked);
+    say('home has In use now, Your themes and Ready-made themes', overview.heads.join('|') === 'In use now|Your themes|Ready-made themes' && overview.slots.length === 3 && overview.own.length >= 3, overview);
+    say('Simplify, the standard look, is the first ready-made card', overview.built[0] === 'Simplify' && overview.built.includes('Slate'), { built: overview.built });
+    say('every card has Use… and Edit, a ready-made one Edit a copy', overview.acts[0].join() === 'Use…|Edit' && overview.acts[1].join() === 'Use…|Edit a copy', { acts: overview.acts });
+    say('home shows no editor and loads no example', !overview.editor && !overview.example && /^(about:blank)?$/.test(overview.frame), { editor: overview.editor, example: overview.example, frame: overview.frame });
     if (phone && core) {
       // TH-B20: on a phone the cards stand in the middle of the page's box, clear of its scroll bar on the right.
       const room = await page.evaluate(() => { const form = document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
       say('on a phone the theme cards are centred, with room for the scroll bar', Math.abs(room.left - room.right) <= 2 && room.right >= 12, room);
     }
-    say('the overview shows every theme as a card', overview.names.length >= 6 && overview.names.includes('Simplify') && overview.names.includes('Slate') && !overview.notInUse, overview);
+    say('home shows every theme as a card', overview.names.length >= 6, overview);
     say('a card shows the theme in light and dark', overview.halves.length === 2 && overview.halves.every((w) => w > 40), overview);
-    say('the cards say who uses them, and outline mine', overview.mine === 1 && overview.everyone === 1, overview);
+    say('the cards say who uses them', overview.everyone === 1, overview);
     await shot('overview-themes');
     // ⋯ on a card: its words, on top of everything (z-index), and Delete held back while the theme is in use.
-    await selectTheme();
-    const dots = page.locator('.st-detail .st-card-dots').first();
-    await dots.click();
-    const menu = page.locator('.st-detail .st-card-more .st-menu').first();
+    const used = page.locator('.st-card:has(.st-tag.is-everyone)').first();
+    await used.locator('.st-card-dots').click();
+    const menu = used.locator('.st-menu');
     await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
     const items = await menu.locator('button').allInnerTexts().catch(() => []);
-    say('the selected theme\'s ⋯ menu opens on top', await menu.isVisible() && await onTop(menu.locator('button').first()), { items });
+    say('a card\'s ⋯ menu opens on top', await menu.isVisible() && await onTop(menu.locator('button').first()), { items });
     say('a theme in use cannot be deleted', await menu.locator('button:disabled:has-text("Delete")').count() === 1, { items });
     await shot('overview-card-menu');
     await page.keyboard.press('Escape');
     await page.mouse.click(5, 5);
     await sleep(200);
-    // New theme: a draft right away, and the wizard in the whole content box (no popup). Leaving keeps the draft;
-    // Continue picks it up; a template, the basics and a name make it a theme, opened in the editor.
+    // New theme: a name and what to start from, then straight into the editor. Nobody sees it until Use….
     if (saves) {
-      const wizName = `Wizard ${stand}`.slice(0, 40);
+      const newName = `New ${stand}`.slice(0, 40);
       await page.locator('.st-new-card').click();
-      await page.locator('.st-wizard:not([hidden]) .st-wiz-foot').waitFor({ timeout: 10000 }).catch(() => {});
+      await page.locator('.fi-modal-window .st-from-tile').first().waitFor({ timeout: 10000 }).catch(() => {});
       await settle(300);
-      const wiz = await page.evaluate(() => { const w = document.querySelector('.st-wizard'), split = document.querySelector('.st-split').getBoundingClientRect(), box = w.getBoundingClientRect();
-        return { open: !w.hidden, home: !document.querySelector('.st-overview').hidden, modal: !!document.querySelector('.fi-modal-window:not([style*="display: none"])'), wide: Math.round(box.width), split: Math.round(split.width), step: w.querySelector('.st-wiz-steps span')?.innerText, skip: !!w.querySelector('.st-skip') && w.querySelector('.st-skip').getBoundingClientRect().height > 0, save: [...document.querySelectorAll('.fi-header button')].some((b) => /Save/.test(b.innerText) && b.getClientRects().length > 0) }; });
-      say('New theme opens the wizard in the content box, not a popup', wiz.open && !wiz.home && !wiz.modal && wiz.wide >= Math.min(wiz.split, 300) - 40 && wiz.step === '1 / 3' && wiz.skip && !wiz.save, wiz);
-      await shot('wizard-start');
-      await backHome();
-      await page.locator('.st-card[data-draft]').first().waitFor({ timeout: 10000 }).catch(() => {});
-      await settle(300);
-      const draft = await page.evaluate(() => { const card = document.querySelector('.st-card[data-draft]'); return { card: !!card, tag: card?.querySelector('.st-tag.is-draft')?.innerText.trim(), detail: document.querySelector('.st-detail .st-open')?.innerText.trim(), use: !!document.querySelector('.st-detail .st-usefor') }; });
-      say('leaving the wizard keeps the theme as a draft, with Continue and no Use for…', draft.card && draft.tag === 'Draft' && draft.detail === 'Continue' && !draft.use, draft);
-      await shot('home-draft');
-      await page.locator('.st-detail .st-open').click();
-      await page.locator('.st-wizard:not([hidden]) [data-wiz="template"]').waitFor({ timeout: 10000 }).catch(() => {});
-      await settle(300);
-      await page.locator('[data-wiz="template"]').click();
-      await page.locator('.st-tpl[data-template="Slate"] .st-card-open').click();
-      await page.locator('.st-tpl[data-template="Slate"].is-selected').waitFor({ timeout: 10000 }).catch(() => {});
-      await settle(300);
-      const fromTpl = await page.evaluate(() => getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim());
-      await page.locator('.st-wiz-next').click();
-      await sleep(200);
-      await page.locator('.st-wiz-accent input[type=text]').fill('#00aa55');
-      await page.locator('.st-wiz-accent input[type=text]').dispatchEvent('change');
-      await sleep(200);
-      const look = await page.evaluate(() => ({ accent: getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim(), unsaved: !!document.querySelector('.s-unsaved:not([hidden])') || [...document.querySelectorAll('.st-unsaved')].some((el) => el.getClientRects().length > 0), step: document.querySelector('.st-wiz-steps span')?.innerText }));
-      say('the wizard\'s preview follows the template and the accent, without "Changes made"', /^#/.test(fromTpl) && fromTpl !== '#00aa55' && (scheme === 'light' ? look.accent === '#00aa55' : look.accent !== fromTpl) && !look.unsaved && look.step === '2 / 3', { fromTpl, ...look });
-      await shot('wizard-look');
-      await page.locator('.st-wiz-next').click();
-      await sleep(200);
-      await page.locator('#st-wiz-name').fill(wizName);
-      await page.locator('.st-wiz-create').click();
+      await shot('new-theme');
+      await page.locator('.fi-modal-window input[type="text"]').fill(newName);
+      await page.locator('.st-from-tile:has-text("Slate")').click();
+      await page.locator('.fi-modal-window button[type="submit"]:visible').first().click();
       await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
       await settle(400);
-      const made = await page.evaluate(() => ({ name: document.querySelector('#st-name')?.value, wizard: !document.querySelector('.st-wizard').hidden, who: document.querySelector('.st-doc-who')?.innerText.replace(/\s+/g, ' ').trim(), accent: getComputedStyle(document.querySelector('.st-pv')).getPropertyValue('--pv-accent').trim() }));
-      say('Create theme opens the new theme in the editor, with whose it is and who uses it', made.name === wizName && !made.wizard && /Your theme/i.test(made.who || '') && /Not used/i.test(made.who || '') && (scheme !== 'light' || made.accent === '#00aa55'), made);
-      await shot('editor-after-wizard');
+      const made = await page.evaluate(() => ({ name: document.querySelector('#st-name')?.value, who: document.querySelector('.st-doc-who')?.innerText.trim(), cards: Alpine.$data(document.querySelector('form.st')).data.theme.cards, says: document.querySelector('.st-beyond')?.innerText || '' }));
+      say('New theme opens in the editor under its name, from its start, and says nobody sees it', made.name === newName && made.cards === 'picture' && made.who === 'Nobody sees this theme yet.', made);
+      say('Easy names what the theme has from the other levels', !core || /Server cards/.test(made.says), made);
+      await shot('editor-new');
       await backHome();
-      await page.locator(`.st-card[data-theme-card="${wizName}"]`).first().waitFor({ timeout: 10000 }).catch(() => {});
-      await settle(300);
-      say('the new theme is one of Your themes, no longer a draft', await page.locator(`.st-own .st-card[data-theme-card="${wizName}"]:not([data-draft])`).count() === 1 && await page.locator('.st-card[data-draft]').count() === 0);
+      await page.locator(`.st-own .st-card[data-theme-card="${newName}"]`).first().waitFor({ timeout: 10000 }).catch(() => {});
+      say('the new theme is one of Your themes', await page.locator(`.st-own .st-card[data-theme-card="${newName}"]`).count() === 1);
     }
     await openTheme(undefined, null);
-    // Easy · Advanced · Developer: a theme opens in Easy, one page with a look, a colour, a font, a background and the sizes.
-    const easy = await page.evaluate(() => ({ level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, page: !!document.querySelector('.st-easy')?.offsetParent, tabs: !!document.querySelector('.st-tabs')?.offsetParent,
-      looks: document.querySelectorAll('.st-look').length, colours: document.querySelectorAll('.st-dot').length, steps: [...document.querySelectorAll('.st-easy h3')].map((h) => h.textContent.trim()) }));
-    say('a theme opens in Easy: a look, a colour, a font and a background, no tabs', easy.level === 'easy' && easy.page && !easy.tabs && easy.looks >= 1 && easy.colours === 9 && easy.steps.length >= 4, easy);
+    // Easy · Advanced · Developer: each says what is in it, and Easy is where a theme opens.
+    const easy = await page.evaluate(() => { const seen = (el) => !!el && el.getClientRects().length > 0; return { level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, page: seen(document.querySelector('.st-easy')), other: seen(document.querySelector('.st-advanced')), keep: document.querySelector('.st-level-keep').innerText.trim(),
+      colours: document.querySelectorAll('.st-dot').length, steps: [...document.querySelectorAll('.st-easy h3')].map((h) => h.textContent.trim()), help: [...document.querySelectorAll('.st-levels button')].map((b) => b.querySelector('small').textContent.trim()) }; });
+    say('a theme opens in Easy: colour, font, background' + (core ? ' and sizes' : ''), easy.level === 'easy' && easy.page && !easy.other && easy.colours === 9 && easy.steps.length === (core ? 4 : 3), easy);
+    say('the levels say what is in them, and that switching keeps everything', easy.keep.includes('Switching keeps everything you set.') && easy.help.every((h) => h.length > 5) && (!phone || easy.keep.startsWith(easy.help[0])), easy);
     await shot('editor-easy');
     await toLevel('advanced');
-    // TH-B3: Advanced opens on Colours, the tab most people come for.
-    say('Advanced opens on the Colours tab', (await page.locator('.st-tab').nth(TABS.indexOf('colours')).getAttribute('aria-selected').catch(() => null)) === 'true');
-    // The name belongs to the whole theme: one field above the tabs, no tab of its own.
-    const named = await page.evaluate(() => { const field = document.querySelector('#st-name'), bar = document.querySelector('.st-bar'); return { above: !!field && !!bar && field.getBoundingClientRect().bottom <= bar.getBoundingClientRect().top + 1, tabs: [...document.querySelectorAll('.st-tab')].map((t) => t.innerText.trim()) }; });
-    say('the name is above the tabs, not a tab', named.above && !named.tabs.includes('Name') && named.tabs[0] === 'Colours', named);
-    say('a theme of your own has no locked notice', await page.locator('.st-locked').count() === 0 && await page.locator('fieldset.st-edit[disabled]').count() === 0);
-    // Use for… in the title bar: Me, Admins and Everyone.
-    await page.locator('.fi-header .fi-dropdown-trigger').first().click().catch(() => {});
-    await page.locator('.fi-dropdown-list-item').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
-    const uses = await page.evaluate(() => [...document.querySelectorAll('.fi-dropdown-panel .fi-dropdown-list-item')].filter((el) => el.getClientRects().length > 0).map((el) => el.innerText.trim()));
-    say('Use for… offers me, admins and everyone', ['Me', 'Admins', 'Everyone'].every((w) => uses.includes(w)), { uses });
-    await shot('editor-use-for');
-    await page.keyboard.press('Escape');
-    await sleep(200);
-    // TH-B2: on a phone the preview is a sheet that stays out of sight until Live preview opens it.
-    if (phone) say('the preview sheet is hidden until opened', !(await page.locator('.st-side').isVisible()));
-    for (const tab of TABS) {
-      const button = page.locator('.st-tab').nth(TABS.indexOf(tab));
-      await button.scrollIntoViewIfNeeded().catch(() => {});
-      say(`tab ${tab} is clickable`, await onTop(button));
-      await button.click();
-      await sleep(300);
-      say(`tab ${tab} opens`, (await button.getAttribute('aria-selected')) === 'true');
-      if (tab === 'background') {
-        // A background and its own settings first, the effect that lies over any of them last.
-        const order = await page.evaluate(() => [...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null) ? [...[...document.querySelectorAll('.st-edit section')].find((el) => el.offsetParent !== null).querySelectorAll('h3')].map((h) => h.innerText.trim()) : []);
-        say('Background ends with the effect, after the pictures', order.indexOf('Effect') > order.indexOf('Your pictures') && order.indexOf('Your pictures') > -1 && order.indexOf('Effect') === order.length - 1, { order });
+    const named = await page.evaluate(() => document.querySelector('#st-name').getBoundingClientRect().bottom <= document.querySelector('.st-levels').getBoundingClientRect().top + 1);
+    say('the name is above the levels', named);
+    // On a phone the settings and the panel take turns, with one switch.
+    if (phone) say('on a phone the settings come first, the panel after "See the panel"', await page.locator('.st-see').isVisible() && !(await page.locator('.st-live, .st-pv').first().isVisible()));
+    // Advanced: the page switch says which page you see and change; every part is a row that says what it is set to.
+    for (const [where, list] of Object.entries(PARTS)) {
+      if (core && where !== 'everywhere') {
+        await page.locator(`[data-page="${where}"]`).click();
+        await sleep(300);
+        const rows = await page.evaluate(() => [...document.querySelectorAll('.st-group-box')].filter((el) => el.getClientRects().length > 0).map((el) => el.dataset.group));
+        say(`the page switch lists what only ${where} has, then what every page has`, rows.join() === `${where},everywhere`, { rows });
       }
-      if (tab === 'cards') {
-        say('Offline servers offers Coloured picture', await page.locator('button', { hasText: 'Coloured picture' }).count() > 0 || !(await page.locator('.st-field', { hasText: 'Offline servers' }).first().isVisible().catch(() => false)));
-        // Jeroen 14-12: Standard (as it was) first and chosen, then Red and Own colour.
-        const label = page.locator('.st-field', { hasText: 'Offline label' }).locator('button');
-        say('the Offline label is Standard, or red or an own colour', await label.count() === 3 && (await label.first().textContent()).trim() === 'Standard');
-        if (saves) {
+      for (const part of list) {
+        const head = page.locator(`[data-fold="${part}"] .st-fold-head`);
+        await head.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        say(`${part} is clickable and says what it is set to`, await onTop(head) && (part === 'colours' || (await head.locator('small').innerText()).trim() !== ''));
+        await openPart(part);
+        say(`${part} opens, and only that one`, await page.locator('.st-fold.is-open').count() === 1 && await page.locator(`[data-fold="${part}"] .st-fold-body`).isVisible());
+        if (part === 'background') {
+          // A background and its own settings first, the effect that lies over any of them last.
+          const order = await page.evaluate(() => [...document.querySelectorAll('[data-fold="background"] h3')].filter((el) => el.offsetParent !== null).map((h) => h.innerText.trim()));
+          say('Background ends with the effect, after the pictures', order.indexOf('Your pictures') > -1 && order.indexOf('Effect') === order.length - 1, { order });
+        }
+        if (part === 'offline') {
+          // Jeroen 14-12: Standard (as it was) first and chosen, then Red and Own colour.
+          const label = page.locator('.st-field', { hasText: 'Offline label' }).locator('button');
+          say('the Offline label is Standard, or red or an own colour', await label.count() === 3 && (await label.first().textContent()).trim() === 'Standard');
+        }
+        if (part === 'place' && saves) {
           // Card layout: an own layout shows a sample card; a part is dragged with guide lines, hidden with its eye, and
           // kept from a side in half percents. Save (further on) puts it on the panel where the core has the part classes.
           await page.locator('.st-cl-mode-own').click();
@@ -261,46 +234,66 @@ async function run(browser, viewport, scheme, saves) {
           await page.locator('[data-cl-eye="dot"]').click();
           say('the eye hides a part', !(await page.locator('.st-cl-p[data-part="dot"]').isVisible()));
           await page.locator('[data-cl-eye="dot"]').click();
-          if (!phone) {
-            // The clicks above scrolled the editor: bring the sample card back under the pointer first.
-            await page.locator('.st-cl-card').evaluate((el) => el.scrollIntoView({ block: 'center' }));
-            await sleep(200);
-            const card = await page.locator('.st-cl-card').boundingBox(), title = await page.locator('.st-cl-p[data-part="title"]').boundingBox();
-            await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
-            await page.mouse.down();
-            await page.mouse.move(card.x + card.width / 2 + 3, card.y + card.height * .3, { steps: 6 });
-            const guides = await page.locator('.st-cl-guide').count();
-            await page.mouse.up();
-            const place = await page.locator('.st-cl-p[data-part="title"]').getAttribute('style') || '';
-            say('a dragged part catches the middle line and is kept in half percents', guides >= 1 && /left:\s*50%/.test(place) && await page.locator('.st-cl-guide').count() === 0, { guides, place });
-          }
-          await shot('editor-card-layout');
-          // Back to the top, so the next tab is checked where a person finds it.
-          await scrollEditorTo(0);
+          // The clicks above scrolled the editor: bring the sample card back under the pointer first.
+          await page.locator('.st-cl-card').evaluate((el) => el.scrollIntoView({ block: 'center' }));
           await sleep(200);
+          const card = await page.locator('.st-cl-card').boundingBox(), title = await page.locator('.st-cl-p[data-part="title"]').boundingBox();
+          await page.mouse.move(title.x + title.width / 2, title.y + title.height / 2);
+          await page.mouse.down();
+          await page.mouse.move(card.x + card.width / 2 + 3, card.y + card.height * .3, { steps: 6 });
+          const guides = await page.locator('.st-cl-guide').count();
+          await page.mouse.up();
+          const place = await page.locator('.st-cl-p[data-part="title"]').getAttribute('style') || '';
+          say('a dragged part catches the middle line and is kept in half percents', guides >= 1 && /left:\s*50%/.test(place) && await page.locator('.st-cl-guide').count() === 0, { guides, place });
         }
+        await shot(`editor-${part}`);
       }
-      await shot(`editor-${tab}`);
+    }
+    await scrollEditorTo(0);
+    if (core) {
+      // A click on a part of the panel opens the settings of that part, and does nothing else there.
+      await page.locator('[data-page="overview"]').click();
+      await see(true);
+      say('the example is the panel itself', await framed('/'));
+      const at = await inFrame((doc) => doc.location.pathname);
+      const point = await inFrame((doc) => { const el = doc.querySelector('h1, h2, h3, .ps-heading'), b = [...doc.querySelectorAll('button, .ps-btn')].find((e) => { const r = e.getBoundingClientRect(); return r.width > 20 && r.top >= 0 && r.bottom < doc.defaultView.innerHeight && e.contains(doc.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); b?.setAttribute('data-st-pick', '1'); return { button: !!b, heading: !!el }; });
+      await page.frameLocator('.st-live-frame').locator('[data-st-pick]').first().click({ timeout: 8000 }).catch(() => {});
+      await sleep(500);
+      const after = await inFrame((doc) => doc.location.pathname);
+      const hit = await page.evaluate(() => ({ open: document.querySelector('.st-fold.is-open')?.dataset.fold, seen: document.querySelector('.st-fold.is-open')?.getClientRects().length > 0 }));
+      say('a click on a button in the example opens Buttons, and nothing happens in the panel', hit.open === 'buttons' && hit.seen && after === at, { point, hit, at, after });
+      // Light and dark: the example's own switch, the panel around it stays as it is.
+      const other = scheme === 'dark' ? 'light' : 'dark';
+      await see(true);
+      await page.locator(`.st-mode [data-mode="${other}"]`).click();
+      await sleep(400);
+      say('the example shows the other mode, the panel stays', await inFrame((doc) => doc.documentElement.classList.contains('dark')) === (other === 'dark') && await page.evaluate(() => document.documentElement.classList.contains('dark')) === (scheme === 'dark') && await page.evaluate(() => localStorage.getItem('theme')) === scheme);
+      await shot('editor-example-' + other);
+      await page.locator(`.st-mode [data-mode="${scheme}"]`).click();
+      await page.locator('[data-page="server"]').click();
+      say('the page switch changes the example with it', await framed('/server/'), { at: await inFrame((doc) => doc.location.pathname) });
+      await shot('editor-example-server');
+      await page.locator('[data-page="overview"]').click();
+      await see(false);
     }
     // Developer: the theme's own CSS (Jeroen 14-12), with and without Simplify, and the CSS the options make, read only.
     await toLevel('developer');
     const field = page.locator('textarea.st-css');
-    say('Developer has a code field you can type in', (await field.isVisible()) && (await field.isEditable()) && !(await page.locator('.st-tabs').isVisible()));
+    say('Developer has a code field you can type in', (await field.isVisible()) && (await field.isEditable()));
     // Jeroen 14-12: Developer shows what you type at once, in the panel itself, and keeps nothing until Save.
     // Pelican forbids every frame; Simplify allows the panel's own, so the example comes with Simplify.
     if (core) {
       const typed = await field.inputValue();
-      const inFrame = (fn, arg) => page.locator('.st-live-frame').evaluate((el, [code, value]) => { const doc = el.contentDocument; return doc && doc.body ? new Function('doc', 'value', 'return (' + code + ')(doc, value)')(doc, value) : null; }, [fn.toString(), arg]).catch(() => null);
-      let framed = false;
-      for (let i = 0; i < 40 && !framed; i++) { framed = await inFrame((doc) => !!doc.getElementById('simplify-themes-css') && doc.readyState === 'complete'); if (!framed) await sleep(500); }
-      if (phone) { await page.locator('.st-peek').click(); await sleep(400); }
+      const there = await (see(true).then(() => framed()));
+      await see(false);
       await field.fill(typed + '\nbody { outline-color: rgb(1, 2, 3); }');
       await sleep(300);
+      await see(true);
       const live = await inFrame((doc) => ({ colour: getComputedStyle(doc.body).outlineColor, options: (doc.getElementById('simplify-themes') || {}).textContent.length > 0, page: doc.location.pathname }));
-      say('Developer shows the CSS you type at once in the panel itself', framed && !!live && live.colour === 'rgb(1, 2, 3)' && live.options, { framed, live });
+      say('Developer shows the CSS you type at once in the panel itself', there && !!live && live.colour === 'rgb(1, 2, 3)' && live.options, { there, live });
       await shot('editor-developer-live');
       if (core) {
-        // Pick in the example: a click on a part of the panel gives its name and starts a rule for it.
+        // a click on a part of the panel gives its name and starts a rule for it.
         const names = await page.evaluate(() => Alpine.$data(document.querySelector('form.st')).hooks.blocks.flatMap((b) => [b.class, ...b.parts.map((p) => p.class)]).map((c) => c.replace(/^\./, '')));
         const target = await inFrame((doc, list) => {
           // A part that is in sight and on top in the frame, so the pointer really lands on it.
@@ -313,16 +306,14 @@ async function run(browser, viewport, scheme, saves) {
           }
           return null;
         }, names);
-        await page.locator('.st-live-pick').click();
         const beforePick = await field.inputValue();
         const clicked = target ? await page.frameLocator('.st-live-frame').locator('[data-st-pick]').first().click({ timeout: 8000 }).then(() => true).catch((error) => String(error.message).slice(0, 160)) : false;
         await sleep(300);
         const afterPick = await field.inputValue();
-        say('Pick in the example gives the name of the part you click', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick) && (await page.locator('.st-live-pick').getAttribute('aria-pressed')) === 'false', { target, clicked, added: afterPick.slice(beforePick.length) });
+        say('a click in the example gives the name of that part', !!target && afterPick.length > beforePick.length && /\.[a-z][a-z0-9-]* \{\n {2}\n\}\n$/.test(afterPick), { target, clicked, added: afterPick.slice(beforePick.length) });
       }
-      if (phone) { await page.locator('.st-close').click(); await sleep(300); }
+      await see(false);
       await field.fill(typed);
-      // On a phone the example is the sheet: the editor keeps the whole width.
       const wide = await page.evaluate(() => Math.round(document.querySelector('textarea.st-css').getBoundingClientRect().width / innerWidth * 100));
       say('with the live example the CSS field keeps its room', phone ? wide >= 80 : wide >= 25, { wide });
     } else say('without Simplify Developer says the live example needs it', await page.locator('.st-live-needs').isVisible() && await page.locator('.st-live-frame').count() === 0);
@@ -332,7 +323,6 @@ async function run(browser, viewport, scheme, saves) {
     if (core) {
       // The names Simplify keeps stable (its add-on API 17), per page; a click writes a rule for that name.
       const before = await field.inputValue();
-      await page.locator('[data-hooks-page="overview"]').click();
       await page.locator('.st-hooks-find').fill('part-status');
       await sleep(200);
       const row = page.locator('.st-hook[data-hook="ps-server-card"] .st-hook-row');
@@ -346,18 +336,12 @@ async function run(browser, viewport, scheme, saves) {
     await shot('editor-developer');
     await toLevel('advanced');
     if (phone) {
-      await page.locator('.st-peek').click();
-      await sleep(400);
-      say('the preview opens as a sheet', await page.locator('.st-side.is-open').count() === 1);
-      // TH-B19: the sheet shows the preview itself, not only its title. Safari gives a share (flex-basis 0) of a sheet
-      // without a fixed height 0px, so the preview takes its own height there.
-      const pv = await page.evaluate(() => { const el = document.querySelector('.st-pv'); const box = el.getBoundingClientRect(); return { height: Math.round(box.height), basis: getComputedStyle(el).flexBasis, bottom: Math.round(box.bottom), window: innerHeight }; });
-      say('the open sheet shows the preview, at its own height', pv.height >= 150 && pv.basis === 'auto' && pv.bottom <= pv.window, pv);
-      const peek = await page.evaluate(() => { const el = document.querySelector('.st-peek'); const text = el.querySelector('span'); return { width: Math.round(el.getBoundingClientRect().width), text: text ? getComputedStyle(text).display : null, label: el.getAttribute('aria-label') }; });
-      say('on a phone Live preview is an icon with a name for screen readers', peek.text === 'none' && peek.width <= 48 && !!peek.label, peek);
+      // TH-B19: the example has a height of its own, not a share of a box without one (0px in Safari).
+      await see(true);
+      const box = await page.evaluate(() => { const el = document.querySelector('.st-live-box, .st-pv'), r = el.getBoundingClientRect(); return { height: Math.round(r.height), settings: document.querySelector('.st-edit').getClientRects().length > 0 }; });
+      say('"See the panel" shows the example in place of the settings', box.height >= 280 && !box.settings, box);
       await shot('editor-preview');
-      await page.locator('.st-close').click();
-      await sleep(300);
+      await see(false);
     }
     const save = page.getByRole('button', { name: 'Save', exact: true }).first();
     say('Save is in the title bar and clickable', await save.count() === 1 && await onTop(save));
@@ -367,6 +351,8 @@ async function run(browser, viewport, scheme, saves) {
       await page.fill('#st-name', name);
       await sleep(400);
       say('a change shows "Changes made"', await page.locator(':text("Changes made"):visible').first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+      const reach = await page.locator('.st-will-see').innerText().catch(() => '');
+      say('before Save the page says who will see it', /^After Save, seen by: .*Everyone/.test(reach), { reach });
       await shot('editor-changed');
       await save.click();
       await savedNow();
@@ -375,19 +361,17 @@ async function run(browser, viewport, scheme, saves) {
       if (core) {
         // Corners per part: a part follows Corners until its chain is opened; then it has its own value, in the
         // preview at once and on the panel after Save. Closing the chain links it again.
-        await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
-        await sleep(300);
+        await openPart('corners');
         const chain = page.locator('.st-part[data-part="btn"] .st-chain');
         say('every part starts linked to Corners', await page.locator('.st-chain[aria-pressed="true"]').count() === 5 && await onTop(chain));
-        say('on Shapes the preview shows the parts', await page.locator('.st-pv-parts').isVisible().catch(() => false));
         await chain.click();
         await page.locator('.st-part[data-part="btn"] input[type="range"]').fill('23');
+        await openPart('buttons');
         await page.locator('[x-on\\:click="data.theme.btn_style = \'outline\'"]').click();
-        await sleep(300);
-        const pv = await page.locator('.st-pv').getAttribute('style') || '';
-        say('an unlinked part gets its own corners in the preview', pv.includes('--pv-r-btn: 999px') && (await page.locator('.st-pv').getAttribute('data-btn')) === 'outline', { pv: pv.slice(0, 160) });
+        const pv = await worn();
+        say('the example shows an unlinked part\'s own corners and the button style at once', pv.includes('--ps-radius-btn:999px') && pv.includes('.ps-btn.is-primary{background:transparent'), { has: pv.includes('--ps-radius-btn') });
         say('the other parts keep following Corners', await page.locator('.st-chain[aria-pressed="true"]').count() === 4);
-        await shot('editor-shapes');
+        await shot('editor-buttons-outline');
         await save.click();
         await savedNow();
         await editor();
@@ -397,9 +381,9 @@ async function run(browser, viewport, scheme, saves) {
         // A button of the core itself: by the core's token where it has one (add-on API 13), by the add-on's own rule on an older core.
         const real = await page.evaluate(() => { const b = document.querySelector('.ps-btn:not(.is-sm)'); return b ? getComputedStyle(b).borderTopLeftRadius : null; });
         say('a button of the core gets the part\'s corners', real === null || parseFloat(real) >= 100, { real });
-        await page.locator('.st-tab').nth(TABS.indexOf('shapes')).click();
-        await sleep(300);
+        await openPart('corners');
         await chain.click();
+        await openPart('buttons');
         await page.locator('[x-on\\:click="data.theme.btn_style = \'solid\'"]').click();
         await sleep(200);
         say('closing the chain links the part again', await page.locator('.st-chain[aria-pressed="true"]').count() === 5);
@@ -409,12 +393,12 @@ async function run(browser, viewport, scheme, saves) {
         say('a linked part writes nothing on the panel', !(await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '')).includes('--ps-radius-btn'));
       }
       // The moving background: picking an effect moves the live preview, counts as a change and reaches the panel after Save.
-      await page.locator('.st-tab').nth(TABS.indexOf('background')).click();
+      await openPart('background');
       // The gradient editor: a click on the bar adds a colour, Repeat makes stripes, the preview and the panel follow.
       await page.locator('[data-bg="gradient"]').click();
       await sleep(300);
       const before = await page.locator('.st-gstop').count();
-      const bar = await page.locator('.st-gbar').boundingBox();
+      const bar = await page.locator('.st-gbar').evaluate((el) => el.scrollIntoView({ block: 'center' })).then(() => page.locator('.st-gbar').boundingBox());
       if (bar) await page.mouse.click(bar.x + bar.width * .3, bar.y + bar.height / 2);
       await sleep(300);
       say('a click on the gradient bar adds a colour', await page.locator('.st-gstop').count() === before + 1, { before, after: await page.locator('.st-gstop').count() });
@@ -439,11 +423,11 @@ async function run(browser, viewport, scheme, saves) {
       say('Repeat off puts the colours back', JSON.stringify(await stops()) === JSON.stringify(placed), { before: placed, after: await stops() });
       await page.locator('.st-repeat').click();
       await sleep(300);
-      say('a repeating gradient reaches the preview', (await page.locator('.st-pv').getAttribute('style') || '').includes('repeating-'));
+      say('a repeating gradient reaches the example', (await worn()).includes('repeating-'));
       await shot('editor-gradient');
       await page.locator('.st-fxs .st-choice').nth(1).click();
       await sleep(800);
-      say('an effect moves in the live preview', await drawn('.st-pv-fx'));
+      say('an effect moves in the example', core ? !!(await inFrame((doc) => { const c = doc.getElementById('simplify-themes-fx'); if (!c || !c.width) return false; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i] > 0) return true; return false; })) : await drawn('.st-pv-fx'));
       say('an effect counts as a change', await page.locator(':text("Changes made"):visible').first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
       await shot('editor-effect');
       await save.click();
@@ -467,7 +451,7 @@ async function run(browser, viewport, scheme, saves) {
       // Whatever happened, the modal does not stay over the page for the steps after this one.
       if (await field.count()) { await page.keyboard.press('Escape'); await sleep(400); }
       const after = await page.evaluate(() => ({ sameForm: window.stBefore === document.querySelector('form.st'), pictures: document.querySelectorAll('.st-file .st-thumb').length, coreDirty: window.SimplifyUnsaved?.dirty?.() }));
-      say('a picture upload stays on the Background tab', (await page.locator('.st-tab').nth(TABS.indexOf('background')).getAttribute('aria-selected')) === 'true', after);
+      say('a picture upload stays on Background', await page.locator('[data-fold="background"].is-open').count() === 1, after);
       say('a picture upload counts as a change', await page.locator(':text("Changes made"):visible').first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false), after);
       // TH-B15: and it becomes the background of the mode being changed, here the panel's own mode.
       say('the uploaded picture is the background of the mode being changed', (await page.locator('[data-bg="image"]').getAttribute('aria-pressed')) === 'true', after);
@@ -493,22 +477,20 @@ async function run(browser, viewport, scheme, saves) {
     if (core && !phone) {
       // With the saved gradient behind the panel (the default theme), the editor stays readable and in reach.
       await editor();
-      await page.locator('.st-tab').nth(TABS.indexOf('background')).click();
-      await sleep(300);
+      await openPart('background');
       // TH-B6: the editor's text sits on the page's card, not straight on the gradient or picture.
-      const under = await behind('.st-edit .st-sec h3');
+      const under = await behind('[data-fold="background"] .st-sec h3');
       say('the editor sits on a card over a gradient', !!under && !['HTML', 'BODY'].includes(under.tag) && !under.image, { under });
       // TH-B7: the title bar over the card is the card's own colour, not a block of the page's plain background.
       const band = await behind('.fi-main .fi-header .fi-header-actions-ctn');
       say('the title bar has the card\'s colour', !!under && !!band && band.bg === under.bg, { band, card: under && under.bg });
       // TH-B14: the editor keeps the same inset from the card's edge as every other page, not 1px.
-      const inset = await page.evaluate(() => { const card = document.querySelector('.fi-main-ctn'), h = [...document.querySelectorAll('.st-sec h3')].find((el) => el.offsetParent !== null); return card && h ? Math.round(h.getBoundingClientRect().left - card.getBoundingClientRect().left) : -1; });
+      const inset = await page.evaluate(() => { const card = document.querySelector('.fi-main-ctn'), h = [...document.querySelectorAll('.st-group-box h3')].find((el) => el.offsetParent !== null); return card && h ? Math.round(h.getBoundingClientRect().left - card.getBoundingClientRect().left) : -1; });
       say('the editor keeps an inset from the card\'s edge', inset >= 12, { inset });
-      // TH-B6: scrolled to the end, the tabs and the preview are still in sight under the title bar.
+      // TH-B6: scrolled to the end, the example and its page switch are still in sight under the title bar.
       await scrollEditorToEnd();
       await sleep(300);
-      say('the tabs stay in sight when the editor scrolls', await onTop(page.locator('.st-tab').first()));
-      say('the preview stays in sight when the editor scrolls', await onTop(page.locator('.st-side-head').first()));
+      say('the example stays in sight when the editor scrolls', await onTop(page.locator('.st-side-head').first()));
       await shot('editor-scrolled');
       // TH-B17: a menu click keeps the moving background running: the same canvas, not a new one that starts over.
       await goto('/admin/simplify-themes');
@@ -623,7 +605,7 @@ async function run(browser, viewport, scheme, saves) {
 // Screenshots for the Hub listing (artifact screens-simplify, hub-*.png): the real page at twice the pixels, on the
 // ready-made default theme, before any step below changes it. Only with Simplify, the way the plugin works best.
 async function hubShots(browser) {
-  for (const [scheme, tabs] of [['dark', ['overview', 'background']], ['light', ['colours']]]) {
+  for (const [scheme, screens] of [['dark', ['home', 'easy']], ['light', ['colours']]]) {
     stand = `hub-${scheme}`;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme, deviceScaleFactor: 2 });
     await context.addInitScript((mode) => { try { localStorage.setItem('theme', mode); } catch (e) {} }, scheme);
@@ -631,10 +613,11 @@ async function hubShots(browser) {
     try {
       await login();
       await goto('/admin/simplify-themes');
-      for (const tab of tabs) {
-        if (tab !== 'overview') {
-          if (await page.locator('.st-editor[hidden]').count()) await openTheme();
-          await page.locator('.st-tab').nth(TABS.indexOf(tab)).click();
+      for (const tab of screens) {
+        if (tab !== 'home') {
+          if (await page.locator('.st-editor[hidden]').count()) await openTheme(undefined, null);
+          if (tab !== 'easy') { await toLevel('advanced'); await openPart(tab); }
+          await framed();
         }
         await sleep(900);
         await page.screenshot({ path: path.join(out, `hub-${scheme}-${tab}.png`) });
@@ -667,17 +650,8 @@ async function belzebubShots(browser) {
     try {
       await login();
       await goto('/admin/simplify-themes');
-      const before = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
-      await openTheme('Slate');
-      say('a built-in theme opens read-only', await page.locator('fieldset.st-edit[disabled]').count() === 1);
-      // TH-B23: a theme that cannot be changed says so above the editor, with Duplicate as the way out, and its
-      // controls look locked instead of live.
-      const locked = await page.evaluate(() => { const note = document.querySelector('.st-locked'), copy = note && note.querySelector('.st-locked-copy'), part = document.querySelector('.st-edit section:not([style*="display: none"])'); return { note: !!note && note.getBoundingClientRect().height > 0, text: note ? note.innerText.trim().slice(0, 60) : '', copy: !!copy && !copy.disabled, pale: part ? Number(getComputedStyle(part).opacity) : 1 }; });
-      say('a built-in theme says it cannot be changed and offers Duplicate', locked.note && locked.text.startsWith('Built in') && locked.copy && locked.pale < 1, locked);
-      const said = await page.evaluate(() => (document.body.innerText.match(/Built in: use it as it is/g) || []).length);
-      say('the built-in notice is the only place that says it', said === 1, said);
-      await page.screenshot({ path: path.join(out, 'd1440-dark-editor-built-in.png') }).catch(() => {});
-      await useFor('Everyone');
+      const before = await everyones();
+      say('Slate can be used as it is', await useCard('Slate', { Everyone: true }));
       await goto('/');
       const cards = await page.evaluate(([servers, pictures]) => {
         const grid = document.querySelector('.ps-server-grid');
@@ -690,18 +664,17 @@ async function belzebubShots(browser) {
         const look = (c) => { const img = c.querySelector('.ps-card-background'), cs = getComputedStyle(img); return { shown: cs.display !== 'none', opacity: cs.opacity, filter: cs.filter, fill: Math.round(img.getBoundingClientRect().width / c.getBoundingClientRect().width * 100), glass: getComputedStyle(c.querySelector('.ps-card-mini-metric')).backdropFilter, artwork: getComputedStyle(c.querySelector('.ps-offline-artwork')).display }; };
         const count = on.querySelector('.ps-card-bottom > span'), cr = on.getBoundingClientRect(), pr = count.getBoundingClientRect();
         const players = { left: Math.round(pr.left - cr.left), top: Math.round(pr.top - cr.top), icon: getComputedStyle(on.querySelector('.ps-card-icons')).visibility };
-        const h3 = on.querySelector('.ps-card-title-row h3').getBoundingClientRect();
-        return { on: look(on), off: look(off), players, title: { width: Math.round(h3.width), height: Math.round(h3.height), text: on.querySelector('h3').textContent }, bg: getComputedStyle(document.body).backgroundColor };
+        const h3 = on.querySelector('.ps-card-title-row h3');
+        return { on: look(on), off: look(off), players, title: { clip: getComputedStyle(h3).clipPath, fits: h3.scrollWidth <= h3.clientWidth + 1, text: h3.textContent }, bg: getComputedStyle(document.body).backgroundColor };
       }, [SERVERS, SERVERS.map((sv, i) => art(sv[5], sv[6], i))]);
       say('Slate: a picture fills its server card, sharp', !!cards.on && cards.on.shown && cards.on.opacity === '1' && cards.on.filter === 'none' && cards.on.fill >= 98 && cards.on.glass.includes('blur'), cards);
       say('Slate: an offline server keeps its picture, greyed', !!cards.off && cards.off.shown && cards.off.filter.includes('grayscale') && cards.off.artwork === 'none', cards.off);
       say('Slate: the player count sits top left, where the icon was', !!cards.players && cards.players.left < 30 && cards.players.top < 30 && cards.players.icon === 'hidden', cards.players);
-      say('Slate: no name on the card, the banner shows it (still there for screen readers)', !!cards.title && cards.title.width <= 1 && cards.title.height <= 1 && cards.title.text === 'Enshrouded', cards.title);
+      say('Slate: no name on the card, the banner shows it (still there for screen readers, at full width: TH-B38)', !!cards.title && cards.title.clip === 'inset(50%)' && cards.title.fits && cards.title.text === 'Enshrouded', cards.title);
       await sleep(800);
       await page.screenshot({ path: path.join(out, `belzebub58-${scheme}.png`) });
       await goto('/admin/simplify-themes');
-      await openTheme(before);
-      await useFor('Everyone');
+      await useCard(before, { Everyone: true });
     } catch (e) {
       say('run', false, { message: String(e.message).slice(0, 300) });
     }
@@ -709,9 +682,9 @@ async function belzebubShots(browser) {
   }
 }
 
-// The workflows of someone new to the page (23-12): what a button changes shows "Changes made" (TH-B31), a look leaves what
-// Easy says stays (TH-B32), a theme opens at its top (TH-B33), Save puts the new look on in one go (TH-B34), a picture in
-// Easy counts for light and dark (TH-B35), and on a phone a selected theme shows its buttons (TH-B37).
+// The workflows of someone new to the page (23-12): Use… gives a theme to people at once, a theme opens at its top
+// (TH-B33), what a button changes shows "Changes made" (TH-B31), a picture in Easy counts for light and dark (TH-B35),
+// the levels keep what the others set, Save puts the new look on in one go (TH-B34), and leaving asks first.
 async function workflows(browser, viewport) {
   stand = `workflows-${viewport.name}${core ? '' : '-pelican'}`;
   const phone = viewport.name === 'phone390';
@@ -722,40 +695,78 @@ async function workflows(browser, viewport) {
   // Long enough for the server's answer: that is what took the bar away.
   const barStays = async () => { await settle(1000); return bar(); };
   const barButton = (word) => page.locator(`.s-unsaved-btn:text-is("${word}"):visible, .st-unsaved .st-btn:text-is("${word}"):visible`).first();
-  const discard = async () => { await barButton('Discard').click().catch(() => {}); await settle(500); };
+  // Discard drops the changes and stays in the theme; the next step starts from home.
+  const discard = async () => {
+    const name = await page.locator('#st-name').inputValue();
+    await barButton('Discard').click();
+    await page.waitForEvent('load', { timeout: 15000 }).catch(() => {});
+    await settle(500);
+    const now = await page.evaluate(() => ({ open: document.querySelector('.st-editor').getClientRects().length > 0, name: document.querySelector('#st-name').value }));
+    say('Discard stays in the theme, without the changes', now.open && now.name === name && !(await state((s) => s.changed())), now);
+    await goto('/admin/simplify-themes');
+  };
   const state = (fn) => page.evaluate((code) => new Function('s', 'return (' + code + ')(s)')(Alpine.$data(document.querySelector('form.st'))), fn.toString());
   const inSight = (selector) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, selector);
-  const headerMenu = async (index, word) => {
-    await page.locator('.fi-header .fi-dropdown-trigger').nth(index).click();
+  const headerMenu = async (word) => {
+    await page.locator('.fi-header .fi-dropdown-trigger').last().click();
     await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${word}"):visible`).first().click();
+    await settle(400);
   };
   try {
     await login();
     await goto('/admin/simplify-themes');
-    const everyone = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
-    await selectTheme('Paper');
-    if (phone) say('a selected theme shows its buttons (TH-B37)', await inSight('.st-open'));
-    await page.locator('.st-usefor').click();
-    await page.locator('[data-use="everyone"]').click();
-    say('Use for… on the home screen shows Changes made (TH-B31)', await barStays() && await page.locator('[data-use="everyone"]').getAttribute('aria-pressed') === 'true');
-    await discard();
-    if (phone) return;
+    const everyone = await everyones();
+    if (phone) {
+      // TH-B37: every theme has its buttons on its own card, so nothing to open is out of sight.
+      say('on a phone every card has its own buttons (TH-B37)', await page.evaluate(() => [...document.querySelectorAll('.st-card')].every((c) => { const card = c.getBoundingClientRect(), b = c.querySelector('.st-open').getBoundingClientRect(); return b.height >= 30 && b.left >= card.left && b.right <= card.right && b.bottom <= card.bottom; })));
+      return;
+    }
+    // Use… on a card: who sees it, at once, and the page wears it.
+    say('Use… › Only me says it is saved', await useCard('Forest', { 'Only me': true }));
+    const mine = await page.evaluate(() => ({ slot: document.querySelector('[data-slot="you"] b').innerText.trim(), tags: document.querySelector('[data-theme-card="Forest"]').innerText, styles: document.querySelectorAll('style#simplify-themes').length, everyone: document.querySelector('[data-slot="everyone"] b').innerText.trim() }));
+    say('Use… › Only me holds at once, for nobody else', mine.slot === 'Forest' && /You/i.test(mine.tags) && mine.styles === 1 && mine.everyone === everyone, mine);
+    await useCard('Forest', { 'Only me': false });
+    // A theme from the end of the list opens at its top; Edit a copy leaves the ready-made theme alone.
     await openTheme('Slate', null);
-    say('a theme from the bottom of the list opens at its top (TH-B33)', await state((s) => s.scroller().scrollTop) === 0 && await inSight('.st-locked'));
-    await goto('/admin/simplify-themes');
+    const copy = await page.locator('#st-name').inputValue();
+    say('Edit a copy opens a copy, at its top (TH-B33)', copy !== 'Slate' && copy.includes('Slate') && await state((s) => s.scroller().scrollTop) === 0 && await inSight('.st-levels'), { copy });
+    await headerMenu('Delete');
+    await page.locator('.fi-modal-window button:has-text("Delete"), .fi-modal-window button:has-text("Confirm")').last().click();
+    await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
+    await settle(300);
+    say('Delete in the editor goes back home', await page.locator(`.st-card[data-theme-card="${copy}"]`).count() === 0 && await page.locator('.st-overview').isVisible());
     await openTheme('Paper', null);
-    await page.locator('[data-look="Ocean night"]').click();
-    say('Pick a look shows Changes made (TH-B31)', await barStays());
-    await discard();
-    await openTheme('Paper', null);
-    await state((s) => { s.data.theme.css = '.mine { color: red; }'; s.data.theme.radius_card = 3; });
-    await page.locator('[data-look="Ocean night"]').click();
+    await page.locator('[data-easy-colour="#db2777"]').click();
+    say('a colour in Easy shows Changes made', await barStays());
+    say('and says that nobody uses the theme', /Nobody uses this theme/.test(await page.locator('.st-will-see').innerText()));
+    // Leaving asks: Cancel stays with the change, Discard leaves without it.
+    const ask = page.locator('.s-unsaved-ask:visible, dialog[open], [role="dialog"]:visible, [role="alertdialog"]:visible, .fi-modal-window:visible').first();
+    await headButton('All themes').click();
+    say('All themes with changes asks first', await ask.waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+    await shot('leave');
+    await ask.locator('button:has-text("Discard")').first().click();
+    await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 15000 }).catch(() => {});
     await settle(500);
-    const look = await state((s) => ({ css: s.data.theme.css, corner: s.data.theme.radius_card, note: s.easyMore(), name: s.data.name }));
-    say('a look leaves own CSS and own corners (TH-B32)', look.css === '.mine { color: red; }' && look.corner === 3 && look.note && look.name === 'Paper', look);
+    say('Discard goes home without the change', await page.locator('.st-overview').isVisible() && await page.locator('.st-card[data-theme-card="Paper"]').count() === 1);
+    await openTheme('Paper', null);
+    say('the discarded colour is gone', await state((s) => s.data.theme.light.accent) !== '#db2777');
+    // The levels keep what the others set, and Easy names it with a way in.
+    await state((s) => s.change(() => { s.data.theme.css = '.mine { color: red; }'; s.data.theme.mono = 'ibm-plex-mono'; s.data.theme.btn_style = 'soft'; }));
+    await settle(500);
+    const more = await page.evaluate(() => ({ says: document.querySelector('.st-beyond').innerText, badges: [...document.querySelectorAll('.st-levels em')].filter((e) => e.getClientRects().length).map((e) => e.innerText.trim()) }));
+    say('Easy names the settings of the other levels, and the levels count them', /Custom CSS: Lines: 1/.test(more.says) && (!core || /Buttons:.*Soft/.test(more.says)) && more.badges.includes('Lines: 1'), more);
+    if (core) {
+      await page.locator('.st-beyond button', { hasText: 'Buttons' }).click();
+      await sleep(400);
+      say('a name there opens that part in Advanced', await page.locator('[data-fold="buttons"].is-open').isVisible());
+      await toLevel('easy');
+    }
+    await page.locator('.st-beyond-css').click();
+    await page.locator('textarea.st-css').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    say('and the CSS opens Developer', await page.locator('textarea.st-css').isVisible() && await page.locator('textarea.st-css').inputValue() === '.mine { color: red; }');
     await discard();
     await openTheme('Paper', null);
-    await headerMenu(1, 'Reset');
+    await headerMenu('Reset');
     say('Reset shows Changes made (TH-B31)', await barStays());
     await discard();
     // A picture in Easy: light and dark, and room for another one.
@@ -765,21 +776,36 @@ async function workflows(browser, viewport) {
     const picture = await state((s) => ({ light: [s.data.theme.bg, s.data.theme.image], dark: [s.data.theme.bg_dark, s.data.theme.image_dark], now: s.easyBgNow() }));
     say('a picture in Easy is for light and dark (TH-B35)', picture.now === 'image' && picture.light.join() === 'image,987' && picture.dark.join() === 'image,987' && await page.locator('.st-easy-upload').isVisible(), picture);
     await discard();
-    // Another look for this admin: Save, and the panel wears it, with the editor where it was.
+    // Save on a theme of nobody says so, with Use… as the way on.
     await openTheme('Paper');
-    await page.locator('.st-tab').nth(TABS.indexOf('fonts')).click();
-    await headerMenu(0, 'Everyone');
-    say('Use for… in the editor shows Changes made (TH-B31)', await barStays());
-    await Promise.all([page.waitForEvent('load', { timeout: 15000 }).catch(() => {}), barButton('Save').click()]);
+    await openPart('fonts');
+    const wasRadius = await state((s) => s.data.theme.radius);
+    await state((s) => s.change(() => { s.data.theme.radius = s.data.theme.radius === 9 ? 10 : 9; }));
+    await barStays();
+    await barButton('Save').click();
+    say('Save on a theme of nobody says that nobody sees it yet', await savedNow() && await page.locator('.fi-no-notification:has-text("Nobody sees this theme yet")').count() > 0);
+    await shot('saved-unused');
+    // Use… there, with one more change: people get what you see, and the page comes back in it, where you were (TH-B34).
+    await state((s) => s.change(() => { s.data.theme.radius = 12; }));
+    await barStays();
+    await page.locator('.fi-no-notification button:has-text("Use…")').first().click();
+    let asked = false;
+    const onDialog = (d) => { asked = true; d.accept().catch(() => {}); };
+    page.on('dialog', onDialog);
+    say('Use… in the editor says it is saved', await useDialog({ Everyone: true }));
+    page.off('dialog', onDialog);
+    const kept = await page.evaluate(() => ({ name: document.querySelector('#st-name').value, open: document.querySelector('.st-editor').getClientRects().length > 0, level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, part: document.querySelector('.st-fold.is-open')?.dataset.fold, styles: document.querySelectorAll('style#simplify-themes').length, radius: Alpine.$data(document.querySelector('form.st')).data.theme.radius }));
+    const wears = await page.evaluate(() => document.querySelector('style#simplify-themes')?.textContent.includes(Alpine.$data(document.querySelector('form.st')).data.theme.light.accent));
+    say('Use… puts the look on the panel and keeps the editor where it was (TH-B34)', kept.open && kept.name === 'Paper' && kept.level === 'advanced' && kept.part === 'fonts' && kept.styles === 1 && kept.radius === 12 && wears && !asked, { ...kept, wears, asked });
+    await page.evaluate((to) => { Alpine.$data(document.querySelector('form.st')).data.theme.radius = to; }, wasRadius);
+    await barStays();
+    await barButton('Save').click();
     say('Save says so after the page came back', await savedNow());
-    const kept = await page.evaluate(() => ({ name: document.querySelector('#st-name').value, open: !document.querySelector('.st-editor').hidden, level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, tab: [...document.querySelectorAll('.st-tab')].findIndex((t) => t.getAttribute('aria-selected') === 'true'), styles: document.querySelectorAll('style#simplify-themes').length }));
-    const worn = await page.evaluate(() => document.querySelector('style#simplify-themes')?.textContent.includes(Alpine.$data(document.querySelector('form.st')).data.theme.light.accent));
-    say('Save puts the new look on the panel and keeps the editor where it was (TH-B34)', kept.open && kept.name === 'Paper' && kept.level === 'advanced' && kept.tab === TABS.indexOf('fonts') && kept.styles === 1 && worn, { ...kept, worn });
     await goto('/admin/simplify-themes');
-    await openTheme(everyone, null);
-    await useFor('Everyone');
+    await useCard(everyone, { Everyone: true });
   } catch (e) {
-    say('run', false, { message: String(e.message).slice(0, 300) });
+    await shot('error');
+    say('run', false, { message: (String(e.stack).match(/browser\.cjs:\d+/g) || []).join() + ' ' + String(e.message).slice(0, 300) });
   } finally {
     await context.close();
   }

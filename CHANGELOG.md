@@ -3,10 +3,17 @@
 ## Unreleased
 
 - Fixed: on a panel with MariaDB or MySQL, saving a theme twice within a second could add a second copy of it (TH-B30).
-- Fixed: with Simplify, **Use for…** (Me, Admins, Everyone), Easy's **Pick a look** and **Reset** showed no "Changes made" bar, and leaving the page dropped the choice without asking (TH-B31).
-- Fixed: Easy's **Pick a look** removed your own CSS, card layout and corners per part, although the page says they stay (TH-B32).
+- New: the editor is rebuilt around one question: what do you want to change? **Easy, Advanced and Developer** now say what is in them and how much of it is set. One switch (Overview, Server page, Admin pages) decides which page you see and which parts you change, and the parts are rows that say what they are set to. Every theme looks the same as before, and every option is still there.
+- New: with Simplify the example is the panel itself at every level, in light or dark. Click a part of it to open the settings of that part (Developer: to start a rule for it).
+- New: every theme has **Use…** and **Edit** on its own card. Use… asks who should see it (everyone, admins, only you) and holds as soon as you confirm. A ready-made theme is edited as a copy.
+- New: before you save, the page says who will see the change. A theme nobody uses says so, with Use… beside it.
+- Changed: **New theme** asks a name and the theme to start from, then opens the editor. The wizard and its drafts are gone; a draft you still had is now an ordinary theme.
+- Changed: Easy no longer has Pick a look: New theme › Start from does that. Easy names the settings a theme has from the other levels, and a click opens them.
+- Changed: a reload or Discard comes back to the theme that was open, instead of the home screen.
+- Fixed: with a theme that hides the name on server cards (Slate), the overview could hang for seconds while Simplify kept making the hidden name smaller (TH-B38).
+- Fixed: with Simplify, **Reset** showed no "Changes made" bar, and leaving the page dropped the change without asking (TH-B31).
 - Fixed: a theme opened halfway down the page when you had scrolled in the list; it now opens at its top, and so does each level (TH-B33).
-- Fixed: after a Save that changes what you see, the panel kept the old look, and the next page could show parts of both. The page now comes back in the new look with the theme still open where you were (TH-B34).
+- Fixed: after a change of what you see, the panel kept the old look, and the next page could show parts of both. The page now comes back in the new look with the theme still open where you were (TH-B34).
 - Fixed: a picture uploaded in Easy was set for light only, and Easy had no way to upload another one (TH-B35).
 - Fixed: Developer's help said your CSS shows after Save and that class names can change; the example shows it at once and the listed names stay (TH-B36).
 - Fixed: on a phone, tapping a theme seemed to do nothing, because its buttons were out of sight above the list (TH-B37).

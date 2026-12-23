@@ -17,32 +17,17 @@
         hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
     :where(.st, .st-mine) :where(button, [role="tab"], label, summary) :where(small, p) { -webkit-hyphens: manual; hyphens: manual; }
     .st-i { width: 16px; height: 16px; flex: none; }
-    .st-locked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 20px 12px 0; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--st-warn) 55%, transparent); border-radius: var(--st-r); background: color-mix(in srgb, var(--st-warn) 10%, transparent); font-size: 13px; }
-    .st-locked > .st-i { color: var(--st-warn); }
-    .st-locked span { flex: 1 1 220px; min-width: 0; }
-    .st-core .st-locked { margin-left: 16px; }
-    /* What cannot be changed looks that way: paler, and the pointer says no. */
-    .st-edit:disabled > section { opacity: .55; }
-    .st-edit:disabled :is(button, input, select, label) { cursor: not-allowed; }
     .st-namebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0 12px; }
     .st-doc-who { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
     .st-namebar > div { flex: 1; min-width: 0; max-width: 320px; }
     .st-namebar .st-input { width: 100%; }
     .st-core .st-namebar { padding-left: 16px; }
-    .st-bar { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--st-line); }
-    .st-tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
-    .st-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--st-muted); font-weight: 600; white-space: nowrap; cursor: pointer; }
-    .st-tab[aria-selected="true"] { color: var(--st-ink); border-bottom-color: var(--st-primary); }
-    .st-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0; min-height: 0; }
-    .st-edit { min-width: 0; padding-bottom: 80px; }
     .st-sec { padding: 16px 20px 8px 0; }
     .st-sec + .st-sec { border-top: 1px solid var(--st-line); }
     .st-sec h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
     .st-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .st-hint { margin: 0 0 10px; color: var(--st-muted); font-size: 13px; }
     .st-css { display: block; width: 100%; min-height: 280px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: var(--ps-radius, 10px); background: var(--st-field); color: var(--st-ink); font: 13px/1.55 var(--ps-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); tab-size: 2; white-space: pre; resize: vertical; }
-    .st-tab-hint { margin: 16px 20px 0 0; }
-    .st-pelican .st-tab-hint { margin: 0 0 12px; }
     .st-empty { color: var(--st-muted); font-size: 13px; margin: 6px 0; }
     .st-error { color: var(--ps-danger, #dc2626); font-size: 12px; margin: 4px 0 0; }
     .st-colhead, .st-row { display: grid; grid-template-columns: 160px 1fr 1fr; gap: 10px; align-items: center; }
@@ -74,7 +59,6 @@
     .st-btn:hover, .st-btn[aria-pressed="true"] { background: var(--st-raised); }
     .st-btn[aria-pressed="true"] { border-color: var(--st-primary); }
     .st-btn.is-primary { background: var(--st-primary); border-color: var(--st-primary); color: #fff; }
-    .st-peek, .st-close { display: none; }
     .st-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; width: 100%; }
     .st-choice { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); color: inherit; text-align: left; cursor: pointer; }
     .st-choice[aria-pressed="true"] { border-color: var(--st-primary); box-shadow: 0 0 0 1px var(--st-primary); }
@@ -83,16 +67,13 @@
     .st-choice small { color: var(--st-muted); font-size: 12px; }
     .st-sample { font-size: 21px; line-height: 1.15; }
     /* The overview: a card per theme, its light and dark side by side, then who uses it. */
-    .st-overview[hidden], .st-editor[hidden], .st-bar[hidden], .st-wizard[hidden], fieldset.st-edit[hidden] { display: none !important; }
+    .st-overview[hidden], .st-editor[hidden], fieldset.st-edit[hidden] { display: none !important; }
     .st-editor { display: flex; flex-direction: column; min-height: 0; }
     fieldset.st-edit { margin: 0; border: 0; padding-top: 0; padding-right: 0; min-width: 0; }
     .st-core .st-overview { padding-left: 16px; }
     .st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
     .st-card { position: relative; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); }
-    .st-card.is-selected { border-color: var(--st-primary); box-shadow: 0 0 0 1px var(--st-primary); }
-    .st-card-open { border-radius: var(--st-r); }
-    .st-card-open:focus-visible, .st-slot:focus-visible, .st-new-card:focus-visible, .st-skip:focus-visible { outline: 2px solid var(--st-primary); outline-offset: 2px; }
-    .st-card-open { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+    .st-slot:focus-visible, .st-new-card:focus-visible { outline: 2px solid var(--st-primary); outline-offset: 2px; }
     .st-card-pv { display: grid; grid-template-columns: 1fr 1fr; height: 84px; overflow: hidden; border-radius: calc(var(--st-r) - 1px) calc(var(--st-r) - 1px) 0 0; }
     .st-card-half { display: grid; align-content: end; padding: 10px; }
     .st-card-half > span { display: grid; gap: 4px; width: 80%; padding: 7px; border: 1px solid; box-shadow: 0 2px 6px rgb(0 0 0 / .15); }
@@ -112,48 +93,24 @@
     .st-tag.is-you { color: #0369a1; border-color: rgb(14 165 233 / .45); }
     .st-tag.is-status { color: #15803d; border-color: rgb(22 163 74 / .45); }
     .dark .st-tag.is-admins { color: #fbbf24; } .dark .st-tag.is-you { color: #7dd3fc; } .dark .st-tag.is-status { color: #86efac; }
-    .st-tag.is-draft { color: var(--st-warn); border-color: color-mix(in srgb, var(--st-warn) 55%, transparent); }
     .st-tag .st-i { display: inline-block; width: 11px; height: 11px; margin-right: 3px; vertical-align: -1px; }
     /* The home screen: what is in use now, then the panel's own themes and the built-in ones. */
     .st-sec-line { justify-content: flex-start; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 8px; }
     .st-sec-line small { color: var(--st-muted); font-size: 13px; }
     .st-inuse { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--st-line); }
-    .st-slot { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 12px 10px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .st-slot + .st-slot { padding-left: 12px; border-left: 1px solid var(--st-line); }
     .st-slot > span:last-child { display: grid; min-width: 0; }
     .st-slot b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
     .st-slot small { min-height: 18px; color: var(--st-muted); font-size: 12px; }
-    .st-slot:hover b { text-decoration: underline; }
     .st-mini { display: grid; grid-template-columns: 1fr 1fr; width: 44px; height: 30px; flex: none; overflow: hidden; border: 1px solid var(--st-line); border-radius: 7px; }
     .st-mini i { display: grid; place-items: center; }
     .st-mini i::after { content: ""; width: 9px; height: 5px; border-radius: 3px; background: var(--a); }
     .st-new-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 120px; padding: 10px; border: 1.5px dashed var(--st-line); border-radius: var(--st-r); background: none; color: var(--st-muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .st-new-card:hover { border-color: var(--st-muted); color: var(--st-ink); }
-    /* The selected theme, above the live preview: its name, who uses it and what you can do with it. */
-    .st-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
-    .st-detail-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .st-detail-top b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; }
-    .st-detail-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
     .st-pop { position: relative; display: inline-flex; }
     .st-pop .st-menu { top: 38px; right: auto; left: 0; }
     .st-pop.is-end .st-menu { right: 0; left: auto; }
     .st-card-dots { width: 34px; padding: 0; justify-content: center; }
-    /* New theme: the wizard takes the whole content box; its buttons stay in sight at the bottom. */
-    .st-wizard { display: flex; flex-direction: column; min-width: 0; }
-    .st-core .st-wizard { padding-left: 16px; }
-    .st-wiz-head .st-sec-head { justify-content: flex-start; gap: 12px; }
-    .st-wiz-steps { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: var(--st-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .st-wiz-steps i { width: 22px; height: 4px; border-radius: 2px; background: var(--st-line); }
-    .st-wiz-steps i.is-on { background: var(--st-primary); }
-    .st-wiz-steps span { margin-left: 4px; }
-    .st-wiz-start { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); margin-bottom: 6px; }
-    .st-tpls { grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-    .st-tpls .st-card-pv { height: 60px; }
-    .st-field-top { align-items: start; }
-    .st-wiz-foot { position: sticky; bottom: 0; z-index: 8; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; padding: 12px 20px 12px 0; border-top: 1px solid var(--st-line); background: var(--st-band, var(--s-bg, var(--st-surface))); }
-    .st-skip { margin-right: auto; padding: 4px 0; border: 0; background: none; color: var(--st-muted); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
-    .st-skip:hover { color: var(--st-ink); }
-    .st[data-view="home"] .st-side { height: min(680px, calc(var(--s-fit, 100vh) - 60px)); }
     .st-menu { position: absolute; right: 0; top: 28px; z-index: 30; display: grid; gap: 1px; width: 220px; padding: 5px; border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-surface); box-shadow: 0 12px 30px rgb(0 0 0 / .25); }
     .st-menu button { display: flex; align-items: flex-start; gap: 8px; padding: 7px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
     .st-menu button:hover:not(:disabled) { background: var(--st-raised); }
@@ -188,9 +145,6 @@
     .st-file-meta { margin-right: auto; min-width: 0; overflow-wrap: anywhere; }
     .st-file-meta small { display: block; color: var(--st-muted); font-size: 12px; }
     .st-note { display: flex; gap: 8px; align-items: center; color: var(--st-muted); font-size: 13px; padding: 12px 0; }
-    .st-side { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 10px; height: min(560px, calc(var(--s-fit, 100vh) - 60px)); padding: 14px 0 14px 16px; border-left: 1px solid var(--st-line); }
-    .st-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .st-scrim { display: none; }
     .st-unsaved { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 40; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; transform: translateX(-50%);
         border: 1px solid color-mix(in srgb, var(--st-warn) 55%, transparent); border-radius: 14px; background: var(--st-surface); box-shadow: 0 14px 36px rgb(0 0 0 / .18); white-space: nowrap; }
     .st-unsaved > .st-i { color: var(--st-warn); }
@@ -236,47 +190,12 @@
     .st-pv-in { position: relative; display: flex; flex-direction: column; gap: calc(10px * var(--pv-d)); padding: calc(12px * var(--pv-d)); }
     .st-pv-top { display: flex; align-items: center; gap: 8px; }
     .st-pv-name { margin-right: auto; font-family: var(--pv-head); font-size: 17px; font-weight: 700; }
-    .st-pv-icon { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--pv-line); border-radius: var(--pv-r-btn, calc(var(--pv-r) * .6)); background: var(--pv-surface); }
     .st-pv-btn { padding: 6px 10px; border: 1px solid var(--pv-btn); border-radius: var(--pv-r-btn, calc(var(--pv-r) * .6)); background: var(--pv-btn); color: var(--pv-btn-on); font-size: 12px; font-weight: 600; }
-    /* The main button's fill (Shapes › Buttons), in the preview's top bar and in the parts. */
-    .st-pv[data-btn="soft"] :is(.st-pv-btn, .st-pv-b.is-main) { border-color: transparent; background: color-mix(in srgb, var(--pv-btn) 16%, var(--pv-surface)); color: var(--pv-btn); }
-    .st-pv[data-btn="outline"] :is(.st-pv-btn, .st-pv-b.is-main) { background: transparent; color: var(--pv-btn); }
-    .st-pv-chips { display: flex; gap: 6px; }
-    .st-pv-chips span { padding: 3px 10px; border: 1px solid var(--pv-line); border-radius: var(--pv-r-badge, 99px); background: var(--pv-surface); color: var(--pv-muted); font-size: 11px; font-weight: 600; }
-    .st-pv-chips .is-on { border-color: transparent; background: var(--pv-ink); color: var(--pv-surface); }
-    .st-pv-card { padding: calc(11px * var(--pv-d)); border: 1px solid var(--pv-line); border-radius: var(--pv-r-card, var(--pv-r)); background: var(--pv-surface); box-shadow: var(--pv-shadow); }
-    .st-pv-r { display: flex; align-items: center; gap: 8px; }
-    .st-pv-r b { margin-right: auto; font-family: var(--pv-head); font-size: 14px; }
-    .st-pv-ico { width: 28px; height: 28px; flex: none; border-radius: calc(var(--pv-r) * .5); background: linear-gradient(#5fa83a 0 38%, #8b5a2b 38%); }
-    .st-pv-ico.is-grey { background: linear-gradient(#9aa4ad 0 40%, #5d6770 40%); }
     .st-pv-st { padding: 2px 7px; border-radius: var(--pv-r-badge, 99px); font-size: 10px; font-weight: 700; }
     .st-pv-st.is-ok { color: var(--pv-ok); background: color-mix(in srgb, var(--pv-ok) 14%, transparent); }
     .st-pv-st.is-warn { color: var(--pv-warn); background: color-mix(in srgb, var(--pv-warn) 16%, transparent); }
     .st-pv-st.is-no { color: var(--pv-danger); background: color-mix(in srgb, var(--pv-danger) 14%, transparent); }
-    .st-pv-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
-    .st-pv-meters > span { padding: 6px 8px; border-radius: calc(var(--pv-r) * .5); background: var(--pv-raised); color: var(--pv-muted); font-size: 11px; }
-    .st-pv-meters em { float: right; color: var(--pv-ok); font-family: var(--pv-mono); font-style: normal; font-weight: 600; }
-    .st-pv-meters i { display: block; height: 4px; margin-top: 5px; overflow: hidden; border-radius: 4px; background: var(--pv-line); }
-    .st-pv-meters i b { display: block; height: 100%; background: var(--pv-accent); }
-    .st-pv-players { margin-top: 6px; color: var(--pv-ok); font-family: var(--pv-mono); font-size: 12px; font-weight: 600; }
-    .st-pv-con { padding: 9px 10px; border: 1px solid var(--pv-con-line); border-radius: var(--pv-r); background: var(--pv-con-bg); color: var(--pv-con-ink); font: 11px/1.55 var(--pv-mono); }
-    .st-pv-con .is-warn { color: #e5b450; }
-    .st-pv-con .is-ok { color: #86cf9d; }
-    /* The parts on Shapes: buttons, fields, badges, a card and a menu; the part of the row being pointed at gets a dashed edge. */
-    .st-pv-parts { overflow-y: auto; max-height: 100%; }
-    .st-pv-cap { color: var(--pv-muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-    .st-pv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .st-pv-acts { margin-top: 9px; }
-    .st-pv-b { display: inline-flex; align-items: center; justify-content: center; height: var(--pv-bh); padding: 0 11px; border: 1px solid var(--pv-line); border-radius: var(--pv-r-btn); background: var(--pv-surface); font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .st-pv-b.is-main { border-color: var(--pv-btn); background: var(--pv-btn); color: var(--pv-btn-on); }
-    .st-pv-b.is-danger { border-color: color-mix(in srgb, var(--pv-danger) 35%, var(--pv-line)); background: color-mix(in srgb, var(--pv-danger) 8%, var(--pv-surface)); color: var(--pv-danger); }
-    .st-pv-b.is-icon { width: var(--pv-bh); padding: 0; }
-    .st-pv-f { display: flex; flex: 1 1 110px; align-items: center; justify-content: space-between; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--pv-line); border-radius: var(--pv-r-field); background: var(--pv-surface); color: var(--pv-muted); font-size: 12px; }
-    .st-pv-menu { display: grid; gap: 1px; align-self: flex-start; width: min(100%, 170px); padding: 4px; border: 1px solid var(--pv-line); border-radius: var(--pv-r-popup); background: var(--pv-surface); box-shadow: var(--pv-shadow); }
-    .st-pv-menu span { padding: 5px 8px; border-radius: min(8px, calc(var(--pv-r-popup) * .5)); font-size: 12px; }
-    .st-pv-menu .is-on { background: var(--pv-raised); }
     .st-pv [data-part] { outline: 2px dashed transparent; outline-offset: 2px; transition: outline-color .12s; }
-    .st-pv[data-mark="card"] [data-part="card"], .st-pv[data-mark="btn"] [data-part="btn"], .st-pv[data-mark="field"] [data-part="field"], .st-pv[data-mark="badge"] [data-part="badge"], .st-pv[data-mark="popup"] [data-part="popup"] { outline-color: var(--pv-accent); }
     .st-pv-pel-top { position: relative; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border-bottom: 1px solid var(--pv-line); background: var(--pv-surface); font-weight: 700; font-size: 12px; }
     .st-pv-pel-top i { width: 13px; height: 13px; border-radius: 4px; background: var(--pv-accent); transform: rotate(45deg) scale(.8); }
     .st-pv-table { overflow: hidden; border: 1px solid var(--pv-line); border-radius: 10px; background: var(--pv-surface); font-size: 11px; }
@@ -287,107 +206,153 @@
     body:has(form.st) .fi-dropdown-panel { width: max-content !important; max-width: min(360px, calc(100vw - 24px)) !important; }
     body:has(form.st) .fi-dropdown-list-item-label { overflow: visible; white-space: normal; text-overflow: clip; }
 
-    /* With Simplify the editor fills the page's card: it keeps the same inset from the card's edge as other pages (TH-B14). */
-    .st-core .st-edit { padding-left: 16px; }
-    .st-core .st-tabs { padding-left: 4px; }
+    /* The levels: one theme, three ways to change it. Each says what is in it and how much of it is set. */
+    .st-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .st-levels button { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 9px 12px; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+    .st-levels button:hover { background: var(--st-raised); }
+    .st-levels button[aria-pressed="true"] { border-color: var(--st-primary); background: color-mix(in srgb, var(--st-primary) 8%, var(--st-surface)); box-shadow: 0 0 0 1px var(--st-primary); }
+    .st-levels button:focus-visible, .st-fold-head:focus-visible { outline: 2px solid var(--st-primary); outline-offset: 2px; }
+    .st-levels small { color: var(--st-muted); font-size: 12px; }
+    .st-level-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; }
+    .st-level-top em { padding: 0 7px; border-radius: 99px; background: var(--st-raised); color: var(--st-muted); font-size: 11px; font-style: normal; font-weight: 600; }
+    .st-level-keep { margin: 8px 0 12px; }
+    .st-level-what { display: none; color: var(--st-ink); }
+    .st-will-see { color: var(--st-warn); font-size: 13px; font-weight: 600; }
+    .st-core :is(.st-levels, .st-level-keep) { margin-inline: 16px; }
+    .st-core .st-namebar { padding-right: 16px; }
 
-    /* In Simplify's Admin page the page scrolls in its card under a title band of 52px: the tabs stay under the band and
-       the preview beside them, in sight however far the editor scrolls. */
-    @media (min-width: 601px) {
-        html.ps-shell-menu:not(.ps-frame) .st-core .st-bar { position: sticky; top: var(--st-top, 52px); z-index: 9; background: var(--st-band, var(--s-bg, var(--st-surface))); }
-    }
+    /* The settings and the example, one beside the other. */
+    .st-split { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .st-overview, .st-edit { min-width: 0; padding-bottom: 80px; }
+    .st-core .st-edit { padding-left: 16px; }
+    .st-editor + .st-split > .st-edit { border-top: 1px solid var(--st-line); }
+    .st-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .st-side[hidden] { display: none; }
+    .st-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .st-mode { flex: none; flex-wrap: nowrap; }
+    .st-see { display: none; }
+    .st-live-box { position: relative; flex: 1; min-height: 240px; overflow: hidden; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-raised); }
+    .st-live-box > .st-empty { padding: 16px; }
+
+    /* Home: who sees what, what holds for every theme, then a card per theme with its buttons. */
+    .st-slot { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; padding: 10px 12px 10px 0; }
+    .st-everyone { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px 24px; padding: 14px 0 8px; }
+    .st-everyone .st-switch { align-items: flex-start; font-weight: 600; }
+    .st-everyone small { display: block; color: var(--st-muted); font-size: 12px; font-weight: 400; }
+    .st-card { display: flex; flex-direction: column; }
+    .st-card-info { flex: 1; align-content: start; grid-template-rows: auto auto 1fr auto; }
+    .st-card-used { align-content: start; }
+    .st-card-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .st-card-acts > .st-btn { flex: 1 1 auto; justify-content: center; min-height: 34px; height: auto; padding: 4px 10px; white-space: normal; }
+    .st-card-acts .st-pop .st-menu { right: 0; left: auto; }
+
+    /* Easy: what the theme has from the other levels, with a way to each. */
+    .st-beyond { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 20px 4px 0; padding: 10px 12px; border-radius: var(--st-r); background: var(--st-raised); }
+    .st-beyond .st-hint { flex-basis: 100%; margin: 0; }
+    .st-beyond button { padding: 3px 10px; border: 1px solid var(--st-line); border-radius: 99px; background: var(--st-surface); color: inherit; font: inherit; font-size: 12px; font-weight: 600; text-align: start; cursor: pointer; }
+    .st-beyond button:hover { border-color: var(--st-primary); }
+    .st-tiles { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); max-height: 210px; overflow: auto; padding: 2px; }
+    .st-dots .st-swatch input[type=color] { width: 40px; }
+    .st-dots .st-swatch { padding-right: 4px; }
+
+    /* Advanced: one row per part with what it is set to now; the open one shows its settings. */
+    .st-group-box { padding: 16px 20px 4px 0; }
+    .st-group-box h3 { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+    .st-fold { border-top: 1px solid var(--st-line); }
+    .st-fold:last-child { border-bottom: 1px solid var(--st-line); }
+    .st-fold-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
+    .st-fold-head:hover { background: var(--st-raised); }
+    .st-fold-head b { flex: 1 0 auto; max-width: 70%; min-width: 0; }
+    .st-fold-head small { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--st-muted); font-size: 13px; text-align: end; text-overflow: ellipsis; white-space: nowrap; }
+    .st-fold-head > .st-i { color: var(--st-muted); transition: transform .15s; }
+    .st-fold.is-open > .st-fold-head > .st-i { transform: rotate(180deg); }
+    .st-fold-body { padding: 0 4px 14px; }
+    .st-fold-body .st-sec { padding-right: 0; }
+    .st-fold-body > .st-sec:first-child { padding-top: 4px; }
+
+    /* Developer: the stable names per page, folded up until one is wanted. */
+    .st-hooks-find { max-width: none; }
+    .st-hooks-list h4 { margin: 14px 0 4px; font-size: 13px; font-weight: 600; }
+    .st-hook { border-top: 1px solid var(--st-line); }
+    .st-hook-top { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px; font-size: 13px; cursor: pointer; }
+    .st-hook-top small { margin-left: auto; text-align: end; }
+
+    /* New theme: what to start from. */
+    .st-from { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+    .st-from-tile { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 10px; border: 1px solid var(--gray-300, #d4d4d8); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .dark .st-from-tile { border-color: rgb(255 255 255 / .2); }
+    .st-from-tile input { position: absolute; opacity: 0; }
+    .st-from-tile:has(input:checked) { border-color: var(--primary-600, #2563eb); box-shadow: 0 0 0 1px var(--primary-600, #2563eb); }
+    .st-from-tile:has(input:focus-visible) { outline: 2px solid var(--primary-600, #2563eb); outline-offset: 2px; }
+    .st-from-tile > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+
     @media (min-width: 901px) {
-        html.ps-shell-menu:not(.ps-frame) .st-core .st-side { top: calc(var(--st-top, 52px) + 46px); height: min(560px, calc(100dvh - var(--st-top, 52px) - 310px)); }
-        /* Home and the wizard have no tabs above the preview. */
-        html.ps-shell-menu:not(.ps-frame) .st-core:not([data-view="editor"]) .st-side { top: var(--st-top, 52px); }
-        html.ps-shell-menu:not(.ps-frame) .st-core[data-view="home"] .st-side { height: min(680px, calc(100dvh - var(--st-top, 52px) - 200px)); }
+        .st[data-view="editor"] .st-split { grid-template-columns: minmax(320px, 38%) minmax(0, 1fr); }
+        .st-side { position: sticky; top: var(--st-top, 0px); align-self: start; height: calc(var(--s-fit, 100vh) - var(--st-top, 0px) - 24px); min-height: 380px; padding: 14px 16px 14px 16px; border-top: 1px solid var(--st-line); border-left: 1px solid var(--st-line); }
+        html.ps-shell-menu:not(.ps-frame) .st-core .st-side { top: var(--st-top, 52px); height: calc(100dvh - var(--st-top, 52px) - 130px); }
     }
 
     /* Without Simplify the page looks like Pelican's own: sections are cards on the grey page. */
-    .st-pelican .st-bar { margin-bottom: 16px; }
-    .st-pelican .st-edit { padding-right: 20px; }
     .st-pelican .st-sec { margin-bottom: 16px; padding: 16px 20px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-surface); }
-    .st-pelican .st-sec + .st-sec { border-top: 1px solid var(--st-line); }
+    .st-pelican .st-editor + .st-split > .st-edit { border-top: 0; }
     .st-pelican .st-side { padding: 14px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-surface); }
+    .st-pelican .st-beyond { margin: 0 0 16px; }
+    .st-pelican .st-group-box { margin-bottom: 16px; padding: 4px 16px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-surface); }
+    .st-pelican .st-fold:first-child { border-top: 0; }
+    .st-pelican .st-fold:last-child { border-bottom: 0; }
+    .st-pelican .st-fold-body .st-sec { margin: 0; padding: 12px 0; border: 0; border-radius: 0; background: none; }
 
-    /* Phone and narrow windows: the preview is a sheet from below, opened with "Live preview". */
+    /* Phone and narrow windows: the settings and the panel take turns, with the switch above both. */
     @media (max-width: 900px) {
-        .st-split { grid-template-columns: minmax(0, 1fr); }
-        .st-sec { padding-right: 0; }
+        .st-side { order: -1; padding: 10px 0; }
+        .st-core .st-side { padding-inline: 16px; }
+        .st-namebar > div { flex: 1 1 180px; }
+        .st-see { display: inline-flex; }
+        /* Easy changes the whole panel: which page only matters while looking at it. */
+        .st-split.is-easy:not(.is-seen) > .st-side > .st-side-head { display: none; }
+        .st-side > .st-live, .st-side > .st-pv { display: none; }
+        .st-split.is-seen > .st-edit { display: none; }
+        .st-split.is-seen > .st-side > .st-live { display: flex; }
+        .st-split.is-seen > .st-side > .st-pv { display: block; min-height: 300px; }
+        .st-live-box { flex: none; height: max(320px, calc(100dvh - 300px)); }
+        .st-levels { gap: 6px; }
+        .st-levels button { justify-items: center; padding: 8px 4px; text-align: center; }
+        .st-levels small, .st-level-top .st-i { display: none; }
+        .st-level-top { justify-content: center; font-size: 13px; }
+        .st-level-what { display: inline; }
         /* With Simplify the page's box scrolls: the same room on the right as on the left keeps cards and fields in the
            middle, and out from under the scroll bar (TH-B20). */
-        .st-core .st-sec, .st-core .st-namebar, .st-core .st-wiz-foot { padding-right: 16px; }
-        /* On the home screen the selected theme and a short preview stand above the list; no sheet. */
-        .st[data-view="home"] .st-side { position: static; order: -1; z-index: auto; height: auto; max-height: none; padding: 4px 0 14px; border-radius: 0; border-bottom: 1px solid var(--st-line); background: none; box-shadow: none; transform: none; visibility: visible; pointer-events: auto; transition: none; }
-        .st-core[data-view="home"] .st-side { padding-inline: 16px; }
-        .st[data-view="home"] .st-close, .st[data-view="home"] .st-pv-in > .st-pv-con, .st[data-view="home"] .st-pv-in > .st-pv-card + .st-pv-card, .st[data-view="home"] .st-pv-table > div:nth-child(n + 3) { display: none; }
-        /* The buttons wrap here, so a menu hangs from the row of buttons, never off the side of the screen. */
-        .st-detail-acts { position: relative; }
-        .st-detail-acts .st-pop { position: static; }
-        .st-detail-acts .st-pop .st-menu { top: calc(100% + 4px); right: auto; left: 0; max-width: 100%; }
+        .st-sec, .st-group-box { padding-right: 0; }
+        .st-core .st-sec, .st-core .st-group-box { padding-right: 16px; }
+        .st-core .st-fold-body .st-sec { padding-right: 0; }
+        .st-beyond { margin-right: 0; }
+        .st-core .st-beyond { margin-right: 16px; }
         .st-inuse { grid-template-columns: minmax(0, 1fr); }
         .st-slot + .st-slot { padding-left: 0; border-top: 1px solid var(--st-line); border-left: 0; }
-        .st-core .st-locked { margin-right: 16px; }
-        .st-pelican .st-edit { padding-right: 0; }
-        .st-peek { display: inline-flex; }
-        .st-close { display: inline-flex; }
-        .st-side { position: fixed; inset: auto 0 0 0; top: 90px; z-index: 40; height: auto; padding: 10px 14px 18px; border: 0; border-radius: 20px 20px 0 0; background: var(--st-surface); box-shadow: 0 -10px 40px rgb(0 0 0 / .25); transform: translateY(105%); visibility: hidden; pointer-events: none; transition: transform .2s, visibility 0s .2s; }
-        .st-side.is-open { transform: none; visibility: visible; pointer-events: auto; transition: transform .2s; }
-        /* The sheet is as high as its preview, so the preview takes its own height here. As a share of a sheet without
-           a fixed height it is 0px in Safari: the sheet opened with only its title (TH-B19). */
-        .st-side { max-height: calc(100vh - 100px); max-height: calc(100dvh - 100px); }
-        .st-pv { flex: 0 1 auto; overflow-y: auto; }
-        .st-scrim { position: fixed; inset: 0; z-index: 39; display: block; background: rgb(0 0 0 / .35); }
         .st-colhead, .st-row { grid-template-columns: 96px 1fr 1fr; gap: 6px; }
         .st-row-one { grid-template-columns: 110px minmax(0, 1fr); }
-        .st-part { grid-template-columns: 34px minmax(0, 1fr); }
-        .st-part .st-range { grid-column: 1 / -1; max-width: none; }
-        .st-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
         .st-choices { grid-template-columns: 1fr 1fr; }
     }
-    /* On a phone the tabs need the room: Live preview is its icon alone. */
-    @media (max-width: 600px) {
-        .st-peek { flex: none; width: 44px; min-width: 44px; padding: 0; justify-content: center; }
-        .st-peek span { display: none; }
+    /* A setting's name above it where the column is narrow: beside the example, and on a phone. */
+    .st-edit { container-type: inline-size; }
+    @container (max-width: 560px) {
+        .st-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+        .st-part { grid-template-columns: 34px minmax(0, 1fr); }
+        .st-part .st-range { grid-column: 1 / -1; max-width: none; }
+        .st-colhead, .st-row { grid-template-columns: 96px 1fr 1fr; gap: 6px; }
+        .st-row-one { grid-template-columns: 110px minmax(0, 1fr); }
     }
-    /* Easy · Advanced · Developer, in the strip of an open theme; Easy's one page; Developer's read-only CSS. */
-    /* Never wider than the bar: with long words the levels wrap inside their own box. */
-    .st-namebar > .st-levels { flex: none; max-width: 100%; }
-    .st-levels .st-i { width: 15px; height: 15px; margin-inline-end: 5px; }
-    .st-bar-what { flex: 1; min-width: 0; padding: 9px 4px; color: var(--st-muted); font-size: 13px; }
-    .st-easy-more { flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: var(--st-r); }
-    .st-easy-more > span { flex: 1; min-width: 200px; }
-    .st-looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
-    .st-look { display: grid; gap: 6px; min-width: 0; padding: 8px; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); color: var(--st-ink); font-size: 13px; text-align: start; cursor: pointer; }
-    .st-look:hover { border-color: var(--st-primary); }
-    .st-look .st-mini { width: 100%; }
     .st-dots { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .st-dot { width: 30px; height: 30px; padding: 0; border: 2px solid var(--st-surface); border-radius: 50%; cursor: pointer; box-shadow: 0 0 0 1px var(--st-line); }
     .st-dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--st-primary); }
     .st-easy-upload { margin-top: 8px; }
-    .st-easy-next { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .st-easy-next .st-hint { flex: 1; min-width: 180px; margin: 0; }
-    .st-hooks-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .st-hooks-find { flex: 1; min-width: 160px; max-width: 280px; }
-    .st-hooks-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; max-height: 340px; margin-top: 10px; overflow: auto; }
-    .st-hook { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 8px; border: 1px solid var(--st-line); border-radius: var(--st-r); }
-    .st-hook-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 4px 4px; font-size: 13px; }
     .st-hook-top small { color: var(--st-muted); }
     .st-hook-row { display: grid; gap: 1px; min-width: 0; padding: 4px; border: 0; border-radius: 5px; background: none; color: var(--st-muted); font-size: 12px; text-align: start; cursor: pointer; }
     .st-hook-row:hover { background: var(--st-raised); }
     .st-hook-row code { color: var(--st-primary); font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
     .st-made h3 { display: flex; align-items: center; gap: 8px; }
-    /* Developer's live example: the panel itself in a frame, as wide as the editor beside it. */
-    /* Beside the editor only where the preview is a column; on a phone it stays the sheet from below. */
-    @media (min-width: 901px) {
-        .st-split.is-live { grid-template-columns: minmax(0, 1fr) minmax(360px, 48%); }
-        .st-split.is-live .st-side { height: calc(var(--s-fit, 100vh) - 60px); }
-    }
     .st-live { display: flex; flex: 1; flex-direction: column; gap: 8px; min-height: 0; }
-    .st-live-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .st-live-pick[aria-pressed="true"] { border-color: var(--st-primary); color: var(--st-primary); }
     .st-live-say { margin: 0; }
-    .st-live-box { position: relative; flex: 1; min-height: 240px; overflow: hidden; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-raised); }
     .st-live-box.is-pick { border-color: var(--st-primary); }
     .st-live-frame { display: block; border: 0; transform-origin: 0 0; }
     .st-made-css { max-height: 320px; margin-top: 10px; padding: 10px 12px; overflow: auto; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-raised); font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -486,5 +451,5 @@
     @container (max-width: 480px) {
         .st-cl-grid { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (prefers-reduced-motion: reduce) { .st-side, .st-switch i, .st-switch i::after { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .st-fold-head > .st-i, .st-switch i, .st-switch i::after { transition: none; } }
 </style>

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Simplify\Themes\Filament\Admin\Pages\Themes;
 use Simplify\Themes\Filament\App\Pages\MyTheme;
@@ -77,6 +78,16 @@ function must(bool $ok, string $why): void
         throw new RuntimeException($why);
     }
 }
+// An action with its popup filled in. Filament's own callAction(data: …) fills nothing outside a unit test run.
+function act(Testable $page, string $action, array $data, array $arguments = []): Testable
+{
+    $page->mountAction($action, arguments: $arguments);
+    foreach ($data as $key => $value) {
+        $page->set("mountedActions.0.data.$key", $value);
+    }
+
+    return $page->call('callMountedAction');
+}
 function admin(): void
 {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
@@ -104,8 +115,10 @@ step('the Themes page renders for a root admin and adds the ready-made and built
     must(str_contains($html, 's-fit') && str_contains($html, 'data-simplify-unsaved="data"'), 'the editor is not s-fit or has no unsaved guard');
     // TH-B4: the fonts and pictures are no argument of x-data, so an upload does not start the editor again.
     must((bool) preg_match('/x-data="simplifyThemes\((true|false)\)"/', $html), 'the editor\'s x-data holds more than the core flag');
-    // Easy · Advanced · Developer: Easy's page and the theme's own CSS are in the editor; the switch comes with an open theme.
-    must(substr_count($html, 'data-level="') === 0 && str_contains($html, 'class="st-easy"') && str_contains($html, 'st-made-show'), 'the editor has no Easy page or Developer CSS, or shows the level switch without an open theme');
+    // Easy · Advanced · Developer: the levels are drawn with the editor, which stays hidden until a theme is opened.
+    must((bool) preg_match('/class="st-editor"\s+hidden/', $html) && (bool) preg_match('/class="st-edit"\s+hidden/', $html), 'the editor is in sight without an open theme');
+    // Every card says what you can do with it: Use… and Edit; a ready-made theme is edited as a copy.
+    must(substr_count($html, 'st-btn st-use"') === 6 && substr_count($html, 'st-btn st-open"') === 6 && substr_count($html, '>Edit a copy<') >= 2, 'a card misses Use… or Edit');
     // Server cards › Card layout: every part of a card has its settings (with Simplify only).
     must(! $simplify || (str_contains($html, 'data-cl-start="neon"') && substr_count($html, 'data-cl-props=') === count(Theme::CARD_PARTS)), 'the card layout editor does not show every part');
     must(DB::table(Store::THEMES)->count() === 5, 'the ready-made and built-in themes were not added: '.DB::table(Store::THEMES)->count());
@@ -160,24 +173,26 @@ step('saving a theme that is the same already makes no second one (TH-B30)', fun
     }
     must($id === $theme['id'] && DB::table(Store::THEMES)->count() === $before, 'the theme was added a second time');
 });
-step('Easy › Pick a look changes the open theme only after Save; Developer reads the CSS the options make', function () use ($admin) {
+step('the three levels, one page switch and the example of an open theme', function () use ($admin, $simplify) {
     admin();
     $id = collect(Store::themes())->firstWhere('builtin', null)['id'];
     $before = Store::find($id);
-    $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $id);
-    must(substr_count($page->html(), 'data-level="') === 3, 'an open theme has no switch with three levels');
-    // Pelican forbids every frame; Simplify allows the panel's own, so the live example comes with Simplify.
-    $simplify = class_exists('Simplify\Core\SimplifyPlugin');
-    must(str_contains($page->html(), 'data-live-page="overview"') === $simplify && str_contains($page->html(), 'st-live-needs') === ! $simplify, 'Developer has no live example of the panel with Simplify, or shows one without it');
-    // TH-B31: the server only answers with the look; the browser puts it in the theme, so "Changes made" sees it.
-    must($page->instance()->look($slate['id'])['dark']['bg'] === $slate['data']['dark']['bg'] && $page->get('data.theme') === $before['data'], 'a look was not given, or the server changed the open theme itself');
+    $html = $page->html();
+    must(substr_count($html, 'data-level="') === 3 && str_contains($html, 'class="st-easy"') && str_contains($html, 'st-made-show'), 'an open theme has no switch with three levels, no Easy or no Developer');
+    // Pelican forbids every frame; Simplify allows the panel's own, so the real panel is the example with Simplify only.
+    must((substr_count($html, 'data-page="') === 3 && str_contains($html, 'st-live-frame')) === $simplify && str_contains($html, 'st-live-needs') === ! $simplify, 'the example is not the panel itself with Simplify, or is without it');
+    // Every part has one place in Advanced; without Simplify only what Pelican can show.
+    preg_match_all('/data-fold="([a-z]+)"/', $html, $folds);
+    $parts = $simplify ? ['cards', 'offline', 'place', 'overview', 'console', 'colours', 'background', 'fonts', 'corners', 'buttons', 'depth'] : ['colours', 'background', 'fonts'];
+    must(array_values(array_diff($folds[1], ['overview'])) === array_values(array_diff($parts, ['overview'])), 'Advanced lists other parts: '.json_encode($folds[1]));
+    // The example asks for the open theme's CSS and settings; nothing is stored, the theme's own CSS is not in it.
+    $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
+    $look = $page->instance()->look(['css' => '.own{color:red}', 'text_scale' => 110, 'effect' => 'stars'] + $slate['data']);
+    must(str_contains($look['css'], '--ps-') && ! str_contains($look['css'], '.own{') && ! str_contains($look['css'], '<') && str_contains((string) $look['fx'], 'stars'), 'the example gets no CSS or effect, or the theme\'s own CSS');
+    must($page->instance()->look(['effect' => 'none'] + $slate['data'])['fx'] === null, 'a theme without an effect gives one');
     Store::flush();
-    must(Store::find($id)['data'] === $before['data'], 'a look was stored before Save');
-    $css = $page->instance()->optionCss(['css' => '.own{color:red}', 'text_scale' => 110] + $slate['data']);
-    must(str_contains($css, '--ps-') && ! str_contains($css, '.own{') && ! str_contains($css, '<'), 'the CSS the options make is missing, or holds the theme\'s own CSS');
-    $locked = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $slate['id']);
-    must($locked->instance()->look(0) === null, 'a built-in theme took another look');
+    must(Store::find($id)['data'] === $before['data'] && $page->get('data.theme') === $before['data'], 'the example changed the theme');
 });
 
 step('switching themes with unsaved changes asks to save first', function () use ($admin) {
@@ -194,49 +209,60 @@ step('switching themes with unsaved changes asks to save first', function () use
     must(DB::table(Store::THEMES)->count() === $count, 'Duplicate ran over unsaved changes');
 });
 
-step('Use for waits for Save (TH-B26); own pick, then admins, then everyone', function () use ($admin, $member) {
+step('Use… sets who sees a theme at once: own pick, then admins, then everyone', function () use ($admin, $member) {
     admin();
     $own = collect(Store::themes())->where('builtin', null)->pluck('id')->values();
     [$a, $b] = [$own[0], $own[1]];
-    $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', $a);
-    $before = Store::settings()['default'];
-    $page->set('data.use.everyone', true);
-    Store::flush();
-    // Stable check 13-12: Use for › Everyone applied at once under "Only the preview changes until you save".
-    must(Store::settings()['default'] === $before && $page->get('data.use.everyone') === true, 'Use for › Everyone was stored without Save');
-    $page->call('save');
-    Store::flush();
-    must(Store::settings()['default'] === $a, 'Use for › Everyone and Save did not set the theme for everyone');
-    $page->set('data.use.admins', true)->call('save');
-    Store::flush();
-    must(Store::settings()['admins'] === $a, 'Use for › Admins did not set the theme for admins');
-    $page->set('data.use.admins', false)->call('save');
-    Store::flush();
-    must(Store::settings()['admins'] === null, 'Use for › Admins does not turn off');
-    Store::saveAdmins($b);
+    $home = fn () => Livewire::actingAs($admin)->test(Themes::class);
+    $use = function (int $id, array $who, $page = null) use ($home) {
+        act($page ?? $home(), 'useTheme', $who + ['everyone' => false, 'admins' => false, 'me' => false], ['id' => $id]);
+        Store::flush();
+    };
+    $use($a, ['everyone' => true]);
+    must(Store::settings()['default'] === $a, 'Use… › Everyone did not set the theme for everyone');
+    $use($a, ['everyone' => true, 'admins' => true]);
+    must(Store::settings()['admins'] === $a, 'Use… › Admins did not set the theme for admins');
+    $use($a, ['everyone' => true]);
+    must(Store::settings()['admins'] === null && Store::settings()['default'] === $a, 'Use… › Admins does not turn off');
+    $use($b, ['admins' => true]);
     must(Store::activeId($admin) === $b && Store::activeId($member) === $a, 'admins and everyone do not see their own theme');
-    $page->call('back')->call('edit', 0)->set('data.use.me', true)->call('save');
-    Store::flush();
+    $use(0, ['me' => true]);
     must(Store::activeId($admin) === 0 && Store::active($admin) === null, 'the own pick does not come first');
-    // The cards say who uses what; the theme this admin sees is outlined.
+    // The cards say who uses what.
+    $page = $home();
     $cards = collect($page->instance()->cards())->keyBy('id');
     must($cards[$a]['used'] === ['everyone'] && $cards[$b]['used'] === ['admins'] && $cards[0]['used'] === ['you'] && $cards[0]['mine'], 'the cards do not show who uses each theme: '.json_encode($cards->map(fn ($c) => $c['used'])));
+    must(array_column($page->instance()->inUseNow(), 'who') === ['everyone', 'admins', 'you'], 'In use now does not list everyone, admins and you');
+    // From the editor: people get what the admin sees there, so unsaved changes are saved with it.
+    $page = $home()->call('edit', $a)->set('data.theme.radius', 3);
+    $use($a, ['everyone' => true], $page);
+    must(Store::find($a)['data']['radius'] === 3, 'Use… in the editor gave people the theme without the changes in sight');
+    // An invalid name keeps everything as it was.
+    $page = $home()->call('edit', $b)->set('data.name', '');
+    $use($b, ['everyone' => true, 'admins' => true], $page);
+    must(Store::settings()['default'] === $a, 'a theme without a name went to everyone');
+    // A theme other people chose themselves counts as used.
+    Store::saveSettings($a, true);
+    Store::saveChoice((int) $member->id, $b);
+    must(collect($home()->instance()->cards())->firstWhere('id', $b)['used'] === ['admins', 'picked'], 'a theme people picked is not marked');
+    Store::saveChoice((int) $member->id, null);
+    Store::saveSettings($a, false);
     // A theme in use, or a built-in one, cannot be deleted.
-    $page->call('back')->callAction('deleteTheme', arguments: ['id' => $b]);
+    $home()->callAction('deleteTheme', arguments: ['id' => $b]);
     Store::flush();
     must(Store::find($b) !== null, 'a theme in use by admins was deleted');
-    $belzebub = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
-    $page->callAction('deleteTheme', arguments: ['id' => $belzebub['id']]);
+    $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
+    $home()->callAction('deleteTheme', arguments: ['id' => $slate['id']]);
     Store::flush();
-    must(Store::find($belzebub['id']) !== null, 'a built-in theme was deleted');
-    // A built-in theme opens, is not changed by Save, and can be copied.
-    $page->call('edit', $belzebub['id'])->set('data.theme.light.accent', '#00ff00')->call('save');
-    Store::flush();
-    must(Store::find($belzebub['id'])['data']['light']['accent'] !== '#00ff00', 'Save changed a built-in theme');
+    must(Store::find($slate['id']) !== null, 'a built-in theme was deleted');
+    // Edit a copy: a built-in theme never changes; its copy opens.
     $count = DB::table(Store::THEMES)->count();
-    $page->call('back')->call('duplicate', $belzebub['id']);
-    must(DB::table(Store::THEMES)->count() === $count + 1 && $page->instance()->editable(), 'a built-in theme could not be copied');
+    $page = $home()->call('edit', $slate['id']);
     $copy = $page->get('themeId');
+    must(DB::table(Store::THEMES)->count() === $count + 1 && $copy !== $slate['id'] && $page->get('editing') === true && $page->instance()->editable(), 'Edit a copy did not open a copy');
+    $page->set('data.theme.light.accent', '#00ff00')->call('save');
+    Store::flush();
+    must(Store::find($slate['id'])['data'] === $slate['data'] && Store::find($copy)['data']['light']['accent'] === '#00ff00', 'the copy did not save, or the built-in theme changed');
     $page->call('back')->callAction('deleteTheme', arguments: ['id' => $copy]);
     Store::flush();
     must(Store::find($copy) === null, 'an unused theme could not be deleted');
@@ -245,60 +271,29 @@ step('Use for waits for Save (TH-B26); own pick, then admins, then everyone', fu
     Store::saveSettings(null, false);
 });
 
-step('a card selects; New theme makes a draft that the wizard or Skip wizard turns into a theme', function () use ($admin, $member) {
+step('New theme takes a name and what to start from, and opens the editor', function () use ($admin) {
     admin();
     $count = DB::table(Store::THEMES)->count();
-    $first = collect(Store::themes())->firstWhere('builtin', null);
+    $slate = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
     $page = Livewire::actingAs($admin)->test(Themes::class);
     must($page->get('editing') === false && $page->get('themeId') === Store::activeId($admin), 'the home screen does not start on the theme this admin sees');
-    $page->call('select', $first['id']);
-    must($page->get('editing') === false && $page->get('themeId') === $first['id'] && $page->get('data.name') === $first['name'], 'a click on a card does not select its theme');
-    must(array_column($page->instance()->inUseNow(), 'who') === ['everyone', 'admins', 'you'], 'In use now does not list everyone, admins and you');
-    $page->callAction('newTheme');
+    act($page, 'newTheme', ['name' => ' ', 'from' => 0]);
+    must(DB::table(Store::THEMES)->count() === $count, 'a theme without a name was made');
+    $page = act(Livewire::actingAs($admin)->test(Themes::class), 'newTheme', ['name' => 'Made here', 'from' => $slate['id']]);
     Store::flush();
     $id = $page->get('themeId');
-    must(DB::table(Store::THEMES)->count() === $count + 1 && $page->get('wizard') === true && $page->get('editing') === false && Store::find($id)['draft'] === true, 'New theme did not make a draft and open the wizard');
-    // A draft is used by nobody: Save leaves Use for out, and a draft that is set anyway reaches no one.
-    $page->set('data.use.everyone', true)->call('save')->call('edit', $id);
-    Store::flush();
-    must(Store::settings()['default'] !== $id, 'a draft could be used for everyone');
-    Store::saveSettings($id, true);
-    must(Store::activeId($member) === 0 && ! Store::usable($id), 'a draft reached people');
-    Store::saveSettings(null, false);
-    $belzebub = collect(Store::themes())->firstWhere('builtin', 'belzebub58');
-    $page->call('wizardFrom', $belzebub['id']);
-    Store::flush();
-    must(Store::find($id)['data']['cards'] === 'picture' && Store::find($id)['draft'] && $page->get('from') === $belzebub['id'] && $page->get('data.theme.cards') === 'picture', 'the draft did not take the template');
-    // Leaving the wizard keeps the draft on the home screen; Open (Continue) picks it up again.
-    $page->call('back');
-    must($page->get('wizard') === false && collect($page->instance()->cards())->firstWhere('id', $id)['draft'] === true, 'leaving the wizard lost the draft');
-    $page->call('duplicate', $id);
-    must(DB::table(Store::THEMES)->count() === $count + 1, 'a draft could be duplicated');
-    $page->call('edit', $id);
-    must($page->get('wizard') === true && $page->get('editing') === false, 'Continue does not open the wizard again');
-    $page->call('finishWizard', ' ', '#ff0000', '#ff8080', 'inter', 6)->assertHasErrors(['data.name']);
-    must(Store::find($id)['draft'] === true, 'a wizard without a name made the theme');
-    $page->call('finishWizard', 'Wizard made', 'red;}body{display:none', '#FF8080', 'no-such-font', 99)->assertHasNoErrors();
-    Store::flush();
-    $theme = Store::find($id);
-    must($theme['name'] === 'Wizard made' && ! $theme['draft'] && $page->get('editing') === true && $page->get('wizard') === false, 'finishing the wizard did not make the theme and open it');
-    must($theme['data']['light']['accent'] === $belzebub['data']['light']['accent'] && $theme['data']['dark']['accent'] === '#ff8080' && $theme['data']['font'] === $belzebub['data']['font'] && $theme['data']['radius'] === 22,
-        'the wizard stored an unchecked value: '.json_encode([$theme['data']['light']['accent'], $theme['data']['dark']['accent'], $theme['data']['font'], $theme['data']['radius']]));
-    // Skip wizard: the draft is a theme as it is.
-    $page->call('back')->callAction('newTheme');
-    $skipped = $page->get('themeId');
-    $page->call('skipWizard');
-    Store::flush();
-    must($skipped !== $id && ! Store::find($skipped)['draft'] && $page->get('editing') === true && $page->get('themeId') === $skipped, 'Skip wizard did not make the theme and open it');
-    // A draft can be thrown away.
-    $page->call('back')->callAction('newTheme');
-    $gone = $page->get('themeId');
-    $page->call('back')->callAction('deleteTheme', arguments: ['id' => $gone]);
-    Store::flush();
-    must(Store::find($gone) === null && $page->get('editing') === false, 'a draft could not be deleted');
+    must(DB::table(Store::THEMES)->count() === $count + 1 && $page->get('editing') === true && Store::find($id)['name'] === 'Made here' && Store::find($id)['data'] === $slate['data'], 'New theme did not make the theme from its start and open it');
+    must(Store::settings()['default'] !== $id && collect($page->instance()->cards())->firstWhere('id', $id)['used'] === [], 'a new theme is seen by people right away');
     Store::delete($id);
-    Store::delete($skipped);
-    must(DB::table(Store::THEMES)->count() === $count, 'the wizard left themes behind');
+});
+
+step('a draft left by the old wizard becomes an ordinary theme', function () {
+    $id = Store::save(null, 'Old draft', Theme::clean([], [], []));
+    DB::table(Store::THEMES)->where('id', $id)->update(['draft' => true]);
+    (require __DIR__.'/../../database/migrations/2026_12_23_000001_finish_draft_simplify_themes.php')->up();
+    Store::flush();
+    must(! DB::table(Store::THEMES)->where('id', $id)->value('draft') && Store::find($id) !== null, 'the draft stayed a draft');
+    Store::delete($id);
 });
 
 step('the default theme is on every page, login included; Simplify\'s look adds nothing', function () use ($admin) {
@@ -306,9 +301,10 @@ step('the default theme is on every page, login included; Simplify\'s look adds 
     Store::saveSettings(null, false);
     must(! str_contains(visit(null, '/login')->getContent(), 'id="simplify-themes"'), "Simplify's own look adds a style block");
     $page = Livewire::actingAs($admin)->test(Themes::class)->call('edit', collect(Store::themes())->firstWhere('builtin', null)['id']);
-    $page->set('data.use.everyone', true)->call('save');
+    act($page, 'useTheme', ['everyone' => true], ['id' => $page->get('themeId')]);
     // TH-B34: this admin sees another look now, so the page comes back fresh, with the theme still open.
-    $page->assertRedirect(Themes::getUrl(panel: 'admin'));
+    $page->assertRedirect(Themes::getUrl(['theme' => $page->get('themeId')], panel: 'admin'));
+    must(str_contains(visit($admin, Themes::getUrl(['theme' => $page->get('themeId')], panel: 'admin'))->getContent(), 'data-view="editor"') && str_contains(visit($admin, Themes::getUrl(['theme' => 999999], panel: 'admin'))->getContent(), 'data-view="home"'), 'the address of an open theme does not open it, or one that is gone breaks');
     Store::flush();
     must(Store::settings()['default'] === $page->get('themeId'), 'Make default did not set the default');
     // Livewire::actingAs signed the admin in: a guest sees the login page, a signed-in admin is sent on from it.
