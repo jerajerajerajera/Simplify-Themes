@@ -65,7 +65,9 @@ final class Store
     {
         $clean = Theme::clean($data, Theme::fontKeys(self::uploadedFonts()), array_column(Files::all('image'), 'id'));
         $row = ['name' => $name, 'data' => json_encode($clean, JSON_THROW_ON_ERROR), 'updated_at' => now()];
-        if ($id !== null && DB::table(self::THEMES)->where('id', $id)->update($row) > 0) {
+        // Not the number of changed rows: MariaDB gives 0 when the row already holds exactly this.
+        if ($id !== null && DB::table(self::THEMES)->where('id', $id)->exists()) {
+            DB::table(self::THEMES)->where('id', $id)->update($row);
             self::flush();
 
             return $id;
