@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: on a panel with MariaDB or MySQL, saving a theme twice within a second could add a second copy of it (TH-B30).
+
 ## 2.0.0-rc.5
 
 - Fixed: over a picture or gradient the Admin menu floated loose beside the page's card. On a computer it is now a card
