@@ -22,7 +22,12 @@ const say = (step, ok, detail) => {
   if (!ok) failures.push(`${stand} ${step}`);
 };
 const settle = async (ms = 600) => { await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {}); await sleep(ms); };
-const goto = async (url) => { await page.goto(base + url, { waitUntil: 'domcontentloaded' }); await settle(); };
+// A Save that changed this admin's look reloads the page itself; opening an address in that same moment waits for it.
+const goto = async (url) => {
+  const open = () => page.goto(base + url, { waitUntil: 'domcontentloaded' });
+  await open().catch(async (e) => { if (!/interrupted by another navigation/.test(e.message)) throw e; await settle(); await open(); });
+  await settle();
+};
 // Save is done: its message is there, also after the page came back in a new look (TH-B34).
 const savedNow = async () => { const said = await page.locator('.fi-no-notification:has-text("Saved")').first().waitFor({ timeout: 15000 }).then(() => true).catch(() => false); await settle(300); return said; };
 const shot = (name) => page.screenshot({ path: path.join(out, `${stand}-${name}.png`) }).catch(() => {});
@@ -162,6 +167,7 @@ async function run(browser, viewport, scheme, saves) {
     const menu = used.locator('.st-menu');
     await menu.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
     const items = await menu.locator('button').allInnerTexts().catch(() => []);
+    await sleep(300);
     say('a card\'s ⋯ menu opens on top', await menu.isVisible() && await onTop(menu.locator('button').first()), { items });
     say('a theme in use cannot be deleted', await menu.locator('button:disabled:has-text("Delete")').count() === 1, { items });
     await shot('overview-card-menu');
@@ -271,7 +277,14 @@ async function run(browser, viewport, scheme, saves) {
       await shot('editor-example-' + other);
       await page.locator(`.st-mode [data-mode="${scheme}"]`).click();
       await page.locator('[data-page="server"]').click();
-      say('the page switch changes the example with it', await framed('/server/'), { at: await inFrame((doc) => doc.location.pathname) });
+      // A panel without servers (checks.yml) has no server page to show: the example says so instead.
+      if (await page.evaluate(() => !!Alpine.$data(document.querySelector('form.st')).liveUrls.server)) {
+        say('the page switch changes the example with it', await framed('/server/'), { at: await inFrame((doc) => doc.location.pathname) });
+      } else {
+        await sleep(400);
+        const empty = await page.evaluate(() => ({ frame: document.querySelector('.st-live-frame').getClientRects().length, says: document.querySelector('.st-live-box .st-empty')?.innerText || '' }));
+        say('without a server the example says how to get its page', empty.frame === 0 && /Add a server/.test(empty.says), empty);
+      }
       await shot('editor-example-server');
       await page.locator('[data-page="overview"]').click();
       await see(false);

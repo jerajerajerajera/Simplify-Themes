@@ -28,9 +28,10 @@
         <div class="st-card-acts">
             <button type="button" class="st-btn st-use" wire:click="mountAction('useTheme', { id: {{ $card['id'] }} })">{{ $t('use_light') }}…</button>
             <button type="button" class="st-btn st-open" wire:click="edit({{ $card['id'] }})">{{ $card['builtin'] ? $t('edit_copy') : $t('edit') }}</button>
-            {{-- ⋯ above everything else on the page (z-index 30, P-rules: ≥ 20). --}}
+            {{-- ⋯ above everything else on the page (z-index 30, P-rules: ≥ 20), and scrolled into view when it opens below the
+                 edge of the screen: two frames later, because Alpine shows it in the next one. --}}
             <div class="st-pop" x-data="{ open: false }" x-on:keydown.escape="open = false">
-                <button type="button" class="st-btn st-card-dots" x-on:click="open = !open; if (open) $nextTick(() => $refs.menu.scrollIntoView({ block: 'nearest' }))" :aria-expanded="open" aria-label="{{ $t('more') }}" title="{{ $t('more') }}"><x-filament::icon icon="tabler-dots" class="st-i" /></button>
+                <button type="button" class="st-btn st-card-dots" x-on:click="open = !open; if (open) requestAnimationFrame(() => requestAnimationFrame(() => $refs.menu.scrollIntoView({ block: 'nearest' })))" :aria-expanded="open" aria-label="{{ $t('more') }}" title="{{ $t('more') }}"><x-filament::icon icon="tabler-dots" class="st-i" /></button>
                 <div class="st-menu" x-ref="menu" x-show="open" x-cloak x-on:click.outside="open = false" x-on:click="open = false">
                     @unless ($card['builtin'])
                         <button type="button" wire:click="mountAction('rename', { id: {{ $card['id'] }} })"><x-filament::icon icon="tabler-forms" class="st-i" />{{ $t('rename') }}</button>
