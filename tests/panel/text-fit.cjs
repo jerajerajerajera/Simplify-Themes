@@ -47,9 +47,9 @@ async function run() {
   await goto('/admin/simplify-themes'); await check('overview');
   for (let part = 2; part < 8 && await scrollOn(); part++) { await sleep(250); await check(`overview-part${part}`); }
   if (await page.locator('.st-card-dots').first().click().then(() => true).catch(() => false)) { await sleep(400); await check('card-menu'); await page.keyboard.press('Escape'); }
-  // Use… and New theme: a popup each.
+  // Use… and New theme: a popup each, looked at once it is open and gone before the next (a page holds hidden popups too).
   for (const [name, button] of [['use', '.st-use'], ['new-theme', '.st-new-card']]) {
-    if (await page.locator(button).first().click().then(() => true).catch(() => false)) { await page.locator('.fi-modal-window').waitFor({ timeout: 10000 }).catch(() => {}); await settle(300); await check(name); await page.keyboard.press('Escape'); await settle(300); }
+    if (await page.locator(button).first().click().then(() => true).catch(() => false)) { await page.locator('.fi-modal-window:visible').first().waitFor({ timeout: 10000 }); await settle(300); await check(name); await page.keyboard.press('Escape'); await page.waitForFunction(() => ![...document.querySelectorAll('.fi-modal-window')].some((el) => el.getClientRects().length), null, { timeout: 10000 }); await settle(300); }
   }
   await page.locator('.st-own .st-open').first().click();
   await page.locator('.st-editor:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
