@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\Concerns\InteractsWithAuthentication;
 use Illuminate\Foundation\Testing\Concerns\InteractsWithSession;
 use Illuminate\Foundation\Testing\Concerns\MakesHttpRequests;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -142,6 +143,23 @@ step('a change saves only with Save, checked value by value', function () use ($
     $page->set('data.name', '')->call('save')->assertHasErrors(['data.name']);
 });
 
+step('saving a theme that is the same already makes no second one (TH-B30)', function () {
+    $theme = collect(Store::themes())->firstWhere('builtin', null);
+    $before = DB::table(Store::THEMES)->count();
+    // MariaDB answers "0 rows" when nothing changes, as in the same second; on SQLite a trigger that skips the update
+    // does the same.
+    $sqlite = DB::getDriverName() === 'sqlite';
+    Carbon::setTestNow(now());
+    Store::save($theme['id'], $theme['name'], $theme['data']);
+    $sqlite && DB::unprepared('CREATE TRIGGER smoke_same BEFORE UPDATE ON '.Store::THEMES.' BEGIN SELECT RAISE(IGNORE); END');
+    try {
+        $id = Store::save($theme['id'], $theme['name'], $theme['data']);
+    } finally {
+        $sqlite && DB::unprepared('DROP TRIGGER smoke_same');
+        Carbon::setTestNow();
+    }
+    must($id === $theme['id'] && DB::table(Store::THEMES)->count() === $before, 'the theme was added a second time');
+});
 step('Easy › Pick a look changes the open theme only after Save; Developer reads the CSS the options make', function () use ($admin) {
     admin();
     $id = collect(Store::themes())->firstWhere('builtin', null)['id'];

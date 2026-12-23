@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: on a panel with MariaDB or MySQL, saving a theme twice within a second could add a second copy of it (TH-B30).
 - Fixed: with Simplify, **Use for…** (Me, Admins, Everyone), Easy's **Pick a look** and **Reset** showed no "Changes made" bar, and leaving the page dropped the choice without asking (TH-B31).
 - Fixed: Easy's **Pick a look** removed your own CSS, card layout and corners per part, although the page says they stay (TH-B32).
 - Fixed: a theme opened halfway down the page when you had scrolled in the list; it now opens at its top, and so does each level (TH-B33).
