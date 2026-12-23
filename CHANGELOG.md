@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.6
+
 - Changed: with the newest Simplify, Themes is under Admin › Look, and My theme is under Customize › Theme, beside the other choices about how the panel looks, instead of a line of its own in the account menu.
 - Fixed: on a panel with MariaDB or MySQL, saving a theme twice within a second could add a second copy of it (TH-B30).
 - New: the editor is rebuilt around one question: what do you want to change? **Easy, Advanced and Developer** now say what is in them and how much of it is set. One switch (Overview, Server page, Admin pages) decides which page you see and which parts you change, and the parts are rows that say what they are set to. Every theme looks the same as before, and every option is still there.
