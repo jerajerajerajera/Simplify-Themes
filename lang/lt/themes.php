@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Serverių kortelės',
     'tab_css' => 'CSS',
     'css_heading' => 'Savas CSS',
-    'css_help' => 'Jūsų CSS, pridedamas po šios temos stilių kiekviename skydelio puslapyje, kuris ją naudoja, bet ne prisijungimo puslapyje. Matomas po Save. Iki 50 KB; HTML pašalinamas. Simplify klasių pavadinimai gali pasikeisti atnaujinus. Kažkas sugedo? Pridėkite ?nocss prie adreso ir pamatysite puslapį be jo.',
+    'css_help' => 'Jūsų CSS, pridedamas po šios temos stilių kiekviename skydelio puslapyje, kuris ją naudoja, bet ne prisijungimo puslapyje. Iki 50 KB; HTML pašalinamas. Kažkas sugedo? Pridėkite ?nocss prie adreso ir pamatysite puslapį be jo.',
     'level' => 'Lygis',
     'level_easy' => 'Paprastas',
     'level_advanced' => 'Išplėstinis',

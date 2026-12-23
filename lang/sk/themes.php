@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Karty serverov',
     'tab_css' => 'CSS',
     'css_heading' => 'Vlastné CSS',
-    'css_help' => 'Vaše vlastné CSS, pridané po štýloch tejto témy na každú stránku panela, ktorá ju používa, nie na prihlasovaciu stránku. Prejaví sa po Save. Do 50 KB; HTML sa odstráni. Názvy tried Simplify sa môžu pri aktualizácii zmeniť. Niečo nefunguje? Pridajte k adrese ?nocss a uvidíte stránku bez neho.',
+    'css_help' => 'Vaše vlastné CSS, pridané po štýloch tejto témy na každú stránku panela, ktorá ju používa, nie na prihlasovaciu stránku. Do 50 KB; HTML sa odstráni. Niečo nefunguje? Pridajte k adrese ?nocss a uvidíte stránku bez neho.',
     'level' => 'Úroveň',
     'level_easy' => 'Jednoduchá',
     'level_advanced' => 'Pokročilá',

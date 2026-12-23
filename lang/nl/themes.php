@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Serverkaarten',
     'tab_css' => 'CSS',
     'css_heading' => 'Eigen CSS',
-    'css_help' => 'Je eigen CSS, na de stijlen van dit thema op elke paneelpagina die het thema gebruikt, niet op de inlogpagina. Zichtbaar na Save. Maximaal 50 KB; HTML wordt verwijderd. Klassenamen van Simplify kunnen bij een update veranderen. Iets kapot? Zet ?nocss achter het adres om de pagina zonder te zien.',
+    'css_help' => 'Je eigen CSS, na de stijlen van dit thema op elke paneelpagina die het thema gebruikt, niet op de inlogpagina. Maximaal 50 KB; HTML wordt verwijderd. Iets kapot? Zet ?nocss achter het adres om de pagina zonder te zien.',
     'level' => 'Niveau',
     'level_easy' => 'Makkelijk',
     'level_advanced' => 'Geavanceerd',

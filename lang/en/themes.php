@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Server cards',
     'tab_css' => 'CSS',
     'css_heading' => 'Custom CSS',
-    'css_help' => 'Your own CSS, added after this theme\'s styles on every panel page that uses the theme, not on the login page. It shows after Save. Up to 50 KB; HTML is removed. Simplify\'s class names can change in an update. Something broken? Add ?nocss to the address to see the page without it.',
+    'css_help' => 'Your own CSS, added after this theme\'s styles on every panel page that uses the theme, not on the login page. Up to 50 KB; HTML is removed. Something broken? Add ?nocss to the address to see the page without it.',
     'level' => 'Level',
     'level_easy' => 'Easy',
     'level_advanced' => 'Advanced',

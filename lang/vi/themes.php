@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Thẻ máy chủ',
     'tab_css' => 'CSS',
     'css_heading' => 'CSS riêng',
-    'css_help' => 'CSS của bạn, được thêm sau các kiểu của chủ đề này trên mọi trang bảng điều khiển dùng chủ đề, không thêm vào trang đăng nhập. Hiển thị sau khi Save. Tối đa 50 KB; HTML bị loại bỏ. Tên lớp của Simplify có thể thay đổi khi cập nhật. Có gì hỏng? Thêm ?nocss vào địa chỉ để xem trang không có nó.',
+    'css_help' => 'CSS của bạn, được thêm sau các kiểu của chủ đề này trên mọi trang bảng điều khiển dùng chủ đề, không thêm vào trang đăng nhập. Tối đa 50 KB; HTML bị loại bỏ. Có gì hỏng? Thêm ?nocss vào địa chỉ để xem trang không có nó.',
     'level' => 'Cấp độ',
     'level_easy' => 'Dễ',
     'level_advanced' => 'Nâng cao',

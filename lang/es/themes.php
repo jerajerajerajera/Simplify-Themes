@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Tarjetas de servidor',
     'tab_css' => 'CSS',
     'css_heading' => 'CSS propio',
-    'css_help' => 'Tu propio CSS, añadido después de los estilos de este tema en cada página del panel que lo usa, no en la página de inicio de sesión. Se ve después de Save. Hasta 50 KB; se quita el HTML. Los nombres de clase de Simplify pueden cambiar con una actualización. ¿Algo roto? Añade ?nocss a la dirección para ver la página sin él.',
+    'css_help' => 'Tu propio CSS, añadido después de los estilos de este tema en cada página del panel que lo usa, no en la página de inicio de sesión. Hasta 50 KB; se quita el HTML. ¿Algo roto? Añade ?nocss a la dirección para ver la página sin él.',
     'level' => 'Nivel',
     'level_easy' => 'Fácil',
     'level_advanced' => 'Avanzado',

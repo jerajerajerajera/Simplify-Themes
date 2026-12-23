@@ -37,6 +37,9 @@ final class Themes extends Page
 {
     private const T = 'simplify-themes::themes.';
 
+    /** For the one request after Save changed this admin's look: the theme that was open. */
+    public const AGAIN = 'simplify-themes-again';
+
     protected static string|BackedEnum|null $navigationIcon = 'tabler-palette';
 
     protected static ?int $navigationSort = 60;
@@ -96,6 +99,12 @@ final class Themes extends Page
         Store::addReadyMade();
         Store::addBuiltIn();
         $this->overview();
+        // After a Save that changed what this admin sees, the page came back in the new look (TH-B34): the theme that
+        // was open is open again.
+        $again = session(self::AGAIN);
+        if (is_int($again) && Store::find($again) !== null && ! $this->isDraft($again)) {
+            $this->edit($again);
+        }
     }
 
     /** The home screen, with a theme selected: the one that was open, or else the one this admin sees. */
@@ -224,16 +233,19 @@ final class Themes extends Page
     }
 
     /**
-     * Easy › Pick a look: the open theme takes the look of another theme. Nothing is stored: the editor shows
-     * "Changes made" and Save keeps it (P-38). The name stays.
+     * Easy › Pick a look: the look of another theme, for the editor to put in the open theme. The browser does that
+     * itself: Simplify takes what the server changes as the new starting point, so "Changes made" never came (TH-B31).
+     *
+     * @return array<string, mixed>|null null when this theme cannot take that look
      */
-    public function look(int $id): void
+    public function look(int $id): ?array
     {
         $source = $id > 0 ? Store::find($id) : null;
         if (! $this->editing || ! $this->editable() || ($id > 0 && ($source === null || $source['draft']))) {
-            return;
+            return null;
         }
-        $this->data['theme'] = $source['data'] ?? Presets::simplify();
+
+        return $source['data'] ?? Presets::simplify();
     }
 
     /**
@@ -258,6 +270,7 @@ final class Themes extends Page
 
     public function save(): void
     {
+        $before = Store::active(user())['data'] ?? null;
         if ($this->editing && $this->editable()) {
             $name = Theme::name($this->data['name'] ?? null);
             if ($name === null) {
@@ -270,6 +283,14 @@ final class Themes extends Page
         Store::saveSettings($this->saveUse((int) $this->themeId), (bool) ($this->data['pick'] ?? false), StatusPage::supported() ? (bool) ($this->data['status'] ?? false) : null);
         $this->editing ? $this->load((int) $this->themeId) : $this->overview();
         Notification::make()->title(__(self::T.'saved'))->success()->send();
+        // The panel wears another look from here on. Without a fresh page this one kept the old look, and the next menu
+        // click put the new one on top of it (TH-B34).
+        if ((Store::active(user())['data'] ?? null) !== $before) {
+            if ($this->editing) {
+                session()->flash(self::AGAIN, (int) $this->themeId);
+            }
+            $this->redirect(self::getUrl(panel: 'admin'), navigate: false);
+        }
     }
 
     /** Whether the page holds something Save has not stored yet. */
@@ -386,19 +407,6 @@ final class Themes extends Page
         }
     }
 
-    /**
-     * Use for…: me, admins or everyone; on or off. Like every change on this page it waits for Save ("Changes made";
-     * P-38, TH-B26): before, it applied at once under a header that said only the preview changes until you save.
-     */
-    public function useFor(string $who): void
-    {
-        // A draft is not finished: nobody uses it yet.
-        if (! in_array($who, ['me', 'admins', 'everyone'], true) || $this->isDraft((int) $this->themeId)) {
-            return;
-        }
-        $this->data['use'] = [...$this->pendingUse(), $who => ! $this->pendingUse()[$who]];
-    }
-
     /** @return array{me: bool, admins: bool, everyone: bool} who this theme is for as stored */
     private function storedUse(int $id): array
     {
@@ -407,7 +415,12 @@ final class Themes extends Page
         return ['me' => in_array('you', $used, true), 'admins' => in_array('admins', $used, true), 'everyone' => in_array('everyone', $used, true)];
     }
 
-    /** @return array{me: bool, admins: bool, everyone: bool} who this theme is for on the page, not saved yet */
+    /**
+     * Who this theme is for on the page. Use for… changes it in the browser and it waits for Save ("Changes made";
+     * P-38, TH-B26, TH-B31).
+     *
+     * @return array{me: bool, admins: bool, everyone: bool}
+     */
     public function pendingUse(): array
     {
         $use = (array) ($this->data['use'] ?? []);
@@ -464,7 +477,7 @@ final class Themes extends Page
             ->label($label)->icon($icon)->color('gray');
         $use = fn (string $who) => Action::make('use_'.$who)->label(__(self::T.'use_'.$who))
             ->icon(fn () => $this->pendingUse()[$who] ? 'tabler-circle-check' : 'tabler-circle')
-            ->action(fn () => $this->useFor($who));
+            ->alpineClickHandler("\$dispatch('simplify-themes-use', { who: '{$who}' })");
         // Save last, as on every Simplify page (ADDONS.md, "Page head").
         $save = Action::make('save')->label(__(self::T.'save'))->icon('tabler-device-floppy')->action('save')->keyBindings(['mod+s'])->visible(fn () => ! $this->wizard);
 
@@ -488,7 +501,7 @@ final class Themes extends Page
                     ->action(fn () => $this->replaceMountedAction('rename', ['id' => $this->themeId])),
                 Action::make('export')->label(__(self::T.'export'))->icon('tabler-download')->action(fn () => $this->exportTheme((int) $this->themeId)),
                 Action::make('reset')->label(__(self::T.'reset'))->icon('tabler-restore')->visible(fn () => $this->editable())
-                    ->action(fn () => $this->data['theme'] = Presets::simplify()),
+                    ->alpineClickHandler("\$dispatch('simplify-themes-reset')"),
                 Action::make('deleteThis')->label(__(self::T.'delete'))->icon('tabler-trash')->color('danger')->visible(fn () => $this->editable())
                     ->action(fn () => $this->replaceMountedAction('deleteTheme', ['id' => $this->themeId])),
             ], __(self::T.'more'), 'tabler-dots')->iconButton()->visible($editor),

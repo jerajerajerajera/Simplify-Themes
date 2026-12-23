@@ -333,6 +333,11 @@ require __DIR__.'/fixtures/ThemeHooks.php';
 $hooks = Head::hooks();
 check($hooks['tokens'] === [['name' => '--ps-accent', 'does' => 'Accent', 'kind' => 'colour']] && count($hooks['blocks']) === 1, 'a name without a name or class is left out');
 check($hooks['blocks'][0]['page'] === 'everywhere' && $hooks['blocks'][0]['does'] === '' && $hooks['blocks'][0]['parts'] === [['class' => '.ps-btn-icon', 'does' => 'Icon']] && $hooks['blocks'][0]['states'] === [] && $hooks['blocks'][0]['vars'] === [], 'a block keeps only its known text, on a known page');
+// TH-B36: Developer shows the CSS as you type and lists names that stay; its help said "after Save" and "can change".
+foreach (glob(dirname(__DIR__).'/lang/*/themes.php') ?: [] as $file) {
+    $help = (include $file)['css_help'];
+    check(! str_contains($help, 'Save') && ! str_contains($help, 'Simplify') && str_contains($help, '?nocss'), basename(dirname($file)).': the help of Developer does not contradict what it does (TH-B36)');
+}
 
 if ($failures) {
     echo count($failures)." checks failed\n";

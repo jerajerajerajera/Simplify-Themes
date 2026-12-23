@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fixed: with Simplify, **Use for…** (Me, Admins, Everyone), Easy's **Pick a look** and **Reset** showed no "Changes made" bar, and leaving the page dropped the choice without asking (TH-B31).
+- Fixed: Easy's **Pick a look** removed your own CSS, card layout and corners per part, although the page says they stay (TH-B32).
+- Fixed: a theme opened halfway down the page when you had scrolled in the list; it now opens at its top, and so does each level (TH-B33).
+- Fixed: after a Save that changes what you see, the panel kept the old look, and the next page could show parts of both. The page now comes back in the new look with the theme still open where you were (TH-B34).
+- Fixed: a picture uploaded in Easy was set for light only, and Easy had no way to upload another one (TH-B35).
+- Fixed: Developer's help said your CSS shows after Save and that class names can change; the example shows it at once and the listed names stay (TH-B36).
+- Fixed: on a phone, tapping a theme seemed to do nothing, because its buttons were out of sight above the list (TH-B37).
+
 ## 2.0.0-rc.5
 
 - Fixed: over a picture or gradient the Admin menu floated loose beside the page's card. On a computer it is now a card

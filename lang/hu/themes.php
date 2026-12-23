@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Szerverkártyák',
     'tab_css' => 'CSS',
     'css_heading' => 'Saját CSS',
-    'css_help' => 'A saját CSS-ed, a téma stílusai után kerül minden olyan panel oldalra, amely a témát használja, a bejelentkezési oldalra nem. Save után látszik. Legfeljebb 50 KB; a HTML törlődik. A Simplify osztálynevei egy frissítéssel változhatnak. Valami elromlott? Írd a cím végére: ?nocss, és nélküle látod az oldalt.',
+    'css_help' => 'A saját CSS-ed, a téma stílusai után kerül minden olyan panel oldalra, amely a témát használja, a bejelentkezési oldalra nem. Legfeljebb 50 KB; a HTML törlődik. Valami elromlott? Írd a cím végére: ?nocss, és nélküle látod az oldalt.',
     'level' => 'Szint',
     'level_easy' => 'Egyszerű',
     'level_advanced' => 'Haladó',

@@ -2,7 +2,7 @@
 // admin › Themes (the theme cards and a card's ⋯), opens the default theme, clicks every tab, makes a change and saves
 // it with Save, and opens the overview and My theme with a ready-made theme as the default. On a desktop (1440) and a phone (390), light and dark. Writes a screenshot per
 // screen to --out. The last line says "All steps passed" or lists the failures.
-// node tests/panel/browser.cjs --base http://127.0.0.1:8001 --out result [--core]
+// node tests/panel/browser.cjs --base http://127.0.0.1:8001 --out result [--core] [--workflows: only those steps]
 const fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 ? process.argv[i + 1] : d; };
@@ -22,6 +22,8 @@ const say = (step, ok, detail) => {
 };
 const settle = async (ms = 600) => { await page.waitForLoadState('networkidle', { timeout: 12000 }).catch(() => {}); await sleep(ms); };
 const goto = async (url) => { await page.goto(base + url, { waitUntil: 'domcontentloaded' }); await settle(); };
+// Save is done: its message is there, also after the page came back in a new look (TH-B34).
+const savedNow = async () => { const said = await page.locator('.fi-no-notification:has-text("Saved")').first().waitFor({ timeout: 15000 }).then(() => true).catch(() => false); await settle(300); return said; };
 const shot = (name) => page.screenshot({ path: path.join(out, `${stand}-${name}.png`) }).catch(() => {});
 const scrolls = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
 // P-9: under the middle of a button lies the button itself, nothing on top of it.
@@ -79,7 +81,7 @@ const useFor = async (who) => {
   await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${who}")`).first().click();
   await settle(300);
   await page.locator('.fi-header').getByRole('button', { name: 'Save', exact: true }).first().click();
-  await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+  await savedNow();
   await settle(300);
 };
 const stops = () => page.evaluate(() => [...document.querySelectorAll('.st-gstop')].map((el) => parseFloat(el.style.left)));
@@ -367,7 +369,7 @@ async function run(browser, viewport, scheme, saves) {
       say('a change shows "Changes made"', await page.locator(':text("Changes made"):visible').first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
       await shot('editor-changed');
       await save.click();
-      await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+      await savedNow();
       await editor();
       say('Save keeps the change', (await page.inputValue('#st-name').catch(() => '')) === name);
       if (core) {
@@ -387,7 +389,7 @@ async function run(browser, viewport, scheme, saves) {
         say('the other parts keep following Corners', await page.locator('.st-chain[aria-pressed="true"]').count() === 4);
         await shot('editor-shapes');
         await save.click();
-        await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+        await savedNow();
         await editor();
         const panel = await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '');
         say('Save puts an own card layout on the panel, where Simplify has a class for every part', !panel.includes('ps-card-part-') || panel.includes('.ps-card-part-status.ps-card-part-status'), { has: panel.includes('ps-card-part-') });
@@ -402,7 +404,7 @@ async function run(browser, viewport, scheme, saves) {
         await sleep(200);
         say('closing the chain links the part again', await page.locator('.st-chain[aria-pressed="true"]').count() === 5);
         await save.click();
-        await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+        await savedNow();
         await editor();
         say('a linked part writes nothing on the panel', !(await page.evaluate(() => document.getElementById('simplify-themes')?.textContent || '')).includes('--ps-radius-btn'));
       }
@@ -445,7 +447,7 @@ async function run(browser, viewport, scheme, saves) {
       say('an effect counts as a change', await page.locator(':text("Changes made"):visible').first().waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
       await shot('editor-effect');
       await save.click();
-      await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+      await savedNow();
       // TH-B13: uploading a picture keeps the editor where it was: same tab, and the change still to be saved.
       await settle();
       await page.evaluate(() => { window.stBefore = document.querySelector('form.st'); });
@@ -524,7 +526,7 @@ async function run(browser, viewport, scheme, saves) {
         if (!(await toggle.isChecked())) {
           await toggle.locator('xpath=..').click();
           await page.getByRole('button', { name: 'Save', exact: true }).first().click();
-          await page.locator(':text("Saved"):visible').first().waitFor({ timeout: 10000 }).catch(() => {});
+          await savedNow();
         }
         await goto('/status');
         await page.locator('#simplify-servers').waitFor({ timeout: 8000 }).catch(() => {});
@@ -707,8 +709,91 @@ async function belzebubShots(browser) {
   }
 }
 
+// The workflows of someone new to the page (23-12): what a button changes shows "Changes made" (TH-B31), a look leaves what
+// Easy says stays (TH-B32), a theme opens at its top (TH-B33), Save puts the new look on in one go (TH-B34), a picture in
+// Easy counts for light and dark (TH-B35), and on a phone a selected theme shows its buttons (TH-B37).
+async function workflows(browser, viewport) {
+  stand = `workflows-${viewport.name}${core ? '' : '-pelican'}`;
+  const phone = viewport.name === 'phone390';
+  const context = await browser.newContext({ viewport, colorScheme: 'dark', deviceScaleFactor: 1 });
+  page = await context.newPage();
+  page.on('pageerror', (e) => say('page error', false, { message: String(e.message).slice(0, 200) }));
+  const bar = () => page.locator('.s-unsaved-text:visible, .st-unsaved b:visible').first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false);
+  // Long enough for the server's answer: that is what took the bar away.
+  const barStays = async () => { await settle(1000); return bar(); };
+  const barButton = (word) => page.locator(`.s-unsaved-btn:text-is("${word}"):visible, .st-unsaved .st-btn:text-is("${word}"):visible`).first();
+  const discard = async () => { await barButton('Discard').click().catch(() => {}); await settle(500); };
+  const state = (fn) => page.evaluate((code) => new Function('s', 'return (' + code + ')(s)')(Alpine.$data(document.querySelector('form.st'))), fn.toString());
+  const inSight = (selector) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, selector);
+  const headerMenu = async (index, word) => {
+    await page.locator('.fi-header .fi-dropdown-trigger').nth(index).click();
+    await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${word}"):visible`).first().click();
+  };
+  try {
+    await login();
+    await goto('/admin/simplify-themes');
+    const everyone = await page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
+    await selectTheme('Paper');
+    if (phone) say('a selected theme shows its buttons (TH-B37)', await inSight('.st-open'));
+    await page.locator('.st-usefor').click();
+    await page.locator('[data-use="everyone"]').click();
+    say('Use for… on the home screen shows Changes made (TH-B31)', await barStays() && await page.locator('[data-use="everyone"]').getAttribute('aria-pressed') === 'true');
+    await discard();
+    if (phone) return;
+    await openTheme('Slate', null);
+    say('a theme from the bottom of the list opens at its top (TH-B33)', await state((s) => s.scroller().scrollTop) === 0 && await inSight('.st-locked'));
+    await goto('/admin/simplify-themes');
+    await openTheme('Paper', null);
+    await page.locator('[data-look="Ocean night"]').click();
+    say('Pick a look shows Changes made (TH-B31)', await barStays());
+    await discard();
+    await openTheme('Paper', null);
+    await state((s) => { s.data.theme.css = '.mine { color: red; }'; s.data.theme.radius_card = 3; });
+    await page.locator('[data-look="Ocean night"]').click();
+    await settle(500);
+    const look = await state((s) => ({ css: s.data.theme.css, corner: s.data.theme.radius_card, note: s.easyMore(), name: s.data.name }));
+    say('a look leaves own CSS and own corners (TH-B32)', look.css === '.mine { color: red; }' && look.corner === 3 && look.note && look.name === 'Paper', look);
+    await discard();
+    await openTheme('Paper', null);
+    await headerMenu(1, 'Reset');
+    say('Reset shows Changes made (TH-B31)', await barStays());
+    await discard();
+    // A picture in Easy: light and dark, and room for another one.
+    await openTheme('Paper', null);
+    await state((s) => s.uploaded({ image: 987, dark: false, offline: false }));
+    await sleep(600);
+    const picture = await state((s) => ({ light: [s.data.theme.bg, s.data.theme.image], dark: [s.data.theme.bg_dark, s.data.theme.image_dark], now: s.easyBgNow() }));
+    say('a picture in Easy is for light and dark (TH-B35)', picture.now === 'image' && picture.light.join() === 'image,987' && picture.dark.join() === 'image,987' && await page.locator('.st-easy-upload').isVisible(), picture);
+    await discard();
+    // Another look for this admin: Save, and the panel wears it, with the editor where it was.
+    await openTheme('Paper');
+    await page.locator('.st-tab').nth(TABS.indexOf('fonts')).click();
+    await headerMenu(0, 'Everyone');
+    say('Use for… in the editor shows Changes made (TH-B31)', await barStays());
+    await Promise.all([page.waitForEvent('load', { timeout: 15000 }).catch(() => {}), barButton('Save').click()]);
+    say('Save says so after the page came back', await savedNow());
+    const kept = await page.evaluate(() => ({ name: document.querySelector('#st-name').value, open: !document.querySelector('.st-editor').hidden, level: document.querySelector('.st-levels [aria-pressed="true"]')?.dataset.level, tab: [...document.querySelectorAll('.st-tab')].findIndex((t) => t.getAttribute('aria-selected') === 'true'), styles: document.querySelectorAll('style#simplify-themes').length }));
+    const worn = await page.evaluate(() => document.querySelector('style#simplify-themes')?.textContent.includes(Alpine.$data(document.querySelector('form.st')).data.theme.light.accent));
+    say('Save puts the new look on the panel and keeps the editor where it was (TH-B34)', kept.open && kept.name === 'Paper' && kept.level === 'advanced' && kept.tab === TABS.indexOf('fonts') && kept.styles === 1 && worn, { ...kept, worn });
+    await goto('/admin/simplify-themes');
+    await openTheme(everyone, null);
+    await useFor('Everyone');
+  } catch (e) {
+    say('run', false, { message: String(e.message).slice(0, 300) });
+  } finally {
+    await context.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch();
+  await workflows(browser, { name: 'd1440', width: 1440, height: 900 });
+  await workflows(browser, { name: 'phone390', width: 390, height: 844 });
+  if (process.argv.includes('--workflows')) {
+    await browser.close();
+    console.log(failures.length ? `Failed: ${failures.join(', ')}` : 'All steps passed');
+    process.exit(failures.length ? 1 : 0);
+  }
   if (core) await hubShots(browser);
   if (core) await belzebubShots(browser);
   let first = true;

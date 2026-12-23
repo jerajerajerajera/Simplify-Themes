@@ -179,7 +179,7 @@ return [
     'tab_cards' => 'Cartes des serveurs',
     'tab_css' => 'CSS',
     'css_heading' => 'CSS personnalisé',
-    'css_help' => 'Votre propre CSS, ajouté après les styles de ce thème sur chaque page du panneau qui l\'utilise, pas sur la page de connexion. Visible après Save. 50 Ko maximum ; le HTML est retiré. Les noms de classes de Simplify peuvent changer lors d\'une mise à jour. Quelque chose est cassé ? Ajoutez ?nocss à l\'adresse pour voir la page sans.',
+    'css_help' => 'Votre propre CSS, ajouté après les styles de ce thème sur chaque page du panneau qui l\'utilise, pas sur la page de connexion. 50 Ko maximum ; le HTML est retiré. Quelque chose est cassé ? Ajoutez ?nocss à l\'adresse pour voir la page sans.',
     'level' => 'Niveau',
     'level_easy' => 'Facile',
     'level_advanced' => 'Avancé',
