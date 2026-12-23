@@ -44,8 +44,30 @@ final class ThemesAddon extends Addon
         return Themes::canAccess() ? Themes::getUrl(panel: 'admin') : null;
     }
 
-    /** "My theme" in Simplify's account menu, while people may pick (Simplify 1.5.5+, add-on API 4). */
+    /**
+     * Themes stands under Look in Simplify's admin menu (add-on API 19), next to the name, logo and colours.
+     *
+     * @return list<array{group: string, key: string, label: string, url: string}>
+     */
+    public function adminPages(): array
+    {
+        return Themes::canAccess() ? [['group' => 'look', 'key' => 'themes', 'label' => 'Themes', 'url' => Themes::getUrl(panel: 'admin')]] : [];
+    }
+
+    /** "My theme" under Customize › Theme, with the rest of how the panel looks for you (add-on API 19). */
+    public function lookPages(User $user): array
+    {
+        return self::myTheme();
+    }
+
+    /** "My theme" in the account menu itself on a Simplify before lookPages (1.5.5+, add-on API 4 to 18). */
     public function accountPages(User $user): array
+    {
+        return defined(Addon::class.'::API') && (int) constant(Addon::class.'::API') >= 19 ? [] : self::myTheme();
+    }
+
+    /** @return list<Button> */
+    private static function myTheme(): array
     {
         return MyTheme::canAccess()
             ? [new Button(__('simplify-themes::themes.my_theme'), MyTheme::getUrl(panel: 'app'), 'tabler-palette')]

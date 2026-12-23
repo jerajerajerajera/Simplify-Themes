@@ -11,7 +11,7 @@ shadows, see-through cards and the console.
 ## Setup
 
 1. Install the plugin from the Pelican Hub.
-2. Open **Themes** under **Simplify** in the admin menu. The top says who sees which theme now. Below it are your
+2. Open **Themes** in the admin menu, under **Look** (without Simplify under **Simplify**). The top says who sees which theme now. Below it are your
    themes (four ready-made ones to start with), then the ready-made themes that never change: Simplify's own look and
    Slate.
 3. Press **Edit** on a theme, or **New theme** for one of your own. Change it beside the panel itself and press
@@ -84,7 +84,7 @@ shadows, see-through cards and the console.
   administrators edit themes. Every `<` is removed, so it stays CSS; up to 50 KB. Add `?nocss` to the address to see a
   page without it.
 - **Let people pick**, on the home screen: when you turn it on, everyone can choose one of the themes for themselves
-  under **My theme** in their account menu. It is off by default.
+  under **Customize › Theme** in their account menu (without Simplify: **My theme**). It is off by default.
 - **Status page** (with a Simplify that offers add-on API 11): the public status page (/status and its own address) wears
   the default theme: colours, background, fonts and effect, light or dark as the visitor's device prefers. Title, logo,
   intro and your own CSS from Website › Status page stay as they are. It is off by default.
