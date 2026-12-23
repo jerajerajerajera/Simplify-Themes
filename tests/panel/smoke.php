@@ -435,9 +435,12 @@ step('the add-on is tagged and offers My theme while people may pick', function 
     must(in_array(ThemesAddon::class, $tagged, true), 'the add-on is not tagged');
     $addon = app(ThemesAddon::class);
     auth()->setUser($member);
-    must($addon->accountPages($member) === [], 'My theme is offered while people may not pick');
+    // From add-on API 19 it is under Customize › Theme (lookPages); an older Simplify has it in the account menu.
+    $inMenu = ! (defined('Simplify\Core\Addons\Addon::API') && constant('Simplify\Core\Addons\Addon::API') >= 19);
+    $offered = fn () => $inMenu ? $addon->accountPages($member) : $addon->lookPages($member);
+    must($offered() === [], 'My theme is offered while people may not pick');
     Store::saveSettings(Store::settings()['default'], true);
-    must(count($addon->accountPages($member)) === 1, 'My theme is not offered while people may pick');
+    must(count($offered()) === 1 && ($inMenu || $addon->accountPages($member) === []), 'My theme is not offered once while people may pick');
     Store::saveSettings(Store::settings()['default'], false);
     // The overview's starting layout comes from the theme a person sees; Simplify's own look sets none.
     $before = Store::settings()['default'];
