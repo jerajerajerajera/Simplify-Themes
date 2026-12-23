@@ -64,10 +64,7 @@ final class MyTheme extends Page
             'simplify' => 'Simplify',
         ];
         foreach (Store::themes() as $theme) {
-            // A draft is not finished: nobody picks it.
-            if (! $theme['draft']) {
-                $options[(string) $theme['id']] = $theme['name'];
-            }
+            $options[(string) $theme['id']] = $theme['name'];
         }
 
         return $options;

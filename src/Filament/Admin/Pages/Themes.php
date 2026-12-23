@@ -7,14 +7,17 @@ namespace Simplify\Themes\Filament\Admin\Pages;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Renderless;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use RuntimeException;
-use Simplify\Themes\Support\Colour;
+use Simplify\Themes\Support\Effects;
 use Simplify\Themes\Support\Files;
 use Simplify\Themes\Support\Fonts;
 use Simplify\Themes\Support\Head;
@@ -25,20 +28,16 @@ use Simplify\Themes\Support\Theme;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Admin › Simplify › Themes. The home screen says which themes are in use now and lists the panel's own themes and the
- * built-in ones as cards; a click selects a theme (the live preview shows it, with Open, "Use for…" and Duplicate), Open
- * opens that one theme in the editor: its name, tabs (Colours, Background, Fonts, Shapes, Server cards), the same live
- * preview and Save. New theme makes a draft and opens the wizard (from a template or fresh, the basics, a name); the
- * draft becomes a theme when the wizard is finished or skipped. Nothing in a theme saves by itself (P-38): the page
- * carries data-simplify-unsaved on `data`. Simplify's own look (id 0) and the themes in Presets::BUILT_IN are built in:
- * used and copied, never changed. Root admins only. With Simplify it opens inside Simplify's Admin page.
+ * Admin › Simplify › Themes. The home screen says who sees which theme now and lists the panel's own themes and the
+ * ready-made ones as cards, each with Use… (who should see it; applies at once, after its own dialog) and Edit. The editor
+ * shows one theme at three levels (Easy, Advanced, Developer) beside the panel itself wearing it; the page switch above
+ * that example says which page is shown and which parts Advanced lists. Nothing in a theme saves by itself (P-38): the
+ * page carries data-simplify-unsaved on `data`. Simplify's own look (id 0) and the themes in Presets::BUILT_IN are ready
+ * made: used and copied, never changed. Root admins only. With Simplify it opens inside Simplify's Admin page.
  */
 final class Themes extends Page
 {
     private const T = 'simplify-themes::themes.';
-
-    /** For the one request after Save changed this admin's look: the theme that was open. */
-    public const AGAIN = 'simplify-themes-again';
 
     protected static string|BackedEnum|null $navigationIcon = 'tabler-palette';
 
@@ -48,24 +47,17 @@ final class Themes extends Page
 
     protected string $view = 'simplify-themes::themes';
 
-    /** The theme that is selected on the home screen, opened in the editor or made in the wizard: 0 is Simplify's own look. */
+    /** The theme that is open in the editor, or on the home screen the one this admin sees: 0 is Simplify's own look. */
     public ?int $themeId = null;
 
     public bool $editing = false;
 
-    /** The New theme wizard is open, on the draft in $themeId. */
-    public bool $wizard = false;
-
-    /** What the wizard's draft started from: a theme's id, 0 for Simplify's own look, -1 for fresh. */
-    public int $from = -1;
-
     /**
-     * What the page holds: name, theme, pick, status, and use (who this theme is for: me, admins, everyone). The browser
-     * can send anything here; it is compared for "Changes made" and only Save stores it.
+     * What the page holds: name, theme, pick and status. The browser can send anything here; it is compared for "Changes made" and only Save stores it.
      *
      * @var array<string, mixed>
      */
-    public array $data = ['name' => '', 'theme' => [], 'pick' => false, 'status' => false, 'use' => ['me' => false, 'admins' => false, 'everyone' => false]];
+    public array $data = ['name' => '', 'theme' => [], 'pick' => false, 'status' => false];
 
     public static function canAccess(): bool
     {
@@ -85,13 +77,12 @@ final class Themes extends Page
 
     public function getTitle(): string
     {
-        return $this->wizard ? __(self::T.'new') : ($this->editing ? (string) $this->data['name'] : __(self::T.'title'));
+        return $this->editing ? (string) $this->data['name'] : __(self::T.'title');
     }
 
-    public function getSubheading(): string
+    public function getSubheading(): ?string
     {
-        // A built-in theme says so in the notice above the editor (TH-B23), not here as well.
-        return __(self::T.'subtitle');
+        return $this->editing ? __(self::T.'subtitle') : null;
     }
 
     public function mount(): void
@@ -99,168 +90,69 @@ final class Themes extends Page
         Store::addReadyMade();
         Store::addBuiltIn();
         $this->overview();
-        // After a Save that changed what this admin sees, the page came back in the new look (TH-B34): the theme that
-        // was open is open again.
-        $again = session(self::AGAIN);
-        if (is_int($again) && Store::find($again) !== null && ! $this->isDraft($again)) {
-            $this->edit($again);
+        // The address names the open theme, so a fresh page (a Save that changed what this admin sees, TH-B34, Discard, or
+        // the browser's own reload) comes back to it.
+        $open = (int) request()->query('theme');
+        if ($this->editable($open)) {
+            $this->edit($open);
         }
     }
 
-    /** The home screen, with a theme selected: the one that was open, or else the one this admin sees. */
+    /** The home screen. The page holds the look this admin sees until a theme is opened. */
     private function overview(): void
     {
-        $this->editing = $this->wizard = false;
-        $id = $this->themeId;
-        $this->load($id !== null && ($id === 0 || Store::find($id) !== null) ? $id : Store::activeId(user()));
-    }
-
-    /** A click on a theme card: the live preview shows it, nothing is opened or changed. */
-    public function select(int $id): void
-    {
-        if (($id === 0 || Store::find($id) !== null) && ! $this->saveFirst()) {
-            $this->editing = $this->wizard = false;
-            $this->load($id);
-        }
+        $this->editing = false;
+        $this->load(Store::activeId(user()));
     }
 
     private function load(int $id): void
     {
         $theme = $id === 0 ? null : Store::find($id);
         $this->themeId = $theme['id'] ?? 0;
-        $this->data = ['name' => $theme['name'] ?? 'Simplify', 'theme' => $theme['data'] ?? Presets::simplify(), 'pick' => Store::settings()['pick'], 'status' => Store::settings()['status'], 'use' => $this->storedUse($this->themeId)];
+        $this->data = ['name' => $theme['name'] ?? 'Simplify', 'theme' => $theme['data'] ?? Presets::simplify(), 'pick' => Store::settings()['pick'], 'status' => Store::settings()['status']];
         $this->resetErrorBag();
         // The editor compares against what was opened, for its own "Changes made" bar without Simplify.
         $this->dispatch('simplify-themes-opened');
     }
 
-    /** Open: the theme in the editor (a draft in the wizard), unless there are changes to save or discard first. */
+    /** Edit: the theme in the editor, unless there are changes to save or discard first. A ready-made theme opens as a copy. */
     public function edit(int $id): void
     {
-        if ($this->saveFirst()) {
+        if (! $this->editable($id)) {
+            $this->duplicate($id);
+
             return;
         }
-        $this->load($id);
-        $this->wizard = $this->isDraft($id);
-        $this->editing = ! $this->wizard;
-        if ($this->wizard) {
-            $this->from = -1;
-            $this->dispatch('simplify-themes-wizard', keep: false);
+        if (! $this->saveFirst()) {
+            $this->load($id);
+            $this->editing = true;
         }
     }
 
-    /** "All themes": back to the home screen, unless there are changes to save or discard first. A draft waits there. */
+    /** "All themes": back to the home screen, unless there are changes to save or discard first. */
     public function back(): void
     {
-        if ($this->wizard || ! $this->saveFirst()) {
+        if (! $this->saveFirst()) {
             $this->overview();
         }
     }
 
-    public function isDraft(?int $id = null): bool
-    {
-        return Store::find($id ?? $this->themeId)['draft'] ?? false;
-    }
-
-    /** New theme: a draft right away, opened in the wizard. It stays a draft until the wizard is finished or skipped. */
-    public function newTheme(): void
-    {
-        if ($this->saveFirst()) {
-            return;
-        }
-        $id = Store::save(null, __(self::T.'new_name'), Presets::simplify());
-        Store::markDraft($id, true);
-        $this->edit($id);
-    }
-
-    /** The wizard's first step: the draft takes the look of a template, or of Simplify's own look for a fresh start. */
-    public function wizardFrom(int $id): void
-    {
-        $draft = Store::find($this->themeId);
-        $source = $id > 0 ? Store::find($id) : null;
-        if (! $this->wizard || $draft === null || ! $draft['draft'] || ($id > 0 && ($source === null || $source['draft']))) {
-            return;
-        }
-        Store::save($draft['id'], $draft['name'], $source['data'] ?? Presets::simplify());
-        $this->from = $id > 0 ? $id : ($id === 0 ? 0 : -1);
-        $this->load($draft['id']);
-        $this->dispatch('simplify-themes-wizard', keep: true);
-    }
-
-    /** The wizard's last step: the basics and the name go into the draft, which is a theme from here on, opened in the editor. */
-    public function finishWizard(string $name, string $accent, string $accentDark, string $font, int $radius): void
-    {
-        $draft = Store::find($this->themeId);
-        if (! $this->wizard || $draft === null || ! $draft['draft']) {
-            return;
-        }
-        $clean = Theme::name($name);
-        if ($clean === null) {
-            $this->addError('data.name', __(self::T.'name_invalid', ['max' => Theme::NAME_MAX]));
-
-            return;
-        }
-        $data = $draft['data'];
-        // Only what is a real colour or a font of this panel replaces what the draft has; Theme::clean (in Store::save)
-        // keeps the radius in range.
-        foreach (['light' => $accent, 'dark' => $accentDark] as $mode => $colour) {
-            if (Colour::valid(strtolower($colour))) {
-                $data[$mode]['accent'] = strtolower($colour);
-            }
-        }
-        if (in_array($font, Theme::fontKeys(Store::uploadedFonts()), true)) {
-            $data['font'] = $font;
-        }
-        $data['radius'] = $radius;
-        Store::save($draft['id'], $clean, $data);
-        $this->leaveWizard($draft['id']);
-    }
-
-    /** Skip wizard: the draft is a theme as it is, opened in the editor. */
-    public function skipWizard(): void
-    {
-        if ($this->wizard && $this->isDraft()) {
-            $this->leaveWizard((int) $this->themeId);
-        }
-    }
-
-    private function leaveWizard(int $id): void
-    {
-        Store::markDraft($id, false);
-        $this->wizard = false;
-        $this->load($id);
-        $this->editing = true;
-    }
-
     /**
-     * Easy › Pick a look: the look of another theme, for the editor to put in the open theme. The browser does that
-     * itself: Simplify takes what the server changes as the new starting point, so "Changes made" never came (TH-B31).
-     *
-     * @return array<string, mixed>|null null when this theme cannot take that look
-     */
-    public function look(int $id): ?array
-    {
-        $source = $id > 0 ? Store::find($id) : null;
-        if (! $this->editing || ! $this->editable() || ($id > 0 && ($source === null || $source['draft']))) {
-            return null;
-        }
-
-        return $source['data'] ?? Presets::simplify();
-    }
-
-    /**
-     * Developer › The CSS your options make: the style block of the theme as it stands in the editor, own CSS left out.
+     * The theme as it stands in the editor, for the example beside it: the style block its options make (own CSS left
+     * out) and the settings of its moving background, null without one. Changes nothing and draws nothing again.
      *
      * @param  array<string, mixed>  $theme
+     * @return array{css: string, fx: ?string}
      */
-    public function optionCss(array $theme): string
+    #[Renderless]
+    public function look(array $theme): array
     {
         $clean = Theme::clean($theme, Theme::fontKeys(Store::uploadedFonts()), array_column(Files::all('image'), 'id'));
 
-        return Head::css(['css' => null] + $clean);
+        return ['css' => Head::css(['css' => null] + $clean), 'fx' => $clean['effect'] === 'none' ? null : json_encode(Effects::settings($clean), JSON_THROW_ON_ERROR)];
     }
 
-    /** Whether the theme in the editor can be changed: not Simplify's own look, not a built-in theme. */
+    /** Whether a theme can be changed: not Simplify's own look, not a built-in theme. */
     public function editable(?int $id = null): bool
     {
         $theme = Store::find($id ?? $this->themeId);
@@ -271,34 +163,58 @@ final class Themes extends Page
     public function save(): void
     {
         $before = Store::active(user())['data'] ?? null;
+        if (! $this->store()) {
+            return;
+        }
+        $this->editing ? $this->load((int) $this->themeId) : $this->overview();
+        $said = Notification::make()->title(__(self::T.'saved'))->success();
+        // A theme of nobody: Save alone changes nothing anyone sees, so it says so, with the way on.
+        if ($this->editing && $this->usedBy((int) $this->themeId) === []) {
+            $said->body(__(self::T.'saved_unused'))->actions([Action::make('use')->label(__(self::T.'use_light').'…')->button()->close()->dispatch('simplify-themes-use', ['id' => (int) $this->themeId])]);
+        }
+        $said->send();
+        // The panel wears another look from here on. Without a fresh page this one kept the old look, and the next menu
+        // click put the new one on top of it (TH-B34).
+        if ((Store::active(user())['data'] ?? null) !== $before) {
+            $this->fresh();
+        }
+    }
+
+    /** Puts what the page holds in the database; false when the name is not one. */
+    private function store(): bool
+    {
         if ($this->editing && $this->editable()) {
             $name = Theme::name($this->data['name'] ?? null);
             if ($name === null) {
                 $this->addError('data.name', __(self::T.'name_invalid', ['max' => Theme::NAME_MAX]));
 
-                return;
+                return false;
             }
             Store::save($this->themeId, $name, (array) ($this->data['theme'] ?? []));
         }
-        Store::saveSettings($this->saveUse((int) $this->themeId), (bool) ($this->data['pick'] ?? false), StatusPage::supported() ? (bool) ($this->data['status'] ?? false) : null);
-        $this->editing ? $this->load((int) $this->themeId) : $this->overview();
+        Store::saveSettings(Store::settings()['default'], (bool) ($this->data['pick'] ?? false), StatusPage::supported() ? (bool) ($this->data['status'] ?? false) : null);
+
+        return true;
+    }
+
+    /** The page again as a whole, with the open theme still open. */
+    private function fresh(): void
+    {
+        $this->redirect(self::getUrl($this->editing ? ['theme' => (int) $this->themeId] : [], panel: 'admin'), navigate: false);
+    }
+
+    /** The second half of Use… with changes in the editor (useFor): the page comes back with everything saved. */
+    public function reopen(): void
+    {
         Notification::make()->title(__(self::T.'saved'))->success()->send();
-        // The panel wears another look from here on. Without a fresh page this one kept the old look, and the next menu
-        // click put the new one on top of it (TH-B34).
-        if ((Store::active(user())['data'] ?? null) !== $before) {
-            if ($this->editing) {
-                session()->flash(self::AGAIN, (int) $this->themeId);
-            }
-            $this->redirect(self::getUrl(panel: 'admin'), navigate: false);
-        }
+        $this->fresh();
     }
 
     /** Whether the page holds something Save has not stored yet. */
     private function changed(): bool
     {
         $settings = Store::settings()['pick'] !== (bool) ($this->data['pick'] ?? false)
-            || (StatusPage::supported() && Store::settings()['status'] !== (bool) ($this->data['status'] ?? false))
-            || $this->pendingUse() !== $this->storedUse((int) $this->themeId);
+            || (StatusPage::supported() && Store::settings()['status'] !== (bool) ($this->data['status'] ?? false));
         if (! $this->editing || ! $this->editable()) {
             return $settings;
         }
@@ -321,19 +237,19 @@ final class Themes extends Page
 
     /**
      * The cards of the overview: Simplify's own look first (the standard), then the panel's own themes, then the other
-     * built-in ones. `used` lists who uses a theme (everyone, admins, you, status), `mine` marks the one this admin sees.
+     * built-in ones. `used` lists who uses a theme (see usedBy), `mine` marks the one this admin sees.
      *
-     * @return list<array{id: int, name: string, data: array<string, mixed>, builtin: bool, draft: bool, used: list<string>, mine: bool}>
+     * @return list<array{id: int, name: string, data: array<string, mixed>, builtin: bool, used: list<string>, mine: bool}>
      */
     public function cards(): array
     {
         $own = $builtIn = [];
         $mine = Store::activeId(user());
         foreach (Store::themes() as $theme) {
-            $card = ['id' => $theme['id'], 'name' => $theme['name'], 'data' => $theme['data'], 'builtin' => $theme['builtin'] !== null, 'draft' => $theme['draft']];
+            $card = ['id' => $theme['id'], 'name' => $theme['name'], 'data' => $theme['data'], 'builtin' => $theme['builtin'] !== null];
             $card['builtin'] ? $builtIn[] = $card : $own[] = $card;
         }
-        $all = [['id' => 0, 'name' => 'Simplify', 'data' => Presets::simplify(), 'builtin' => true, 'draft' => false], ...$own, ...$builtIn];
+        $all = [['id' => 0, 'name' => 'Simplify', 'data' => Presets::simplify(), 'builtin' => true], ...$own, ...$builtIn];
 
         return array_map(fn (array $card) => $card + ['used' => $this->usedBy($card['id']), 'mine' => $card['id'] === $mine], $all);
     }
@@ -347,8 +263,8 @@ final class Themes extends Page
     public function inUseNow(): array
     {
         $settings = Store::settings();
-        $everyone = $settings['default'] !== null && Store::usable($settings['default']) ? $settings['default'] : 0;
-        $valid = fn (?int $id) => $id !== null && ($id === 0 || Store::usable($id));
+        $everyone = $settings['default'] !== null && Store::find($settings['default']) !== null ? $settings['default'] : 0;
+        $valid = fn (?int $id) => $id !== null && ($id === 0 || Store::find($id) !== null);
         $admins = $valid($settings['admins']) ? $settings['admins'] : null;
         $you = Store::choice((int) user()?->id);
         $slot = function (string $who, int $id, ?string $note) {
@@ -364,7 +280,7 @@ final class Themes extends Page
         ];
     }
 
-    /** @return list<string> who uses this theme: everyone, admins, you, status */
+    /** @return list<string> who uses this theme: everyone, admins, you, picked (other people chose it themselves), status */
     private function usedBy(int $id): array
     {
         $settings = Store::settings();
@@ -374,6 +290,7 @@ final class Themes extends Page
             'everyone' => $everyone,
             'admins' => $settings['admins'] === $id,
             'you' => Store::choice((int) user()?->id) === $id,
+            'picked' => $settings['pick'] && Store::pickedByOthers($id, (int) user()?->id),
             'status' => $everyone && $settings['status'] && StatusPage::supported(),
         ]));
     }
@@ -398,7 +315,7 @@ final class Themes extends Page
     /** A copy of any theme (built in or not), opened in the editor. */
     public function duplicate(int $id): void
     {
-        if ($this->isDraft($id) || $this->saveFirst()) {
+        if ($this->saveFirst()) {
             return;
         }
         $theme = $id === 0 ? ['name' => 'Simplify', 'data' => Presets::simplify()] : Store::find($id);
@@ -407,44 +324,91 @@ final class Themes extends Page
         }
     }
 
-    /** @return array{me: bool, admins: bool, everyone: bool} who this theme is for as stored */
-    private function storedUse(int $id): array
+    /** Use…: who should see a theme. Applies at once, with whatever the page still holds unsaved: they see what you see. */
+    public function useThemeAction(): Action
     {
+        $id = fn (array $arguments): int => (int) ($arguments['id'] ?? 0);
+        $name = fn (int $theme): string => $this->editing && $theme === $this->themeId ? (string) ($this->data['name'] ?? '') : (Store::find($theme)['name'] ?? 'Simplify');
+        $who = fn (string $key) => Checkbox::make($key)->label(__(self::T.'use_'.$key))->helperText(__(self::T.'use_'.$key.'_help'));
+
+        return Action::make('useTheme')->label(__(self::T.'use_light').'…')->icon('tabler-users')->color('gray')->modalWidth('lg')
+            ->modalHeading(fn (array $arguments) => __(self::T.'use_who', ['name' => $name($id($arguments))]))->modalSubmitActionLabel(__(self::T.'use_now'))
+            ->fillForm(function (array $arguments) use ($id) {
+                $used = $this->usedBy($id($arguments));
+
+                return ['everyone' => in_array('everyone', $used, true), 'admins' => in_array('admins', $used, true), 'me' => in_array('you', $used, true)];
+            })
+            ->schema([$who('everyone'), $who('admins'), $who('me')])
+            ->action(fn (array $data, array $arguments) => $this->useFor($id($arguments), $data));
+    }
+
+    /** @param array<string, mixed> $want everyone, admins and me, each on or off */
+    private function useFor(int $id, array $want): void
+    {
+        if ($id !== 0 && Store::find($id) === null) {
+            return;
+        }
+        $before = Store::active(user())['data'] ?? null;
+        $changed = $this->changed();
+        if ($changed && ! $this->store()) {
+            return;
+        }
         $used = $this->usedBy($id);
+        $turned = fn (string $key, string $tag) => (bool) ($want[$key] ?? false) !== in_array($tag, $used, true);
+        if ($turned('me', 'you')) {
+            Store::saveChoice((int) user()->id, ($want['me'] ?? false) ? $id : null);
+        }
+        if ($turned('admins', 'admins')) {
+            Store::saveAdmins(($want['admins'] ?? false) ? $id : null);
+        }
+        if ($turned('everyone', 'everyone')) {
+            // Off for everyone is Simplify's own look again.
+            Store::saveSettings(($want['everyone'] ?? false) && $id !== 0 ? $id : null, Store::settings()['pick']);
+        }
+        if ($changed) {
+            // Saved here and not by Simplify's own Save: it has nothing left to ask about, and has to know before the page goes.
+            $this->js('window.SimplifyUnsaved?.done(); $wire.reopen()');
 
-        return ['me' => in_array('you', $used, true), 'admins' => in_array('admins', $used, true), 'everyone' => in_array('everyone', $used, true)];
+            return;
+        }
+        Notification::make()->title(__(self::T.'saved'))->success()->send();
+        if ((Store::active(user())['data'] ?? null) !== $before) {
+            $this->fresh();
+        }
     }
 
-    /**
-     * Who this theme is for on the page. Use for… changes it in the browser and it waits for Save ("Changes made";
-     * P-38, TH-B26, TH-B31).
-     *
-     * @return array{me: bool, admins: bool, everyone: bool}
-     */
-    public function pendingUse(): array
+    /** Leaving the editor with changes, without Simplify (which asks this itself). */
+    public function leaveAction(): Action
     {
-        $use = (array) ($this->data['use'] ?? []);
-
-        return ['me' => (bool) ($use['me'] ?? false), 'admins' => (bool) ($use['admins'] ?? false), 'everyone' => (bool) ($use['everyone'] ?? false)];
+        return Action::make('leave')->requiresConfirmation()->modalHeading(__(self::T.'changes_made'))->modalDescription(null)->color('primary')
+            ->modalSubmitActionLabel(__(self::T.'save'))
+            ->extraModalFooterActions(fn (Action $action) => [$action->makeModalSubmitAction('discard', ['discard' => true])->label(__(self::T.'discard'))->color('gray')])
+            ->action(function (array $arguments) {
+                if (! ($arguments['discard'] ?? false)) {
+                    $this->save();
+                    if ($this->changed()) {
+                        return;
+                    }
+                }
+                $this->overview();
+            });
     }
 
-    /** Stores Use for… of this theme on Save; returns the theme for everyone (null: Simplify's own look). */
-    private function saveUse(int $id): ?int
+    /** New theme: a name and what it starts from, then straight into the editor. */
+    private function newThemeAction(): Action
     {
-        $default = Store::settings()['default'];
-        if ($this->isDraft($id)) {
-            return $default;
-        }
-        [$want, $now] = [$this->pendingUse(), $this->storedUse($id)];
-        if ($want['me'] !== $now['me']) {
-            Store::saveChoice((int) user()->id, $want['me'] ? $id : null);
-        }
-        if ($want['admins'] !== $now['admins']) {
-            Store::saveAdmins($want['admins'] ? $id : null);
-        }
-
-        // Off for everyone is Simplify's own look again.
-        return $want['everyone'] === $now['everyone'] ? $default : ($want['everyone'] && $id !== 0 ? $id : null);
+        return Action::make('newTheme')->label(__(self::T.'new'))->icon('tabler-plus')->color('gray')->modalSubmitActionLabel(__(self::T.'start_editing'))
+            ->fillForm(['name' => __(self::T.'new_name'), 'from' => 0])
+            ->schema([
+                TextInput::make('name')->label(__(self::T.'name'))->required()->maxLength(Theme::NAME_MAX),
+                ViewField::make('from')->label(__(self::T.'cl_start'))->view('simplify-themes::partials.start-from')->viewData(['themes' => $this->cards()]),
+            ])
+            ->action(function (array $data) {
+                $name = Theme::name($data['name'] ?? null);
+                if ($name !== null && ! $this->saveFirst()) {
+                    $this->edit(Store::save(null, $name, Store::find((int) ($data['from'] ?? 0))['data'] ?? Presets::simplify()));
+                }
+            });
     }
 
     /** What the editor needs to draw fonts and pictures. @return array<string, mixed> */
@@ -475,26 +439,20 @@ final class Themes extends Page
         // its words (TH-B8).
         $menu = fn (array $actions, string $label, string $icon) => ActionGroup::make(array_map(fn (Action $action) => $action->grouped(), $actions))
             ->label($label)->icon($icon)->color('gray');
-        $use = fn (string $who) => Action::make('use_'.$who)->label(__(self::T.'use_'.$who))
-            ->icon(fn () => $this->pendingUse()[$who] ? 'tabler-circle-check' : 'tabler-circle')
-            ->alpineClickHandler("\$dispatch('simplify-themes-use', { who: '{$who}' })");
-        // Save last, as on every Simplify page (ADDONS.md, "Page head").
-        $save = Action::make('save')->label(__(self::T.'save'))->icon('tabler-device-floppy')->action('save')->keyBindings(['mod+s'])->visible(fn () => ! $this->wizard);
-
-        // Every action is always there; which show depends on the overview or the editor, checked when drawn.
-        $overview = fn () => ! $this->editing && ! $this->wizard;
+        // Every action is always there; which show depends on the home screen or the editor, checked when drawn.
+        $overview = fn () => ! $this->editing;
         $editor = fn () => $this->editing;
 
         return [
-            Action::make('newTheme')->label(__(self::T.'new'))->icon('tabler-plus')->color('gray')->visible($overview)
-                ->action(fn () => $this->newTheme()),
+            $this->newThemeAction()->visible($overview),
             $menu([
                 Action::make('import')->label(__(self::T.'import'))->icon('tabler-upload')
                     ->schema([FileUpload::make('file')->label(__(self::T.'import_file'))->acceptedFileTypes(['application/json', 'text/plain'])->maxSize(64)->storeFiles(false)->required()])
                     ->action(fn (array $data) => $this->saveFirst() || $this->import($data['file'] ?? null)),
             ], __(self::T.'more'), 'tabler-dots')->iconButton()->visible($overview),
-            Action::make('back')->label(__(self::T.'all_themes'))->icon('tabler-arrow-left')->color('gray')->visible(fn () => $this->editing || $this->wizard)->action(fn () => $this->back()),
-            $menu([$use('me'), $use('admins'), $use('everyone')], __(self::T.'use_for'), 'tabler-users')->button()->visible($editor),
+            Action::make('back')->label(__(self::T.'all_themes'))->icon('tabler-arrow-left')->color('gray')->visible($editor)->alpineClickHandler("\$dispatch('simplify-themes-back')"),
+            Action::make('use')->label(__(self::T.'use_light').'…')->icon('tabler-users')->color('gray')->visible($editor)
+                ->alpineClickHandler(fn () => "\$dispatch('simplify-themes-use', { id: ".(int) $this->themeId.' })'),
             $menu([
                 Action::make('duplicate')->label(__(self::T.'duplicate'))->icon('tabler-copy')->action(fn () => $this->duplicate((int) $this->themeId)),
                 Action::make('renameThis')->label(__(self::T.'rename'))->icon('tabler-pencil')->visible(fn () => $this->editable())
@@ -505,7 +463,8 @@ final class Themes extends Page
                 Action::make('deleteThis')->label(__(self::T.'delete'))->icon('tabler-trash')->color('danger')->visible(fn () => $this->editable())
                     ->action(fn () => $this->replaceMountedAction('deleteTheme', ['id' => $this->themeId])),
             ], __(self::T.'more'), 'tabler-dots')->iconButton()->visible($editor),
-            $save,
+            // Save last, as on every Simplify page (ADDONS.md, "Page head").
+            Action::make('save')->label(__(self::T.'save'))->icon('tabler-device-floppy')->action('save')->keyBindings(['mod+s']),
         ];
     }
 
@@ -518,7 +477,7 @@ final class Themes extends Page
             ->action(function (array $data, array $arguments) {
                 $id = (int) ($arguments['id'] ?? 0);
                 $name = Theme::name($data['name'] ?? null);
-                if (! $this->editable($id) || $this->isDraft($id) || $name === null || ($this->editing && $this->saveFirst())) {
+                if (! $this->editable($id) || $name === null || ($this->editing && $this->saveFirst())) {
                     return;
                 }
                 Store::save($id, $name, Store::find($id)['data'] ?? []);

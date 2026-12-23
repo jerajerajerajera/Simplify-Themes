@@ -255,7 +255,9 @@ final class Css
     private static function cards(array $t, array $images, bool $own = false): string
     {
         $grid = '.ps-server-grid:not(.is-list):not(.is-compact)';
-        $hide = '{position:absolute !important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}';
+        // Hidden to the eye only, and as wide as its text: in a box of 1px Simplify's card kept making the name smaller
+        // to fit, with a new layout of the whole page for every step (TH-B38).
+        $hide = '{position:absolute !important;width:max-content;max-width:none;clip-path:inset(50%);white-space:nowrap}';
         $logo = '.ps-card-logo[src]:not([src=""])';
         // With a layout of its own the Title part says where the name is and whether the logo shows (layout()).
         $css = match ($own ? 'left' : $t['card_title']) {
@@ -323,7 +325,7 @@ final class Css
     private static function layout(array $t): string
     {
         $card = '.ps-server-grid:not(.is-list):not(.is-compact) .ps-server-card';
-        $hide = 'position:absolute !important;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+        $hide = 'position:absolute !important;width:max-content;max-width:none;clip-path:inset(50%);white-space:nowrap';
         $logo = '.ps-card-logo[src]:not([src=""])';
         $css = $card.' :is(.ps-card-head,.ps-card-icons,.ps-card-title,.ps-card-usage,.ps-card-badges,.ps-card-bottom){display:contents}';
         // A status in its own colour, as the core gives it. An offline server only gets another colour where the theme

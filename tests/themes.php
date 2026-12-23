@@ -209,7 +209,7 @@ check(str_contains($cardsCss, ':has(> .ps-card-background[src]:not([src=""])) > 
 $off = fn (array $in, array $img = []) => Css::build($clean(['cards' => 'picture'] + $in), $url, [], $img);
 check(! str_contains($cardsCss, 'clip-path:inset(50%)') && ! str_contains($cardsCss, 'text-align:center'), 'the title stays left by default');
 check(str_contains(Css::build($clean(['card_title' => 'centre']), $url, [], []), '.ps-card-title{text-align:center}'), 'a centred title also works on standard cards');
-check(str_contains($off(['card_title' => 'hidden']), '.ps-card-title-row h3{position:absolute !important;width:1px'), 'a hidden title stays for screen readers only');
+check(str_contains($off(['card_title' => 'hidden']), '.ps-card-title-row h3{position:absolute !important;width:max-content'), 'a hidden title stays for screen readers only, in a box its name fits (TH-B38)');
 check(str_contains($off(['card_title' => 'logo']), '.ps-card-title:has(.ps-card-logo[src]:not([src=""])) .ps-card-title-row h3'), 'a logo only replaces the name where the server has one');
 check(str_contains($off(['card_offline' => 'dark']), '> .ps-card-background{filter:brightness(.45)') && ! str_contains($off(['card_offline' => 'dark']), 'grayscale('), 'Dark picture darkens an offline card');
 $drawn = $off(['card_offline' => 'drawing']);
@@ -312,7 +312,7 @@ $five = fn (string $part) => str_repeat('.ps-card-part-'.$part, 5);
 check(substr_count($layout, '{') === substr_count($layout, '}') && ! str_contains($layout, '<'), 'a card layout is tidy CSS');
 check(str_contains($layout, $five('status').'{position:absolute;z-index:2;margin:0;inset-inline:50% auto;top:56%;bottom:auto;translate:-50% -50%;max-width:90%;text-align:center;zoom:1.9}'), 'a part is one rule: its place in percent, its width and its size');
 check(str_contains($layout, ':not([data-status="offline"]) '.$five('status').'{display:none !important}'), 'a part for offline servers only is hidden on a running one');
-check(str_contains($layout, $five('icon').'{display:none !important}') && str_contains($layout, $five('title').'{position:absolute !important;width:1px'), 'a hidden part is gone; a hidden title stays for screen readers');
+check(str_contains($layout, $five('icon').'{display:none !important}') && str_contains($layout, $five('title').'{position:absolute !important;width:max-content'), 'a hidden part is gone; a hidden title stays for screen readers');
 check(str_contains($layout, 'bottom:calc(5.5% + var(--ps-power-room, 0px))'), 'a part kept from the bottom stays above the quick actions');
 check(! str_contains($layout, '.ps-card-bottom > span:first-child'), 'with an own layout the player count is placed by its own class only');
 check(! str_contains(Css::build($own, $url, [], [], true, true, false), 'ps-card-part-'), 'on a Simplify without the part classes the cards keep the standard layout');
