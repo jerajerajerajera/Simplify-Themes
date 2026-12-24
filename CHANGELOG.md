@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.0.0-rc.7
+
 - Changed: with the newest Simplify, Themes is in the Admin menu under Plugins.
 - Changed: with the newest Simplify, the Themes page follows its page style: as wide as every other page. The example beside the settings stays in sight when you scroll (TH-B40).
 - Changed: with the newest Simplify, a theme with a gradient or picture shows account, admin and server pages on a phone as a card with room at its sides, so the text stays readable (TH-B41).
