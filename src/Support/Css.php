@@ -525,6 +525,7 @@ final class Css
         $names = array_map(fn (array $f) => $f['name'], $uploaded);
         $css = self::faces($t, $bundledUrl, $uploaded);
         $font = $t['font'] === 'inter' ? null : Fonts::stack($t['font'], $names);
+        // This page does not load Inter: a title in Inter takes the text's font (TH-B39 is about the panel).
         $head = $t['head'] === 'inter' ? $font : Fonts::stack($t['head'], $names);
         if ($font !== null) {
             $css .= ':root:root body{font-family:'.$font.' !important}';

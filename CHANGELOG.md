@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed: a theme with Inter for headings and another font for text showed its headings in the text's font. They are in Inter now. Themes you already have keep the look they had: their headings are set to the text's font (TH-B39).
+- Fixed: a theme with Inter for headings and another font for text showed its headings in the text's font. They are in Inter now; the title of the public status page still takes the text's font. Themes you already have keep the look they had: their headings are set to the text's font (TH-B39). Only if such a theme's own CSS changes the font of headings, check that they still look right.
 - Fixed: the font samples in the editor showed Inter in your computer's own font (TH-B39).
 
 ## 2.0.0-rc.6
