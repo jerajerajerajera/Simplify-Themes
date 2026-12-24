@@ -71,6 +71,9 @@
     .st-editor { display: flex; flex-direction: column; min-height: 0; }
     fieldset.st-edit { margin: 0; border: 0; padding-top: 0; padding-right: 0; min-width: 0; }
     .st-core .st-overview { padding-left: 16px; }
+    /* Simplify's one page style (V73): the page itself keeps the room at its sides. */
+    html.ps-page .st-core .st-overview { padding-inline: 0; }
+    html.ps-page .st-core .st-overview .st-sec { padding-inline: 0; }
     .st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
     .st-card { position: relative; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); }
     .st-slot:focus-visible, .st-new-card:focus-visible { outline: 2px solid var(--st-primary); outline-offset: 2px; }
@@ -290,6 +293,8 @@
         .st[data-view="editor"] .st-split { grid-template-columns: minmax(320px, 38%) minmax(0, 1fr); }
         .st-side { position: sticky; top: var(--st-top, 0px); align-self: start; height: calc(var(--s-fit, 100vh) - var(--st-top, 0px) - 24px); min-height: 380px; padding: 14px 16px 14px 16px; border-top: 1px solid var(--st-line); border-left: 1px solid var(--st-line); }
         html.ps-shell-menu:not(.ps-frame) .st-core .st-side { top: var(--st-top, 52px); height: calc(100dvh - var(--st-top, 52px) - 130px); }
+        /* In the one page style the title band no longer lies over the page's top, so there is less height under it: any taller and the example slides under the band at the end. */
+        html.ps-page.ps-shell-menu:not(.ps-frame) .st-core .st-side { height: calc(100dvh - var(--st-top, 52px) - 210px); }
     }
 
     /* Without Simplify the page looks like Pelican's own: sections are cards on the grey page. */

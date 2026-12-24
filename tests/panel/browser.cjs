@@ -59,8 +59,7 @@ const behind = (selector) => page.evaluate((sel) => {
 const everyones = () => page.locator('.st-card:has(.st-tag.is-everyone)').first().getAttribute('data-theme-card');
 // "All themes" in the title bar (an icon button in Pelican's own look): back to the home screen.
 const backHome = async () => {
-  const button = page.locator('.fi-header button[title="All themes"], .fi-header button[aria-label="All themes"], .fi-header button:has-text("All themes")').first();
-  if (!await button.click({ timeout: 4000 }).then(() => true).catch(() => false)) await page.evaluate(() => window.Livewire.find(document.querySelector('form.st').closest('[wire\\:id]').getAttribute('wire:id')).call('back'));
+  if (!await pressHead('All themes', { timeout: 4000 }).then(() => true).catch(() => false)) await page.evaluate(() => window.Livewire.find(document.querySelector('form.st').closest('[wire\\:id]').getAttribute('wire:id')).call('back'));
   await page.locator('.st-overview:not([hidden])').waitFor({ timeout: 10000 }).catch(() => {});
 };
 // Edit on a card opens the theme (a ready-made one as a copy). It opens in Easy every time; the steps below work in
@@ -93,6 +92,14 @@ const useDialog = async (who) => {
   return said;
 };
 const useCard = async (name, who) => { await page.locator(`.st-card[data-theme-card="${name}"] .st-use`).first().click(); return useDialog(who); };
+// Simplify's one page style (V73) keeps only the main button in a phone's title bar: the others, and what the page's own
+// menu holds, are in the sheet behind one ⋯.
+const PAGE_MORE = '.fi-header .ps-page-more:visible', SHEET_ITEM = '.ps-row-sheet-menu .ps-menu-item';
+const pressHead = async (word, options = {}) => {
+  if (!await page.locator(PAGE_MORE).count() || await headButton(word).isVisible()) return headButton(word).click(options);
+  await page.locator(PAGE_MORE).first().click(options);
+  await page.locator(`${SHEET_ITEM}:has-text("${word}"):visible`).first().click(options);
+};
 const headButton = (word) => page.locator(`.fi-header button[title="${word}"], .fi-header button[aria-label="${word}"], .fi-header button:has-text("${word}")`).first();
 // On a phone the settings and the panel take turns.
 const see = async (panel) => { const b = page.locator(`[data-see="${panel ? 'panel' : 'settings'}"]`); if (await b.isVisible()) { await b.click(); await sleep(400); } };
@@ -154,7 +161,8 @@ async function run(browser, viewport, scheme, saves) {
     say('home shows no editor and loads no example', !overview.editor && !overview.example && /^(about:blank)?$/.test(overview.frame), { editor: overview.editor, example: overview.example, frame: overview.frame });
     if (phone && core) {
       // TH-B20: on a phone the cards stand in the middle of the page's box, clear of its scroll bar on the right.
-      const room = await page.evaluate(() => { const form = document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
+      // The room is the page's own in the one page style, so it is measured from the screen's edges there.
+      const room = await page.evaluate(() => { const form = document.documentElement.classList.contains('ps-page') ? { left: 0, right: document.documentElement.clientWidth } : document.querySelector('form.st').getBoundingClientRect(), card = document.querySelector('.st-card').getBoundingClientRect(); return { left: Math.round(card.left - form.left), right: Math.round(form.right - card.right) }; });
       say('on a phone the theme cards are centred, with room for the scroll bar', Math.abs(room.left - room.right) <= 2 && room.right >= 12, room);
     }
     say('home shows every theme as a card', overview.names.length >= 6, overview);
@@ -471,17 +479,19 @@ async function run(browser, viewport, scheme, saves) {
       await shot('editor-picture');
     }
     // TH-B8: the ⋯ menu in the title bar says what each item does, not only an icon.
-    const more = page.locator('.fi-header .fi-dropdown-trigger').last();
+    const folded = await page.locator(PAGE_MORE).count() > 0;
+    const more = folded ? page.locator(PAGE_MORE).first() : page.locator('.fi-header .fi-dropdown-trigger').last();
+    const item = folded ? SHEET_ITEM : '.fi-dropdown-panel .fi-dropdown-list-item';
     if (await more.count()) {
       // After Save, Livewire draws the page again; open the menu once that has settled.
       await settle();
       await more.click();
-      await page.locator('.fi-dropdown-list-item').first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
-      const words = await page.evaluate(() => [...document.querySelectorAll('.fi-dropdown-panel .fi-dropdown-list-item')].filter((el) => el.getClientRects().length > 0).map((el) => el.innerText.trim()));
-      say('the ⋯ menu shows its words', words.length > 2 && words.every((w) => w.length > 1), { words, items: await page.locator('.fi-dropdown-list-item').count() });
+      await page.locator(`${item}:visible`).first().waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+      const words = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0).map((el) => el.innerText.trim()), item);
+      say('the ⋯ menu shows its words', words.length > 2 && words.every((w) => w.length > 1), { words, items: await page.locator(item).count() });
       // TH-B18: and each in full, none cut off with "…".
-      const cut = await page.evaluate(() => [...document.querySelectorAll('.fi-dropdown-panel .fi-dropdown-list-item')].filter((el) => el.getClientRects().length > 0)
-        .flatMap((el) => [...el.querySelectorAll('*')].filter((c) => c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).textOverflow === 'ellipsis').map((c) => c.innerText.trim())));
+      const cut = await page.evaluate((sel) => [...document.querySelectorAll(sel)].filter((el) => el.getClientRects().length > 0)
+        .flatMap((el) => [...el.querySelectorAll('*')].filter((c) => c.scrollWidth > c.clientWidth + 1 && getComputedStyle(c).textOverflow === 'ellipsis').map((c) => c.innerText.trim())), item);
       say('the ⋯ menu shows every item in full', cut.length === 0, { cut });
       await shot('editor-more');
       await page.keyboard.press('Escape');
@@ -721,8 +731,11 @@ async function workflows(browser, viewport) {
   const state = (fn) => page.evaluate((code) => new Function('s', 'return (' + code + ')(s)')(Alpine.$data(document.querySelector('form.st'))), fn.toString());
   const inSight = (selector) => page.evaluate((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }, selector);
   const headerMenu = async (word) => {
-    await page.locator('.fi-header .fi-dropdown-trigger').last().click();
-    await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${word}"):visible`).first().click();
+    if (await page.locator(PAGE_MORE).count()) await pressHead(word);
+    else {
+      await page.locator('.fi-header .fi-dropdown-trigger').last().click();
+      await page.locator(`.fi-dropdown-panel .fi-dropdown-list-item:has-text("${word}"):visible`).first().click();
+    }
     await settle(400);
   };
   try {
@@ -754,7 +767,7 @@ async function workflows(browser, viewport) {
     say('and says that nobody uses the theme', /Nobody uses this theme/.test(await page.locator('.st-will-see').innerText()));
     // Leaving asks: Cancel stays with the change, Discard leaves without it.
     const ask = page.locator('.s-unsaved-ask:visible, dialog[open], [role="dialog"]:visible, [role="alertdialog"]:visible, .fi-modal-window:visible').first();
-    await headButton('All themes').click();
+    await pressHead('All themes');
     say('All themes with changes asks first', await ask.waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
     await shot('leave');
     await ask.locator('button:has-text("Discard")').first().click();

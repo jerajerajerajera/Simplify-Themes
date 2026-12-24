@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Changed: with the newest Simplify, Themes is in the Admin menu under Plugins.
+- Changed: with the newest Simplify, the Themes page follows its page style: as wide as every other page. The example beside the settings stays in sight when you scroll (TH-B40).
 - Fixed: a theme with Inter for headings and another font for text showed its headings in the text's font. They are in Inter now; the title of the public status page still takes the text's font. Themes you already have keep the look they had: their headings are set to the text's font (TH-B39). Only if such a theme's own CSS changes the font of headings, check that they still look right.
 - Fixed: the font samples in the editor showed Inter in your computer's own font (TH-B39).
 
