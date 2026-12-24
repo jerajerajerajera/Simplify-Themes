@@ -71,6 +71,9 @@
     .st-editor { display: flex; flex-direction: column; min-height: 0; }
     fieldset.st-edit { margin: 0; border: 0; padding-top: 0; padding-right: 0; min-width: 0; }
     .st-core .st-overview { padding-left: 16px; }
+    /* Simplify's one page style (V73): the page itself keeps the room at its sides. */
+    html.ps-page .st-core .st-overview { padding-inline: 0; }
+    html.ps-page .st-core .st-overview .st-sec { padding-inline: 0; }
     .st-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 12px; }
     .st-card { position: relative; border: 1px solid var(--st-line); border-radius: var(--st-r); background: var(--st-surface); }
     .st-slot:focus-visible, .st-new-card:focus-visible { outline: 2px solid var(--st-primary); outline-offset: 2px; }
