@@ -6,7 +6,7 @@ on:
     paths: ['.github/workflows/theme-compat.yml', 'compat/**']
 env:
   PELICAN: 1.0.0-rc.4
-  OLD: 'Simplify:simplify:v2.0.0-rc.9 Simplify-Toolkit:simplify-toolkit:v2.0.0-rc.10 Simplify-Themes:simplify-themes:v2.0.0-rc.6'
+  OLD: 'Simplify:simplify:v2.0.0-rc.10 Simplify-Toolkit:simplify-toolkit:v2.0.0-rc.11 Simplify-Themes:simplify-themes:v2.0.0-rc.7'
   NEW: 'Simplify:simplify:main Simplify-Toolkit:simplify-toolkit:main Simplify-Themes:simplify-themes:main'
 jobs:
   compat:
