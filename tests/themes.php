@@ -101,6 +101,11 @@ check(str_contains($pic, 'html:root:not(.dark)::before') && str_contains($pic, '
 check(str_contains($css, '.fi-main-ctn{background:var(--ps-surface) !important') && str_contains($pic, '.fi-main .fi-header{background:var(--ps-surface) !important'), 'over a gradient or picture the admin page is one card with its title band');
 check(! str_contains($plain, '--ps-console-card') && str_contains(Css::build($clean(['console' => 'follow']), $url, [], []), '--ps-console-card:#ffffff'), 'the console card and its command line get one colour');
 check(! str_contains($plain, 'fi-main-ctn'), 'over a plain background the admin page stays as Simplify draws it');
+// TH-B41: on a phone the page style leaves the sides of a page bare; over a gradient or picture it is a card with room, a server's page too.
+foreach (['gradient' => $css, 'picture' => $pic] as $over => $sheet) {
+    check(preg_match('/@media \(max-width:600px\)\{html\.ps-page[^{]*\.fi-main-ctn>\.fi-main\{padding-inline:12px !important\}/', $sheet) === 1, 'over a '.$over.' a page keeps room inside its card on a phone');
+    check(preg_match('/\.ps-server-top:not\(\.is-console\)\) \.fi-main \.fi-page\{[^}]*padding:4px 12px 12px;background:var\(--ps-surface\)/', $sheet) === 1, 'over a '.$over.' a server\'s page is a card on a phone');
+}
 // TH-B29: beside that card the Admin menu is a card of the same kind on a computer, glass included; never over a plain background.
 $menuCard = 'html.ps-shell-menu.dark:not(.ps-frame) .ps-admin-side>.ps-host-side{background:var(--ps-surface);border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))';
 $glassy = Css::build($clean(['bg' => 'gradient', 'bg_dark' => 'gradient', 'glass' => 30]), $url, [], []);
