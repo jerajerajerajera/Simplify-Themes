@@ -23,7 +23,7 @@ $app->make(Kernel::class)->bootstrap();
 [, $mode, $file] = $argv + [null, null, null];
 
 const TABLES = ['simplify_themes', 'simplify_theme_settings', 'simplify_theme_users', 'simplify_theme_files'];
-const NEW_COLUMNS = ['simplify_themes' => ['builtin', 'draft'], 'simplify_theme_settings' => ['admin_theme_id']];
+const NEW_COLUMNS = ['simplify_themes' => ['builtin', 'draft'], 'simplify_theme_settings' => ['admin_theme_id', 'heading_fonts_kept']];
 
 function person(string $name): User
 {
@@ -55,6 +55,8 @@ if ($mode === 'fill') {
     imagepng($image);
     $picture = Files::storeImage(UploadedFile::fake()->createWithContent('harbour.png', (string) ob_get_clean()));
     $own = Store::save(null, 'Harbour', ['font' => Fonts::uploadedKey($font), 'bg' => 'image', 'image' => $picture, 'radius' => 6] + Store::themes()[0]['data']);
+    // Its headings were in the text's font: Inter for headings said nothing before TH-B39.
+    Store::save(null, 'Quay', ['font' => 'outfit', 'head' => 'inter'] + Store::themes()[0]['data']);
     Store::saveSettings($own, true, true);
     Store::saveChoice((int) $member->id, (int) Store::themes()[1]['id']);
     Store::saveChoice((int) $admin->id, 0);
@@ -71,7 +73,15 @@ $must = function (bool $ok, string $what) use (&$failures): void {
 };
 $must(Schema::hasColumn('simplify_themes', 'builtin') && Schema::hasColumn('simplify_theme_settings', 'admin_theme_id'), 'the update adds builtin and admin_theme_id');
 $must(Schema::hasColumn('simplify_themes', 'draft') && DB::table('simplify_themes')->where('draft', true)->doesntExist(), 'the update adds draft, and no old theme is a draft');
-$must(json_decode(json_encode(stored()), true) == $before, 'every theme, setting, pick and file is still there as it was');
+$fonts = fn (string $name) => array_intersect_key((array) json_decode((string) DB::table('simplify_themes')->where('name', $name)->value('data'), true), ['font' => 1, 'head' => 1]);
+$must($fonts('Quay') == ['font' => 'outfit', 'head' => 'outfit'], 'a theme whose headings followed the text keeps that look (TH-B39)');
+// Installing again leaves Inter for headings alone: from now on that is a choice.
+$quay = DB::table('simplify_themes')->where('name', 'Quay');
+$old = collect($before['simplify_themes'])->firstWhere('name', 'Quay')['data'];
+$quay->update(['data' => $old]);
+(require __DIR__.'/../../database/migrations/2026_12_24_000001_keep_heading_font_of_simplify_themes.php')->up();
+$must($fonts('Quay')['head'] === 'inter', 'the update does that once only');
+$must(json_decode(json_encode(stored()), true) == $before, 'every other theme, setting, pick and file is still there as it was');
 $must(DB::table('simplify_themes')->whereNotNull('builtin')->doesntExist() && DB::table('simplify_theme_settings')->whereNotNull('admin_theme_id')->doesntExist(), 'old themes are not built in and admins follow everyone');
 $settings = Store::settings();
 $member = person('upgrade-member');
