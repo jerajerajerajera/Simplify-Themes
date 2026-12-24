@@ -45,7 +45,8 @@ final class ThemesAddon extends Addon
     }
 
     /**
-     * Themes stands under Look in Simplify's admin menu (add-on API 19), next to the name, logo and colours.
+     * Themes is a page of its own under Plugins in Simplify's admin menu (add-on API 20). The group is for API 19,
+     * where it stood under Look.
      *
      * @return list<array{group: string, key: string, label: string, url: string}>
      */
