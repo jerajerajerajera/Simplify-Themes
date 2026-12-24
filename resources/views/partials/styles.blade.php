@@ -293,6 +293,8 @@
         .st[data-view="editor"] .st-split { grid-template-columns: minmax(320px, 38%) minmax(0, 1fr); }
         .st-side { position: sticky; top: var(--st-top, 0px); align-self: start; height: calc(var(--s-fit, 100vh) - var(--st-top, 0px) - 24px); min-height: 380px; padding: 14px 16px 14px 16px; border-top: 1px solid var(--st-line); border-left: 1px solid var(--st-line); }
         html.ps-shell-menu:not(.ps-frame) .st-core .st-side { top: var(--st-top, 52px); height: calc(100dvh - var(--st-top, 52px) - 130px); }
+        /* In the one page style the title band no longer lies over the page's top, so there is less height under it: any taller and the example slides under the band at the end. */
+        html.ps-page.ps-shell-menu:not(.ps-frame) .st-core .st-side { height: calc(100dvh - var(--st-top, 52px) - 210px); }
     }
 
     /* Without Simplify the page looks like Pelican's own: sections are cards on the grey page. */
