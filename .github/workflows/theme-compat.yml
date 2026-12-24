@@ -1,0 +1,119 @@
+# One-off check for the release thread (never merged): do themes saved on the old versions look the same after the update? (final run)
+name: Theme look before and after the update
+on:
+  push:
+    branches: [claude/project-thread-adq95q]
+    paths: ['.github/workflows/theme-compat.yml', 'compat/**']
+env:
+  PELICAN: 1.0.0-rc.4
+  OLD: 'Simplify:simplify:v2.0.0-rc.9 Simplify-Toolkit:simplify-toolkit:v2.0.0-rc.10 Simplify-Themes:simplify-themes:v2.0.0-rc.6'
+  NEW: 'Simplify:simplify:main Simplify-Toolkit:simplify-toolkit:main Simplify-Themes:simplify-themes:main'
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        theme: [none, slate, mine, css]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: themes
+      - uses: actions/checkout@v4
+        with:
+          repository: jerajerajerajera/Simplify
+          ref: audit-tools
+          path: tools
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, gd, intl, mbstring, pdo_sqlite, sqlite3, zip
+          tools: composer
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install -g yarn
+      - name: Install Pelican
+        run: |
+          git clone --quiet --depth 1 --branch "v$PELICAN" https://github.com/pelican-dev/panel.git panel
+          cd panel
+          composer install --no-interaction --no-progress --prefer-dist
+          sed -i "s/'version' => 'canary'/'version' => '$PELICAN'/" config/app.php
+          cp .env.example .env
+          sed -i 's/^APP_INSTALLED=.*/APP_INSTALLED=true/; s/^APP_DEBUG=.*/APP_DEBUG=false/; s#^APP_URL=.*#APP_URL=http://127.0.0.1:8001#' .env
+          printf 'DB_CONNECTION=sqlite\nQUEUE_CONNECTION=sync\nCACHE_STORE=file\nSESSION_DRIVER=file\nMAIL_MAILER=log\n' >> .env
+          touch database/database.sqlite
+          php artisan key:generate --force
+          php artisan migrate --force --seed
+          php artisan storage:link || true
+          yarn install --silent
+          yarn build
+      - name: Install the old versions
+        working-directory: panel
+        run: |
+          for spec in $OLD; do
+            IFS=: read -r repo id ref <<< "$spec"
+            git clone --quiet --depth 1 --branch "$ref" "https://github.com/jerajerajerajera/$repo.git" src
+            echo "$id old: $ref $(git -C src rev-parse --short HEAD)"
+            mkdir -p "plugins/$id" && tar -C src --exclude=.git --exclude=tests --exclude=.github -cf - . | tar -C "plugins/$id" -xf - && rm -rf src
+            php artisan p:plugin:install "$id"
+          done
+          php artisan p:plugin:list
+      - name: Seed, add an own theme, start the panel and the fake Wings
+        working-directory: panel
+        run: |
+          php ../tools/seed.php 8090 > servers.json
+          php ../themes/compat/themes.php make
+          nohup node ../tools/fake-minecraft.cjs --servers servers.json > minecraft.out 2>&1 &
+          nohup node ../tools/fake-wings.cjs --port 8090 --servers servers.json --log wings.log > wings.out 2>&1 &
+          PHP_CLI_SERVER_WORKERS=8 nohup php artisan serve --host 127.0.0.1 --port 8001 > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8001/login && break; sleep 1; done
+      - name: Playwright
+        working-directory: themes/compat
+        run: |
+          npm init -y > /dev/null
+          npm install --silent playwright@1.48.2 pngjs@7 pixelmatch@5
+          npx playwright install --with-deps chromium > /dev/null
+      - name: Screens before
+        run: |
+          for t in ${{ matrix.theme }}; do
+            (cd panel && php ../themes/compat/themes.php use $t && php artisan optimize:clear > /dev/null)
+            (cd themes/compat && node shots.cjs --out ../../before/$t)
+          done
+      - name: Update to the new versions, as the Hub does
+        working-directory: panel
+        run: |
+          for spec in $NEW; do
+            IFS=: read -r repo id ref <<< "$spec"
+            git clone --quiet --depth 1 --branch "$ref" "https://github.com/jerajerajerajera/$repo.git" src
+            echo "$id new: $ref $(git -C src rev-parse --short HEAD)"
+            rm -rf "plugins/$id" && mkdir -p "plugins/$id" && tar -C src --exclude=.git --exclude=tests --exclude=.github -cf - . | tar -C "plugins/$id" -xf - && rm -rf src
+            php artisan tinker --execute="App\Jobs\Plugin\InstallPlugin::dispatch(App\Models\User::first(), '$id');"
+          done
+          php artisan queue:work --stop-when-empty || true
+          php artisan optimize:clear
+          php artisan p:plugin:list
+          php artisan migrate:status | grep -i simplify | grep -iv ran && { echo '::error::migrations left'; exit 1; } || true
+      - name: Screens after
+        run: |
+          for t in ${{ matrix.theme }}; do
+            (cd panel && php ../themes/compat/themes.php use $t && php artisan optimize:clear > /dev/null)
+            (cd themes/compat && node shots.cjs --out ../../after/$t)
+          done
+      - name: Compare
+        run: |
+          NODE_PATH=themes/compat/node_modules node themes/compat/diff.cjs
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        name: Logs
+        run: grep -h -E '^\[[0-9-]+ [0-9:]+\]' panel/storage/logs/*.log | cut -c1-600 | tail -n 40 || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-compat-${{ matrix.theme }}
+          path: |
+            before
+            after
+            diff
+            report.md
