@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Changed: with the newest Simplify, Themes is in the Admin menu under Plugins.
+
 ## 2.0.0-rc.6
 
 - Changed: with the newest Simplify, Themes is under Admin › Look, and My theme is under Customize › Theme, beside the other choices about how the panel looks, instead of a line of its own in the account menu.

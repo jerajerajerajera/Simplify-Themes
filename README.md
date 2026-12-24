@@ -11,7 +11,7 @@ shadows, see-through cards and the console.
 ## Setup
 
 1. Install the plugin from the Pelican Hub.
-2. Open **Themes** in the admin menu, under **Look** (without Simplify under **Simplify**). The top says who sees which theme now. Below it are your
+2. Open **Themes** in the admin menu, under **Plugins** (without Simplify under **Simplify**). The top says who sees which theme now. Below it are your
    themes (four ready-made ones to start with), then the ready-made themes that never change: Simplify's own look and
    Slate.
 3. Press **Edit** on a theme, or **New theme** for one of your own. Change it beside the panel itself and press
