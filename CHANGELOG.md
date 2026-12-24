@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: a theme with Inter for headings and another font for text showed its headings in the text's font. They are in Inter now. Themes you already have keep the look they had: their headings are set to the text's font (TH-B39).
+- Fixed: the font samples in the editor showed Inter in your computer's own font (TH-B39).
+
 ## 2.0.0-rc.6
 
 - Changed: with the newest Simplify, Themes is under Admin › Look, and My theme is under Customize › Theme, beside the other choices about how the panel looks, instead of a line of its own in the account menu.

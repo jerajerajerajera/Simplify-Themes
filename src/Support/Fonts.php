@@ -10,9 +10,9 @@ namespace Simplify\Themes\Support;
  */
 final class Fonts
 {
-    /** key => [label, CSS family, generic fallback, [[file, weight range]]]. "inter" is the panel's own font: nothing to load. */
+    /** key => [label, CSS family, generic fallback, [[file, weight range]]]. "inter" is the panel's own font, which Filament loads as "Inter Variable" (TH-B39): nothing to load. */
     public const BUNDLED = [
-        'inter' => ['Inter', 'Inter', 'sans', []],
+        'inter' => ['Inter', 'Inter Variable', 'sans', []],
         'atkinson' => ['Atkinson Hyperlegible', 'Simplify Atkinson', 'sans', [['atkinson-hyperlegible-400.woff2', '400'], ['atkinson-hyperlegible-700.woff2', '700']]],
         'plex' => ['IBM Plex Sans', 'Simplify Plex Sans', 'sans', [['ibm-plex-sans.woff2', '100 700']]],
         'lexend' => ['Lexend', 'Simplify Lexend', 'sans', [['lexend.woff2', '100 900']]],
