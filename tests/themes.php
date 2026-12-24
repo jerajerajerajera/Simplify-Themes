@@ -199,6 +199,10 @@ check(str_contains($js, 'prefers-reduced-motion') && str_contains($js, 'visibili
 // The admin menu's group headings, its health bar and the phone's bottom bar follow the heading font (Jeroen 28-11).
 $heads = Css::build($clean(['head' => 'outfit']), $url, [], []);
 check(str_contains($heads, ':root :is(.ps-host-group-head, .ps-host-health-bar, .ps-tabbar .ps-tab){font-family:"Simplify Outfit"'), 'menu group headings, health bar and bottom bar wear the heading font');
+// Inter for headings beside another font for the text (TH-B39): by the name Filament loads it as, and not said when both are Inter.
+$inter = Css::build($clean(['font' => 'outfit', 'head' => 'inter']), $url, [], []);
+check(str_contains($inter, '.fi-modal-heading){font-family:"Inter Variable", ui-sans-serif') && str_contains($inter, '.ps-tabbar .ps-tab){font-family:"Inter Variable"'), 'headings in Inter stay in Inter when the text has another font (TH-B39)');
+check(! str_contains(Css::build($clean(['font' => 'inter', 'head' => 'inter']), $url, [], []), 'font-family:"Inter'), 'a theme all in Inter leaves the panel its own font');
 
 // Picture server cards: only on the overview's card grid, only for cards with a picture, and nothing by default.
 check(! str_contains(Css::build($clean([]), $url, [], []), 'ps-card-background') && $clean(['cards' => 'art'])['cards'] === 'standard', 'cards stay standard unless Picture is picked');

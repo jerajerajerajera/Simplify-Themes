@@ -77,7 +77,8 @@ final class Css
         // OLED keeps its pure black background and darker cards, as in the core.
         $css .= self::rule(':root:root:root.ps-oled.dark, :root.ps-oled:root.dark :is(.ps, .ps-ui), :root.ps-oled:root :is(.ps, .ps-ui).dark', ['--ps-bg' => '#000', '--ps-field' => '#0a0a0c']);
 
-        if ($t['head'] !== 'inter') {
+        // Headings in the panel's own font need saying too when the text has another one: they inherit the text's (TH-B39).
+        if ($t['head'] !== 'inter' || $t['font'] !== 'inter') {
             $css .= ':is(h1, h2, h3, .fi-header-heading, .fi-section-header-heading, .fi-modal-heading){font-family:'.Fonts::stack($t['head'], $names).'}';
             // The admin menu's group headings, the health bar under it and the phone's bottom bar carry the heading
             // font too; the core sets a font on these elements themselves, so the selector is one step stronger.
@@ -524,6 +525,7 @@ final class Css
         $names = array_map(fn (array $f) => $f['name'], $uploaded);
         $css = self::faces($t, $bundledUrl, $uploaded);
         $font = $t['font'] === 'inter' ? null : Fonts::stack($t['font'], $names);
+        // This page does not load Inter: a title in Inter takes the text's font (TH-B39 is about the panel).
         $head = $t['head'] === 'inter' ? $font : Fonts::stack($t['head'], $names);
         if ($font !== null) {
             $css .= ':root:root body{font-family:'.$font.' !important}';
