@@ -615,6 +615,15 @@ async function run(browser, viewport, scheme, saves) {
     // Behind everything: the middle of the page is never the effect's canvas, so every click still lands.
     say('the effect never covers what people click', await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id !== 'simplify-themes-fx'));
     await shot('overview');
+    if (core && phone) {
+      // TH-B41: over a gradient a page is a card on a phone too, with room between its edge and what is in it.
+      for (const url of ['/profile', '/admin/settings', '/admin/users']) {
+        await goto(url);
+        const room = await page.evaluate(() => { const box = (el) => el.getBoundingClientRect(), card = box(document.querySelector('.fi-main-ctn')), crumb = document.querySelector('.ps-admin-crumb'), inside = [...document.querySelectorAll('.fi-main .fi-header, .fi-main .fi-input-wrp')].filter((el) => el.getClientRects().length > 0).map(box); return { left: Math.round(Math.min(...inside.map((r) => r.left), crumb ? box(crumb).left : 999) - card.left), right: Math.round(card.right - Math.max(...inside.map((r) => r.right))) }; });
+        say(`${url} keeps room inside its card on a phone (TH-B41)`, room.left >= 10 && room.right >= 10, room);
+      }
+      await shot('page-card');
+    }
     await goto('/my-theme');
     say('My theme opens', await page.locator('input[type="radio"]').count() >= 2);
     await shot('my-theme');

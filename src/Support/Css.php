@@ -226,6 +226,16 @@ final class Css
                 .$menu.' :is(svg,img){filter:none}'
                 .'html.ps-shell-menu'.$is.':not(.ps-frame) .ps-admin-crumb.ps-admin-crumb{margin-inline-start:10px}'
                 .'}';
+            // On a phone Simplify's one page style (V73) has no cards, so its pages keep no room at their sides. Here the
+            // page is a card, to be read over the picture: it gets that room back, and its breadcrumb with it. A
+            // server's page, which had a card of its own before, gets one as well (TH-B41). Not the console: that is
+            // a box already. No blur here: it would hold the page's own menus and windows inside the card.
+            $page = 'html.ps-page'.$is.':not(.ps-frame)';
+            $css .= '@media (max-width:600px){'
+                .$page.'.ps-shell .fi-layout>.fi-main-ctn>.fi-main{padding-inline:12px !important}'
+                .$page.'.ps-shell-menu .ps-admin-side>.ps-admin-crumb.ps-admin-crumb{margin-inline-start:13px}'
+                .$page.' body:has(.ps-server-top:not(.is-console)) .fi-main .fi-page{box-sizing:border-box;padding:4px 12px 12px;background:var(--ps-surface);border:1px solid var(--ps-line);border-radius:var(--ps-radius-card,var(--ps-radius-lg))}'
+                .'}';
         }
 
         return $css;
