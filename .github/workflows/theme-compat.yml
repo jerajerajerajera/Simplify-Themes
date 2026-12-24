@@ -7,7 +7,7 @@ on:
 env:
   PELICAN: 1.0.0-rc.4
   OLD: 'Simplify:simplify:v2.0.0-rc.9 Simplify-Toolkit:simplify-toolkit:v2.0.0-rc.10 Simplify-Themes:simplify-themes:v2.0.0-rc.6'
-  NEW: 'Simplify:simplify:main Simplify-Toolkit:simplify-toolkit:main Simplify-Themes:simplify-themes:claude/project-thread-iwnd92'
+  NEW: 'Simplify:simplify:main Simplify-Toolkit:simplify-toolkit:main Simplify-Themes:simplify-themes:main'
 jobs:
   compat:
     runs-on: ubuntu-latest
